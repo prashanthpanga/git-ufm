@@ -1,0 +1,7 @@
+Manifest-Version: 1.0
+Class-Path: activation-1.1.jar commons-beanutils-1.7.0.jar commons-log
+ ging-1.0.3.jar itext-1.4.8.jar jackson-core-asl-1.8.1.jar jackson-jax
+ rs-1.8.1.jar jackson-mapper-asl-1.8.1.jar jaxb-api-2.1.jar jaxb-impl-
+ 2.1.jar jaxb-xjc-2.1.jar log4j-1.2.9.jar poi-3.6.jar stax-api-1.0-2.j
+ ar
+

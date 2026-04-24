@@ -1,0 +1,36 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_auto_export_jn.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  zb_auto_export_jn
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 16.08.2017  17.3.000   Prem             1EGT225765 & 1EGT225827 : CZ_SK_GAP11_BBXD_Automatic_export & CZ_SK_GAP10_CS_Automatic_expor
+
+DECLARE
+    table_exists BOOLEAN ;
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_AUTO_EXPORT_JN' )   LOOP  
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+                        EXECUTE IMMEDIATE '
+                        CREATE TABLE ZB_AUTO_EXPORT_JN( 
+							JN_OPERATION             CHAR(3 CHAR) NOT NULL        
+							,JN_DATETIME             DATE               NOT NULL 
+							,AUTOEXPFLAG             number(1)           
+							,LETZ_AEND_DAT           DATE
+							,AUTOEXP_START_TIME      NUMBER(5)          
+							,AUTOEXP_INTERVAL_TIME   NUMBER(10))';
+
+    END IF;
+END;
+/
+

@@ -1,0 +1,192 @@
+PROMPT
+PROMPT Fuellen Tabelle ZB_T_FORMAT_TD
+PROMPT
+--
+PROMPT
+PROMPT Disposcheme
+PROMPT
+--
+delete from ZB_T_FORMAT_TD where imp_exp = 'E' and daten_kenn = 152 and sub_kenn = 0;
+--
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,01,'SEND_KZ'       ,'SEND_KZ'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,02,'ZIEL_KZ'       ,'ZIEL_KZ'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,03,'SA'            ,'SA'            ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,04,'TRANS_NR'      ,'TRANS_NR'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,05,'TRANS_DAT'     ,'TRANS_DAT'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,06,'SERIAL_NR'     ,'SERIAL_NR'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,07,'VORGANGS_NR'   ,'VORGANGS_NR'   ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,08,'DATEN_KENN'    ,'DATEN_KENN'    ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,09,'AENDER_KZ'     ,'AENDER_KZ'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,10,'IHDS_VERSION'  ,'IHDS_VERSION'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,11,'TRANS_IN_KZ'   ,'TRANS_IN_KZ'   ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,12,'TRANS_OUT_KZ'  ,'TRANS_OUT_KZ'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,13,'BKZ_GRP'       ,'BKZ_GRP'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,14,'HIER_LFD_VON'  ,'HIER_LFD_VON'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,15,'HIER_LFD_AN'   ,'HIER_LFD_AN'   ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,16,'ART_NR'        ,'ART_NR'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,17,'VAR'           ,'VAR'           ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,18,'VK_GEBI_NR'    ,'VK_GEBI_NR'    ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,19,'EK_GEBI_NR'    ,'EK_GEBI_NR'    ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,20,'SUBSYS_ART_NR' ,'SUBSYS_ART_NR' ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,21,'SORTEN_SL'     ,'SORTEN_SL'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,22,'TP_SATZ_ART'   ,'TP_SATZ_ART'   ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,23,'BKZ'           ,'BKZ'           ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,24,'GUELTIG_AB'    ,'GUELTIG_AB'    ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,25,'GUELTIG_BIS'   ,'GUELTIG_BIS'   ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,26,'DISPO_TAG_MO'  ,'DISPO_TAG_MO'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,27,'DISPO_TAG_DI'  ,'DISPO_TAG_DI'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,28,'DISPO_TAG_MI'  ,'DISPO_TAG_MI'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,29,'DISPO_TAG_DO'  ,'DISPO_TAG_DO'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,30,'DISPO_TAG_FR'  ,'DISPO_TAG_FR'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,31,'DISPO_TAG_SA'  ,'DISPO_TAG_SA'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,32,'DISPO_TAG_SO'  ,'DISPO_TAG_SO'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,33,'LIEF_ZEIT'     ,'LIEF_ZEIT'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,34,'LIEFDAT_SA_KZ' ,'LIEFDAT_SA_KZ' ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,35,'LIEFDAT_SO_KZ' ,'LIEFDAT_SO_KZ' ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,36,'DISPODAT_SA_KZ','DISPODAT_SA_KZ',NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,37,'DISPODAT_SO_KZ','DISPODAT_SO_KZ',NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,38,'LT2_MO'        ,'LT2_MO'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,39,'LT2_DI'        ,'LT2_DI'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,40,'LT2_MI'        ,'LT2_MI'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,41,'LT2_DO'        ,'LT2_DO'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,42,'LT2_FR'        ,'LT2_FR'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,43,'LT2_SA'        ,'LT2_SA'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 152,0,44,'LT2_SO'        ,'LT2_SO'        ,NULL,NULL);
+insert into zb_t_format_td values ( 'E', 152,0,45,'LIEF_ZEIT_MO'  ,'LIEF_ZEIT_MO'  ,NULL,NULL);
+insert into zb_t_format_td values ( 'E', 152,0,46,'LIEF_ZEIT_DI'  ,'LIEF_ZEIT_DI'  ,NULL,NULL);
+insert into zb_t_format_td values ( 'E', 152,0,47,'LIEF_ZEIT_MI'  ,'LIEF_ZEIT_MI'  ,NULL,NULL);
+insert into zb_t_format_td values ( 'E', 152,0,48,'LIEF_ZEIT_DO'  ,'LIEF_ZEIT_DO'  ,NULL,NULL);
+insert into zb_t_format_td values ( 'E', 152,0,49,'LIEF_ZEIT_FR'  ,'LIEF_ZEIT_FR'  ,NULL,NULL);
+insert into zb_t_format_td values ( 'E', 152,0,50,'LIEF_ZEIT_SA'  ,'LIEF_ZEIT_SA'  ,NULL,NULL);
+insert into zb_t_format_td values ( 'E', 152,0,51,'LIEF_ZEIT_SO'  ,'LIEF_ZEIT_SO'  ,NULL,NULL);
+insert into zb_t_format_td values ( 'E', 152,0,52,'TRANS_ID'      ,'TRANS_ID'      ,NULL,NULL);
+
+--
+PROMPT
+PROMPT Orderpool
+PROMPT
+--
+delete from ZB_T_FORMAT_TD where imp_exp = 'E' and daten_kenn = 153 and sub_kenn = 0;
+--
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,01,'SEND_KZ'       ,'SEND_KZ'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,02,'ZIEL_KZ'       ,'ZIEL_KZ'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,03,'SA'            ,'SA'            ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,04,'TRANS_NR'      ,'TRANS_NR'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,05,'TRANS_DAT'     ,'TRANS_DAT'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,06,'SERIAL_NR'     ,'SERIAL_NR'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,07,'VORGANGS_NR'   ,'VORGANGS_NR'   ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,08,'DATEN_KENN'    ,'DATEN_KENN'    ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,09,'AENDER_KZ'     ,'AENDER_KZ'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,10,'IHDS_VERSION'  ,'IHDS_VERSION'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,11,'TRANS_IN_KZ'   ,'TRANS_IN_KZ'   ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,12,'TRANS_OUT_KZ'  ,'TRANS_OUT_KZ'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,13,'BKZ_GRP'       ,'BKZ_GRP'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,14,'HIER_LFD_VON'  ,'HIER_LFD_VON'  ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,15,'HIER_LFD_AN'   ,'HIER_LFD_AN'   ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,16,'ART_NR'        ,'ART_NR'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,17,'VAR'           ,'VAR'           ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,18,'VK_GEBI_NR'    ,'VK_GEBI_NR'    ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,19,'EK_GEBI_NR'    ,'EK_GEBI_NR'    ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,20,'SUBSYS_ART_NR' ,'SUBSYS_ART_NR' ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,21,'SORTEN_SL'     ,'SORTEN_SL'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,22,'TP_SATZ_ART'   ,'TP_SATZ_ART'   ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,23,'BKZ'           ,'BKZ'           ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,24,'EKSG'          ,'EKSG'          ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,25,'LIEF_DAT'      ,'LIEF_DAT'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,26,'BEST_MENGE'    ,'BEST_MENGE'    ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,27,'BEST_NR'       ,'BEST_NR'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,28,'POS_NR'        ,'POS_NR'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,29,'LOG_LIEF_NR'   ,'LOG_LIEF_NR'   ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 153,0,30,'WERB_ID'       ,'WERB_ID'       ,NULL,NULL);
+INSERT INTO zb_t_format_td VALUES ( 'E', 153,0,31,'NNEK'          ,'NNEK'          ,NULL,NULL);
+INSERT INTO zb_t_format_td VALUES ( 'E', 153,0,32,'REKE'          ,'REKE'          ,NULL,NULL);
+INSERT INTO zb_t_format_td VALUES ( 'E', 153,0,33,'BEST_NR_MARKT','BEST_NR_MARKT'  ,NULL,NULL);
+insert into zb_t_format_td values ( 'E', 153,0,34,'TRANS_ID'      ,'TRANS_ID'      ,NULL,NULL);
+insert into zb_t_format_td values ( 'E', 153,0,(SELECT MAX(LFD_NR)+1 FROM zb_t_format_td WHERE IMP_EXP='E' AND daten_kenn=153),'MRP','MRP',NULL,NULL);
+insert into zb_t_format_td values ( 'E', 153,0,(SELECT MAX(LFD_NR)+1 FROM zb_t_format_td WHERE IMP_EXP='E' AND daten_kenn=153),'MWST_EK','EK_MWST',NULL,NULL);
+
+--
+PROMPT
+PROMPT Cross-Docking
+PROMPT
+--
+delete from ZB_T_FORMAT_TD where imp_exp = 'E' and daten_kenn = 105 and sub_kenn = 24;
+--
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,01,'SEND_KZ'         ,'SEND_KZ'          ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,02,'ZIEL_KZ'         ,'ZIEL_KZ'          ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,03,'SA'              ,'SA'               ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,04,'TRANS_NR'        ,'TRANS_NR'         ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,05,'TRANS_DAT'       ,'TRANS_DAT'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,06,'SERIAL_NR'       ,'SERIAL_NR'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,07,'VORGANGS_NR'     ,'VORGANGS_NR'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,08,'DATEN_KENN'      ,'DATEN_KENN'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,09,'AENDER_KZ'       ,'AENDER_KZ'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,10,'IHDS_VERSION'    ,'IHDS_VERSION'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,11,'TRANS_IN_KZ'     ,'TRANS_IN_KZ'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,12,'TRANS_OUT_KZ'    ,'TRANS_OUT_KZ'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,13,'BKZ_GRP'         ,'BKZ_GRP'          ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,14,'HIER_LFD_VON'    ,'HIER_LFD_VON'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,15,'HIER_LFD_AN'     ,'HIER_LFD_AN'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,16,'ART_NR'          ,'ART_NR'           ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,17,'VAR'             ,'VAR'              ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,18,'VK_GEBI_NR'      ,'VK_GEBI_NR'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,19,'EK_GEBI_NR'      ,'EK_GEBI_NR'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,20,'SUBSYS_ART_NR'   ,'SUBSYS_ART_NR'    ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,21,'SORTEN_SL'       ,'SORTEN_SL'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,22,'TP_SATZ_ART'     ,'TP_SATZ_ART'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,23,'BEST_NR'         ,'BEST_NR'          ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,25,'BEST_DAT'        ,'BEST_DAT'         ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,29,'LIEF_NR'         ,'LIEF_NR'          ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,30,'LIEF_DAT'        ,'LIEF_DAT'         ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,31,'LS_NR'           ,'LS_NR'            ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,32,'BEST_POS_NR'     ,'BEST_POS_NR'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,33,'MENGE_1'         ,'MENGE_1'          ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,34,'LOG_LIEF_NR'     ,'LOG_LIEF_NR'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,35,'BKZ'             ,'BKZ'              ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,36,'BEST_NR_MARKT'   ,'BEST_NR_MARKT'    ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,37,'TEIL_LIEF_KZ'    ,'TEIL_LIEF_KZ'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,38,'STGRP'           ,'STGRP'            ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,39,'EAN_NR'          ,'EAN_NR'           ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,40,'WERB_ID'         ,'WERB_ID'          ,NULL,NULL);
+insert into ZB_T_FORMAT_TD VALUES ( 'E', 105,24,41,'UFM_EXP_TYP'     ,'UFM_EXP_TYP'      ,NULL,NULL);
+INSERT INTO zb_t_format_td VALUES ( 'E', 105,24,42,'NNEK'            ,'NNEK'             ,NULL,NULL);
+INSERT INTO zb_t_format_td VALUES ( 'E', 105,24,43,'REKE'            ,'REKE'             ,NULL,NULL);
+insert into zb_t_format_td values ( 'E', 105,24,44,'TRANS_ID'        ,'TRANS_ID'         ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,(SELECT MAX(LFD_NR)+1 FROM zb_t_format_td WHERE IMP_EXP='E' AND daten_kenn=105),'MRP','MRP',NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'E', 105,24,(SELECT MAX(LFD_NR)+1 FROM zb_t_format_td WHERE IMP_EXP='E' AND daten_kenn=105),'MWST_EK','EK_MWST',NULL,NULL);
+
+                           
+--
+--
+--
+PROMPT
+PROMPT Bestellvorschläge
+PROMPT
+--
+delete from ZB_T_FORMAT_TD where imp_exp = 'I' and daten_kenn = 105 and sub_kenn = 27;
+--
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,01,'TRANS_DAT'       ,'TRANS_DAT'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,02,'TRANS_NR'        ,'TRANS_NR'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,03,'VORGANGS_NR'     ,'VORGANGS_NR'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,04,'SERIAL_NR'       ,'SERIAL_NR'       ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,05,'TRANS_IN_KZ'     ,'TRANS_IN_KZ'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,06,'HIER_LFD_VON'    ,'HIER_LFD_VON'    ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,07,'ART_NR'          ,'ART_NR'          ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,08,'VAR'             ,'VAR'             ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,09,'EK_GEBI_NR'      ,'EK_GEBI_NR'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,10,'VK_GEBI_NR'      ,'VK_GEBI_NR'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,11,'LIEF_DAT'        ,'LIEF_DAT'        ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,12,'BEST_MENGE'      ,'BEST_MENGE'      ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,13,'BEST_NR'         ,'BEST_NR'         ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,14,'POS_NR'          ,'POS_NR'          ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,15,'TEIL_LIEF_LFD_NR','TEIL_LIEF_LFD_NR',NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,16,'LOG_LIEF_NR'     ,'LOG_LIEF_NR'     ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,17,'LIEF_NR'         ,'LIEF_NR'         ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,18,'WERB_ID'         ,'WERB_ID'         ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,19,'LETZ_AEND_DAT'   ,'LETZ_AEND_DAT'   ,NULL,NULL);
+insert into ZB_T_FORMAT_TD values ( 'I', 105,27,20,'ERST_DAT'        ,NULL              ,'S' ,NULL);
+--
+--
+--
+COMMIT;
+

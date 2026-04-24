@@ -1,0 +1,90 @@
+<html>
+<head></head>
+		<wicket:panel>
+			<div class="margin1em" >				
+				<!-- Delivery Day Selection form -->
+				<form wicket:id="form" name="form">
+					<!-- Assortment Selection -->
+					<table class="alignleft valigncenter width98per ufmTable" cellpadding="11" >
+							
+							<tr class="height35">
+								<td class="width35per"><span class="b"><wicket:message key="lpuar"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="puarCombo" class="width117px">
+								 	  	<option value="Peixe fresco-118" selected >118</option>
+				    			 		<option value="Bacalhau seco-120">120</option>
+				    			 		<option value="Plantas-119">119 </option>
+								  </select>
+								</td>
+							</tr>
+							
+							<tr class="height35">
+								<td class="width35per"><span class="b"><wicket:message key="lassortment"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="assrt-name" class="width180px">
+								 	  	<option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 		<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 		<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>	
+							
+							<!-- <tr class="height35">
+								<td class="width35per"><span class="b"><wicket:message key="1storeGroup"></wicket:message></span></td>
+								<td><select wicket:id="storeGroup" class="width117px"></select></td>
+						    </tr> -->
+						    <tr class="height35">
+								<td class="width35per"><span class="b"><wicket:message key="1storeGroup"></wicket:message></span></td>
+								<td><select wicket:id="storeGroup1" class="width117px"></select></td>
+						    </tr>
+							
+					</table>
+					
+					<!-- Filter criteria selection -->
+					<table class="alignleft valigncenter width98per ufmTable" cellpadding="10">						
+						<tr class="height35">
+							<td class="width35per"><span class="b"><wicket:message key="preSalesDateFrom"></wicket:message></span></td>
+						 	<td>  <input class="paddingleft3px" wicket:id="SalesDateValidFrom"></input> </td>
+						</tr>
+						<tr class="height35">
+							<td class="width35per"><span class="b"><wicket:message key="preSalesDateTo"></wicket:message></span></td>
+						 	<td>  <input class="paddingleft3px" wicket:id="SalesDateValidTo"></input> </td>
+						</tr>
+						 <tr class="height30">
+								<td class="width35per"><span class="b"><wicket:message key="preStatus"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="flowType1" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>
+						<tr class="height35">
+						  <td class="width35per"><span class="b"><wicket:message key="preId"></wicket:message></span></td>
+							<td> 
+							  <select wicket:id="execId" class="width117px">
+								 	<option value="15.09.2011" selected >15.09.2011</option>
+				    				<option value="16.09.2011">16.09.2011</option>
+								</select>
+							</td>
+						</tr>
+						
+						
+																						
+					</table>
+
+				
+										
+					
+          <!--  <table align="left" width="85%" valign="center" cellpadding="0"> <tr> <td style="color:white">.</td> </tr> </table> -->
+					<table class="alignleft valigncenter width98per ufmTable">
+            <tr>
+              <td class="alignright width49per" align="right"> <a href = "#" wicket:id="ok"><img src="./img/icons/button_ok.png" /></a></td> 
+              <td> <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a></td>
+            </tr>
+          </table>					 
+				</form>
+			</div>
+		</wicket:panel>
+</html>

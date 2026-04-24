@@ -1,0 +1,30 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script  - ZB_TEMP_ARTVARGEBI_SUPP table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 02.03.2017  17.2.000       Prem         1EGT XXX -Implementation of store sales in UFM
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_TEMP_ARTVARGEBI_SUPP' AND column_name = 'LIEF_NR') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_TEMP_ARTVARGEBI_SUPP MODIFY LIEF_NR NUMBER(10,0)';
+		
+	
+	  END IF;
+
+END;
+/
+

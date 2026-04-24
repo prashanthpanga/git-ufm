@@ -1,0 +1,220 @@
+<wicket:panel>
+ <script type="text/javascript">
+function selectArtRow(){
+	if ($(':focus').attr('id').indexOf("ordQtyTxt") == 0) {
+		var element = $(':focus').parent().parent().parent().parent().children()[0];
+		if (!element.classList.contains("selected")){
+			$('#pageList > tbody > tr').removeClass('selected');
+			element.className = element.className + " selected";
+			element.click();
+		}
+	} else if ($(':focus').attr('id').indexOf("bubpTxt") == 0){
+		var element = $(':focus').parent().parent().parent().children()[0];
+		if (!element.classList.contains("selected")){
+			$('#pageList > tbody > tr').removeClass('selected');
+			element.className = element.className + " selected";
+			element.click();
+		}
+	} 
+}
+
+var shouldBeBlocked=false;
+ $(document).ready(function() {
+	if($('#pageList tbody:first tr').length <= 1){
+		$('#pageList tbody:first tr').trigger('click');
+	}
+}); 
+
+
+</script>
+<form wicket:id="saArtListForm">
+	<div wicket:id="mainwmc">
+	<div wicket:id="modalPromo"></div>
+    <table class="ufmTable width100per" id="pageList"> 
+      <thead class="backgroundblue">
+	     <tr>
+	       <th class="width2em"><a href="" wicket:id="sortgroupLink" class=""><span><wicket:message key="artInfo.sg"/></span></a></th>
+	       <th class="width2em"><a href="" wicket:id="merchGrpLink" class=""><span><wicket:message key="merchandizegroupLnk"/></span></a></th>
+	       <th class="width4em"><a href="" wicket:id="artnoLink" class=""><span><wicket:message key="artInfo.artNo"/></span></a></th>
+	       <th class=""><a href="" wicket:id="varNrLink" class=""><span><wicket:message key="artInfo.var"/></span></a></th>
+	       <th class="width2em"><a href="" wicket:id="bundleNumberLink" class=""><span><wicket:message key="artInfo.bdle"/></span></a></th>
+	       <th class="width7em"><a href="" wicket:id="subsysNumberLink" class=""><span><wicket:message key="artInfo.subsys"/></span></a></th>
+	       <th class=""><a href="" wicket:id="articleDescriptionLink" class=""><span><wicket:message key="artInfo.description"/></span></a></th>
+	       <th><a href="" wicket:id="sortTextLink" class="tableheaderlink">
+				<span><wicket:message key="artInfo.sortText"/></span></a></th>
+      		<th><a href="" wicket:id="sizeTextLink" class="tableheaderlink">
+      			<span><wicket:message key="artInfo.sizeText"/></span></a></th>
+	       <th class="width2em"><a href="" wicket:id="contentBuyingBundleLink" class=""><span><wicket:message key="artInfo.cbb"/></span></a></th>
+	       <th class="width15em" ><a href="" wicket:id="sperrStatusLnk" class=""><span><wicket:message key="blockingCodeLnk"/></span></a></th>
+	       <th class="width6em"><a href="" wicket:id="storeQuantityLink" class=""><span><wicket:message key="storeQuantity"/></span></a></th>
+	       <th class="width5em rightAligned"><a href="" wicket:id="orderQuantityLink" class=""><span ><wicket:message key="saOrdQty"/></span></a></th>
+	       <th class="width5em rightAligned"><a href="" wicket:id="quantityGapLink" class=" "><span ><wicket:message key="quantityGap"/></span></a></th>
+	       <th class="width6em"><a href="" wicket:id="supNoLink" class=""><span><wicket:message key="saSupNo"/></span></a></th>
+	       <th class="width9em"><a href="" wicket:id="stockOrderQuantityLink" class=""><span><wicket:message key="sastockpreorderquantity"/></span></a></th>
+	       <th class="width8em"><a href="" wicket:id="mmsBubpLink" class=""><span><wicket:message key="mmsBubpLnk"/></span></a></th>
+	       <th ><a href="" wicket:id="BUBPPermLink" class=""> <span><wicket:message key="bubpPermLnk"/></span> </a></th>
+	       <th ><a href="" wicket:id="promotionLink" class="tableheaderlink"><span><wicket:message key="artInfo.promo" /></span></a></th>
+	       <th style="white-space: nowrap;"><a href="" wicket:id="spsmLink"   title="Sales Price Maintenance Screen">
+	   							<span><wicket:message key="spsmsCheck"/></span></a>
+	   							  </th>
+	       <th style="white-space: nowrap;"><a href="" wicket:id="blockLink">
+	   							<span><wicket:message key="artInfo.block" /></span></a>
+	   							</th>
+	       <th class="width8em"><a href="" class=""><span></span></a></th>
+	       <th class="width4em"><a href="" wicket:id="factorCalcLink" class="tableheaderlink"><span><wicket:message key="keyDistribution" /></span></a></th>
+	     </tr>
+	     <tr>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th><a href="" wicket:id="palFacLink" class=""><span><wicket:message key="palFac"/></span></a></th>
+            <th><a href="" wicket:id="prevPalLink" class=""><span><wicket:message key="prevPal"/></span></a></th>
+            <th><a href="" wicket:id="nextPalLink" class=""><span><wicket:message key="nextPal"/></span></a></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th>&nbsp;&nbsp;<input style="margin-left: 11px;" type="checkbox" wicket:id="spsmheadcheck"></th>
+            <th><input style="margin-left: 11px;" type="checkbox" wicket:id="IBCheadcheck"></th>
+            <th></th>
+            <th></th>
+        </tr>
+	     
+	  </thead>
+	  
+      <tbody wicket:id="artList">	       
+	    <tr wicket:id="artWmc">
+		    <td class=" rightAligned"><span wicket:id="sortgroup" /></td>
+		    <td class=" rightAligned"><span wicket:id="merchGrp" /></td>
+		    
+		    <td class=" rightAligned"><span wicket:id="artno"  /></td>
+		    
+		    <td ><span wicket:id="varNr"  /></td>
+		    
+		    <td class=" rightAligned"><span wicket:id="bundleNumber"  /></td>
+		    
+		    <td class=" rightAligned"><span wicket:id="subsysNumber"  /></td>
+		    
+		    <td ><span wicket:id="articleDescription"/></td>
+		    
+		    <td class="width4em"><span wicket:id="sortText"/></td>
+		    
+			<td><span wicket:id="sizeText"/></td>
+			
+			<td class=" rightAligned"><span wicket:id="contentBuyingBundle"  /></td>
+			<td class="width4em centerAligned"><span wicket:id="sperrStatus"/></td>
+			<td class = " rightAligned"><a href="" wicket:id="callStorePanelLink"   style="color:black;text-decoration:underline;">
+			<span wicket:id="storeQuantity" class="ul digitspan"/></a></td>	
+			<td class=" rightAligned"><span wicket:id="orderQuantity"  /> </td>				
+			<td class=" rightAligned imgcell no_wrap">
+			<!-- <span class="pad20px_rt"> -->
+			<span wicket:id="quantityGap" class="" />
+			<a href="#" wicket:id="img_green_circle"><img src="./img/icons/green-traff.png" /></a>
+			<a href="#" wicket:id="img_red_circle"><img src="./img/icons/red-traff.png" /></a>  
+			<td ></td>
+			<td  class=" rightAligned"><span wicket:id="stocOrderQuantity" /></td>
+			
+			<!-- <td class=" rightAligned"></td> -->
+			<td class="width8em "></td>
+			<td></td>			
+			<td class="rightAligned">
+				<a href="" wicket:id="promoDetailLink"	style="color: black; text-decoration: underline;"> 
+					<input wicket:id="promotion" type="checkbox" onclick="return false;" />
+				</a>
+			</td>
+			<td class="rightAligned">
+				
+					<input  wicket:id="spsmCheck" type="checkbox"/>
+				
+			</td>
+			 <td class="rightAligned">
+				
+					<input  wicket:id="IBCheck" type="checkbox"/>
+				
+			</td>
+			<!-- </span> -->
+			</td>
+			<td> 						         
+	      	   <a href="#" wicket:id="addSup" onclick="this.parentNode.parentNode.click();"><img src="./img/icons/add_supplier.png"  width=25 height=25 /></a>
+	      	   <a href="#" wicket:id="addSupDisable"><img src="./img/icons/add_supplier_disabled.png"  width=25 height=25 /></a>
+	      	   <a href="#" wicket:id="artEx" onclick="this.parentNode.parentNode.click();"><img src="./img/icons/agt_reload.png" width=23 height=23/></a>
+	      	   <a href="#" wicket:id="artExDisable"><img src="./img/icons/agt_reload_disabled.png" width=23 height=23/></a></td>
+	      	   
+	      	   <td><a href="#" wicket:id="key" onclick="this.parentNode.parentNode.click();"><img src="./img/icons/key.png"  width=25 height=25 /></a>
+	      	   <a href="#" wicket:id="keyDisable"><img src="./img/icons/key-disable.png"  width=25 height=25 /></a></td>
+	      	  
+		</tr>
+		
+		<tr wicket:id="supList" id="noSelAndHighlight">
+		
+			<div wicket:id = "supWmc">
+			
+			<!-- <td class=" rightAligned"> </td>
+			
+			<td class=" rightAligned"></td>
+			
+			<td class=" rightAligned"></td>
+			
+			<td class=""></td>
+			
+			<td class=""></td>
+			
+			<td class=" rightAligned"></td>
+			
+			<td class=" rightAligned"></td>
+			
+			<td class=" rightAligned"></td>		
+						
+			<td class=" rightAligned"></td> -->
+			
+			<td colspan="9"></td>
+		  <td class=" rightAligned" ><span wicket:id="palFacNr"  /></td>
+		  <td class=" rightAligned" ><span wicket:id="prePalNr"  /></td>
+		  <td class=" rightAligned" ><span wicket:id="nextPalNr"  /></td>
+			<td  class=" rightAligned"><span><input wicket:id="ordQtyTxt" class="inputdefault digitspan width90px floatleft " onfocus = "selectArtRow()" onkeydown="if (shouldBeBlocked){return false;}" autofocus /></span></td>  
+			
+			<td colspan="2" class=" rightAligned"><span wicket:id="supNoWmc"><input wicket:id="supplierNo" class="inputdefault digitspan width5em floatleft " style="cursor:default;" disabled /></span></td>
+			
+			
+			                                        
+			<!-- <td class=" rightAligned imgcell">
+			<span class="pad20px_rt">
+			<span wicket:id="quantityGap" class="" />
+			<span wicket:id="taffLight" class="width10px heigth10px"></span>
+			</span>
+			</td> -->
+			<td></td>
+			
+			<td class="rightAligned "><span><input wicket:id="bubpTxt" class="inputdefault digitspan width5em " onkeydown="if (shouldBeBlocked){return false;}" onfocus = "selectArtRow()"/></span></td>
+			<td><input wicket:id="BUBPPerm" value="BUBPPerm" type="checkbox" name=cbBUBPPerm></td>
+			<td></td>
+			<td></td>
+			<td></td>
+			<td class="">
+				<a href="#" wicket:id="delSup" onclick="this.parentNode.parentNode.click();"><img src="./img/icons/rec_delete.png" width=20 height=20/></a>
+				<a href="#" wicket:id="delSupDisable"><img src="./img/icons/rec_delete_disabled.png" width=20 height=20/></a>
+			</td>
+			<td></td>
+			</div>
+		</tr>
+	  </tbody>
+			
+	  <tfoot>
+		<td colspan="23"><div wicket:id="pager"></div></td>     
+	  </tfoot>
+			
+    </table>
+  </div>
+</form>
+
+
+</wicket:panel>

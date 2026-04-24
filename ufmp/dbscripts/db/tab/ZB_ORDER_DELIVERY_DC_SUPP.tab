@@ -1,0 +1,70 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_ORDER_DELIVERY_DC_SUPP.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_ORDER_DELIVERY_DC_SUPP
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 04.03.2020  22.1.002   Kalyan           create ZB_ORDER_DELIVERY_DC_SUPP
+
+
+
+DECLARE
+    seq_exists BOOLEAN ;
+    table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+     seq_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_sequences WHERE sequence_name = 'ZB_ORD_DEL_DC_SUPP_SEQ' )   LOOP
+        seq_exists := TRUE;
+    END LOOP;
+    
+    IF seq_exists=FALSE THEN
+						EXECUTE IMMEDIATE '
+						  CREATE SEQUENCE ZB_ORD_DEL_DC_SUPP_SEQ
+						  INCREMENT BY 1
+						  START WITH 1
+						  MINVALUE 1
+						  MAXVALUE 999999999999999999999999999
+						  NOCYCLE
+						  NOORDER
+						  CACHE 20
+						';
+	
+    END IF;
+
+
+    table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_ORDER_DELIVERY_DC_SUPP' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+		CREATE TABLE ZB_ORDER_DELIVERY_DC_SUPP 
+	(ID 		  			   NUMBER(19) 		     DEFAULT ZB_ORD_DEL_DC_SUPP_SEQ.nextval,
+	 ORD_DC                    NUMBER(19,0)          NOT NULL,
+	 ORD_DC_NAME               VARCHAR2(255)         NOT NULL,
+	 DEL_DC                    NUMBER(19,0)          NOT NULL,
+	 DEL_DC_NAME               VARCHAR2(255)         NOT NULL,
+	 COMM_SUPP                 NUMBER(19,0)          NOT NULL,
+	 COMM_SUPP_NAME            VARCHAR2(255)         NOT NULL,
+	 ERST_PERS_NR              VARCHAR2(36)          NOT NULL,
+	 ERST_DAT                  DATE                  NOT NULL,
+	 AEND_PERS_NR              VARCHAR2(36)          NOT NULL,
+	 LETZ_AEND_DAT             DATE                  NOT NULL,
+	 CONSTRAINT UK_ORD_DC_SUPP PRIMARY KEY (ORD_DC, COMM_SUPP)  
+)
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+  END;
+
+/

@@ -1,0 +1,74 @@
+<html>
+<head>
+</head>
+
+<wicket:panel>
+  <div class="tabPanelBody">
+		<form wicket:id="DCTabForm">			
+			<div wicket:id="mainwmc">	
+			  <p align="left">&nbsp;</p>			
+		    <table class="ufmTable" width="70%" id="dctable">		
+		        
+			    <thead>
+			      <tr>
+			      	<th rowspan="3"><a href="" wicket:id="DCNumberLink" class="tableheaderlink"> <span><wicket:message key="masterData.generalParameter.dcTab.dcNumber"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="DCNameLink" class="tableheaderlink"> <span><wicket:message key="masterData.generalParameter.dcTab.dcName"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="DCStoreNumberLink" class="tableheaderlink"> <span><wicket:message key="masterData.generalParameter.dcTab.dcStoreNumber"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="aggregateStasLink" class="tableheaderlink"><span> <wicket:message key="masterData.generalParameter.dcTab.aggregateStas"/> </span></a></th>
+			       	<th rowspan="3"><a href="" wicket:id="StasBcLink" title="Consider STAS Delday  for Blocked Article(s) as Unblocked" class="tableheaderlink"><span> <wicket:message key="masterData.generalParameter.dcTab.StasBc"/> </span></a></th>
+			        
+			        <div wicket:id="dcClosesOnWmc">
+			        
+			       	<th colspan="3"><a href="" wicket:id="dcClosesOnLink" class="tableheaderlink"><span><wicket:message key="dcClosesOn"/></span></a></th>  
+	 
+			       	</div>
+			       	<th rowspan="3"><a href="" wicket:id="DCEditLink" class="tableheaderlink"> <span><wicket:message key="masterData.generalParameter.dcTab.dcEdit"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="DCDeleteLink" class="tableheaderlink"> <span><wicket:message key="masterData.generalParameter.dcTab.dcDelete"/></span> </a></th>
+			     	</tr>
+			     	<div wicket:id="dcSatSunHoliWmc">
+			        
+			     	<tr>
+			     	  <th align="left"><a href="" wicket:id="DCSatDayLink" class="tableheaderlink"> <span><wicket:message key="DcCloseonSatday"/></span> </a></th>
+			       	<th align="center"><a href="" wicket:id="DCSunDayLink" class="tableheaderlink"> <span><wicket:message key="DcCloseonSunday"/></span> </a></th>
+			       	<th align="right"><a href="" wicket:id="DCHolidayLink" class="tableheaderlink"> <span><wicket:message key="DcCloseonHoliday"/></span> </a></th>
+			     	</tr>
+			     	</div>
+			    </thead>			   
+					<tfoot>
+						<tr>
+				  		<td colspan="12"> <div wicket:id="pager"> </div></td>
+				  	</tr>    
+			    </tfoot>			    
+			    
+					<tbody wicket:id="DCReportsTable">
+					     <tr wicket:id="wmc">
+					       <td><span wicket:id="dcNumber"/></td>
+					       <td><span wicket:id="dcName"/></td>
+    					   <td><span wicket:id="dcStoreNumber"/></td>
+    					   <td><input wicket:id="aggregateStasRecord" value="aggregateStas" type="checkbox" name=aggregateStas></td>
+    					   <td><input wicket:id="stasBcCheck" value="bc" type="checkbox" name=isStasBcCheck></td>
+    					   
+    					   <div wicket:id="dcClosesRowWmc">
+          				   <td> <input wicket:id="dcSatday" value="dcSatday" type="checkbox"  name=IsDcClosedonSat></td> 
+					       <td> <input wicket:id="dcSunday" value="dcSunday" type="checkbox"  name=IsDcClosedonSun></td> 
+					       <td> <input wicket:id="dcHoliday" value="dcHoliday" type="checkbox"  name=IsDcClosedonHoliday></td>		
+					       </div>
+    					   
+    					    
+					       <td> <a href="#" wicket:id="EditButton"><img src="./img/icons/edit.png"/></a></td>
+					       <td> <a href="#" wicket:id="DelButton"><img src="./img/icons/rec_delete.png" /></a></td>					       
+					     </tr>		 
+					</tbody>
+		   	</table>
+
+		   	<table class="ufmTable" width="70%">
+		   	  <tr>
+		   	    <td align="RIGHT"> <a href="#" wicket:id="AddDC"><img type="image"  src="./img/icons/edit_add.png" /> </a></td>  		   	     
+		   	  </tr>
+		   	</table>		   			   		          		   							  
+		   	</div>
+			<div wicket:id="modal"></div>
+		</form>
+	</div>
+	</wicket:panel>
+</html>

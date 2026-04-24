@@ -1,0 +1,41 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB2_SEQ
+PROMPT ***********************************************************************************************************
+PROMPT  creating sequnce  ZB2_SEQ
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 
+
+
+
+DECLARE
+    seq_exists BOOLEAN ;
+BEGIN
+     seq_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_sequences WHERE sequence_name = 'ZB2_SEQ' )   LOOP
+        seq_exists := TRUE;
+    END LOOP;
+    
+    IF seq_exists=FALSE THEN
+						EXECUTE IMMEDIATE '
+						  CREATE SEQUENCE ZB2_SEQ
+						  INCREMENT BY 1
+						  START WITH 1
+						  MINVALUE 1
+						  MAXVALUE 99999
+						  NOCYCLE
+						  NOORDER
+						  NOCACHE
+						  NOPARTITION
+						';
+	
+    END IF;
+END;
+/
+

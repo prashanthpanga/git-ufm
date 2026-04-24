@@ -1,0 +1,36 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_STORE_PCT_DIST_IDX.ind 
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_STORE_PCT_DIST_IDX
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 02.04.2020  20.1.003   Prem          Create index for ZB_STORE_PCT_DIST TAB
+
+DECLARE
+ index_exists BOOLEAN ;
+BEGIN
+
+index_exists:=FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_STORE_PCT_DIST' and index_name='ZB_STORE_PCT_DIST_IDX01' )   LOOP
+        index_exists:=TRUE;
+    END LOOP;
+	
+	IF  NOT index_exists THEN
+	EXECUTE IMMEDIATE ' create index ZB_STORE_PCT_DIST_IDX01 on ZB_STORE_PCT_DIST(EKSG ASC)';
+    END IF;
+		
+ END;
+/  
+ 
+
+
+
+   
+
+

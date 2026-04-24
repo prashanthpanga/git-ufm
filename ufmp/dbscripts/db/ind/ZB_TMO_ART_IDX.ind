@@ -1,0 +1,31 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_TMO_ART_IDX.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_TMO_ART_IDX
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 11.10.2018  18.3.000   pk               MCC FR UFM | poor performance
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_T_TEMP_MARKT_ORDER_ARTICLES' and index_name='ZB_TMO_ART_IDX' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_TMO_ART_IDX';
+    END LOOP;
+	
+					EXECUTE IMMEDIATE 'create index ZB_TMO_ART_IDX on ZB_T_TEMP_MARKT_ORDER_ARTICLES (
+										art_nr,
+										var,
+										gebi_nr,
+										hier_lfd
+										)';
+		
+ END;
+/  
+ 
+

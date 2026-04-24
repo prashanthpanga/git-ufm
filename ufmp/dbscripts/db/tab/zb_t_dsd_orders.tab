@@ -1,0 +1,68 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_T_DSD_ORDERS.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_T_DSD_ORDERS
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 11.11.2019  19.3.000   Kalyan           create ZB_T_DSD_ORDERS
+
+DECLARE
+  table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_T_DSD_ORDERS' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+		CREATE TABLE ZB_T_DSD_ORDERS 
+		(
+		TID                  	NUMBER(19),       
+		HIER_LFD                NUMBER(7),         
+		BKZ                     NUMBER(5),        
+		BESTELL_TYP             VARCHAR2(4),  
+		ART_NR                  NUMBER(7),
+		VAR                     NUMBER(3),
+		GEBI_NR                 NUMBER(3),
+		SOLL_MENGE              NUMBER(11,2),
+		SUBSYS_ART_NR           NUMBER(19),
+		PROJEKTARTIKEL_XD_ID    NUMBER(19),
+		PROJEKT_XD_ID           NUMBER(19),
+		BESTELL_DAT             DATE,
+		LIEFER_DAT              DATE,
+		ERSTE_ZWEITE_LIEF_KZ    NUMBER(1),
+		LIEF_NR                 NUMBER(5),
+		EKSG_XD_ID              NUMBER(19),
+		ERST_PERS_NR            VARCHAR2(12),
+		ERST_DAT                DATE,
+		AEND_PERS_NR            VARCHAR2(12),
+		LETZ_AEND_DAT           DATE,
+		EKSG                 	NUMBER(3),
+		ART_BEZ                 VARCHAR2(60)
+		)
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+  BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_DSD_ORDERS' AND column_name = 'KOMMENTAR') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+        IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_DSD_ORDERS ADD KOMMENTAR VARCHAR2(120)';
+		 END IF;
+		 END;
+  
+  END;
+
+/

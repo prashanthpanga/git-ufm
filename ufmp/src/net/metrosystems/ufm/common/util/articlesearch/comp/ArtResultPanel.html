@@ -1,0 +1,59 @@
+<wicket:panel>
+<form wicket:id="articleResultForm">
+<div wicket:id="maingroupwmc">
+<table class="ufmTable width100em">
+	<thead class="backgroundblue">
+			<th><input type="checkbox" wicket:id="headcheck"></th>
+			<th><a href="" wicket:id="sgnoLnk" class="tableheaderlink">
+				<span><wicket:message key="artInfo.sg"/></span></a></th>
+			<th><a href="" wicket:id="artnoLnk" class="tableheaderlink"><span>
+				<wicket:message key="artInfo.artNo"/></span></a></th>
+			<th><a href="" wicket:id="varLnk" class="tableheaderlink">
+				<span><wicket:message key="artInfo.var"/></span></a></th>
+			<th><a href="" wicket:id="bdleLnk" class="tableheaderlink">
+				<span><wicket:message key="artInfo.bdle"/></span></a></th>
+			<th><a href="" wicket:id="artSubsysLnk" class="tableheaderlink">
+				<span><wicket:message key="artInfo.subsys"/></span></a></th>
+			<th><a href="" wicket:id="artdescLnk" class="tableheaderlink">
+				<span><wicket:message key="artInfo.description"/></span></a></th>
+			<th><a href="" wicket:id="sortTextLnk">
+				<span><wicket:message key="artInfo.sortText" /></span></a></th>
+			<th><a href="" wicket:id="sizeTextLnk">
+				<span><wicket:message key="artInfo.sizeText" /></span></a></th>
+			<th><a href="" wicket:id="cbbLnk">
+				<span><wicket:message key="artInfo.cbb" /></span></a></th>
+
+	</thead>
+	<tbody wicket:id="listview">
+		<tr wicket:id="wmc">
+			<td><input type="checkbox" wicket:id="check" /></td> <!-- checkbox for edit and delete -->
+			<td><div wicket:id="sgno"></div></td>
+			<td><div wicket:id="artno"></div></td>
+			<td><div wicket:id="var"></div></td>
+			<td><div wicket:id="bdle"></div></td>
+			<td><div wicket:id="subsys"></div></td>
+			<td class="width30em leftAligned"><div wicket:id="artdesc"></div></td>
+			<td><div wicket:id="sort"></div></td>
+			<td><div wicket:id="size"></div></td>
+			<td><div wicket:id="cbb"></div></td>
+		</tr>
+	</tbody>
+	<tfoot>
+	<td colspan="11">
+		<div wicket:id="pager"></div>
+	</td>
+	</tfoot>
+</table>
+</div>
+<div>
+<table class="ufmTable width100em">
+	  <tr>
+	  	<td class="centerAligned">
+	  		<a href="#" wicket:id="ok" class="width25px height25px linkasbutton" name="ok"><img src="./img/icons/button_ok.png" /></a> &nbsp;&nbsp; 		   	     
+	  		<a href="#" wicket:id="cancel" class="width25px height25px linkasbutton" name="cancel"><img src="./img/icons/button_cancel.png" /></a>
+	    </td>
+	  </tr>
+ </table>
+</div>
+</form>
+</wicket:panel>

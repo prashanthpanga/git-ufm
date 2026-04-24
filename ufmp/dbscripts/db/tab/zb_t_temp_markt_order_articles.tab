@@ -1,0 +1,55 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_t_temp_markt_order_articles.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  zb_t_temp_markt_order_articles
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 022.02.2017  17.2.000   PREM             1EGT224632 - create markt sales
+
+DECLARE
+    table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_T_TEMP_MARKT_ORDER_ARTICLES' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+   CREATE TABLE ZB_T_TEMP_MARKT_ORDER_ARTICLES
+  (
+    HIER_LFD NUMBER(7,0),
+    ART_NR   NUMBER(7,0),
+    VAR      NUMBER(3,0),
+    GEBI_NR  NUMBER(3,0),
+    ORDER_DAT1 DATE,
+    DEL_DAT1 DATE,
+    DEL_DAT2 DATE,
+    HIER_LFD_VL   NUMBER(7,0)
+   )
+ 
+  TABLESPACE ZB_D';
+  
+  END IF;
+  
+   BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_TEMP_MARKT_ORDER_ARTICLES' AND column_name = 'LEAD_TIME') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_TEMP_MARKT_ORDER_ARTICLES ADD LEAD_TIME NUMBER(3)';
+		 END IF;
+
+	END;
+END;
+/
+

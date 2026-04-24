@@ -1,0 +1,180 @@
+<wicket:panel>
+	<form wicket:id="SeheduleTabForm">
+		<div wicket:id="mainwmc" id="mainwmc">
+			<div wicket:id="orderDayWmc">
+			<!-- /*QC 20978*/ width of td's changed from 4em to 60px and also hover added and table width changed -->
+				<table style="width:100%;" class="ufmTable" id="orderDayTable">
+					<thead>
+						<tr>
+							<th><span><wicket:message key="orderDays" /> </span></th>
+							<th><span><wicket:message key="monday" /> </span></th>
+							<th><span><wicket:message key="tuesday" /> </span></th>
+							<th><span><wicket:message key="wednesday" /> </span></th>
+							<th><span><wicket:message key="thursday" /> </span></th>
+							<th><span><wicket:message key="friday" /></span></th>
+							<th><span><wicket:message key="saturday" /></span></th>
+							<th><span><wicket:message key="sunday" /></span></th>
+						</tr>
+					</thead>
+
+					<tbody>
+						<tr>
+							<!-- wicket:id="row1wmc"  -->
+							<td id="forDel1" style="width:165px;"><span style="width:150px;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><wicket:message
+										key="firstDelivery" /></span></td>
+							<td class="width60px"><input wicket:id="fdMon"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="fdTue"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="fdWed"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="fdThu"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="fdFri"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="fdSat"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="fdSun"
+								type="checkbox"></td>
+						</tr>
+
+						<tr>
+							<!--  wicket:id="row2wmc" -->
+							<td id="lt1" style="width:165px;"><span style="width:150px;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><wicket:message
+										key="exceptionLeadTime1" /></span></td>
+							<td class="width60px"><input wicket:id="1elt1"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="1elt2"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="1elt3"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="1elt4"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="1elt5"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="1elt6"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="1elt7"
+								class="inputdefault width4em"></td>
+						</tr>
+
+						<tr>
+							<!--  wicket:id="row3wmc" -->
+							<td id="forDel2" style="width:165px;"><span style="width:150px;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><wicket:message
+										key="secondDelivery" /></span></td>
+							<td class="width60px"><input wicket:id="sdMon"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="sdTue"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="sdWed"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="sdThu"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="sdFri"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="sdSat"
+								type="checkbox"></td>
+							<td class="width60px"><input wicket:id="sdSun"
+								type="checkbox"></td>
+						</tr>
+
+						<tr>
+							<!--  wicket:id="row4wmc" -->
+							<td id="lt2" style="width:165px;"><span style="width:150px;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><wicket:message
+										key="exceptionLeadTime2" /></span></td>
+							<td class="width60px"><input wicket:id="2elt1"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="2elt2"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="2elt3"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="2elt4"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="2elt5"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="2elt6"
+								class="inputdefault width4em"></td>
+							<td class="width60px"><input wicket:id="2elt7"
+								class="inputdefault width4em"></td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<div wicket:id="calendarWmc">
+				<table style="width:100%;" class="ufmTable">
+					<tr>
+						<td id="calendar" style="width:165px;"><span class="b" style="width:150px;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"> <wicket:message
+									key="calendarOrderDay" />
+						</span></td>
+						<td colspan="7"><input type="text"
+							wicket:id="calendarOrderDay" /></td>
+						<!-- 	<td></td> <td></td> <td></td>
+							<td></td> <td></td> <td></td>	 -->
+					</tr>
+
+					<tr>
+						<!--  wicket:id="calRow1wmc" -->
+						<td id="ordDay" style="width:165px;"><span style="width:150px;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><wicket:message
+									key="orderDay" /></span></td>
+						<td class="width60px"><span wicket:id="ordMon"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="ordTue"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="ordWed"
+							class="width4em"></span></td>
+						<td class="width60px"><span wicket:id="ordThu"
+							class="width4em"></span></td>
+						<td class="width60px"><span wicket:id="ordFri"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="ordSat"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="ordSun"
+							class="width4em"> </span></td>
+					</tr>
+
+					<tr>
+						<!--  wicket:id="calRow2wmc" -->
+						<td id="del1" style="width:165px;"><span style="width:150px;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><wicket:message
+									key="1stDeleveryDay" /></span></td>
+						<td class="width60px"><span wicket:id="1stDelMon"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="1stDelTue"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="1stDelWed"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="1stDelThu"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="1stDelFri"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="1stDelSat"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="1stDelSun"
+							class="width4em"> </span></td>
+					</tr>
+
+					<tr>
+						<!--  wicket:id="calRow3wmc" -->
+						<td id="del2" style="width:165px;"><span style="width:150px;display:inline-block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><wicket:message
+									key="2ndDeleveryDay" /></span></td>
+						<td class="width60px"><span wicket:id="2ndDelMon"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="2ndDelTue"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="2ndDelWed"
+							class="width4em"></span></td>
+						<td class="width60px"><span wicket:id="2ndDelThu"
+							class="width4em"></span></td>
+						<td class="width60px"><span wicket:id="2ndDelFri"
+							class="width4em"></span></td>
+						<td class="width60px"><span wicket:id="2ndDelSat"
+							class="width4em"> </span></td>
+						<td class="width60px"><span wicket:id="2ndDelSun"
+							class="width4em"> </span></td>
+					</tr>
+				</table>
+
+			</div>
+		</div>
+	</form>
+</wicket:panel>
+

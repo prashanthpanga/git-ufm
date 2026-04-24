@@ -1,0 +1,82 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+	<wicket:panel>
+		<form wicket:id="dsdListForm">
+			<div wicket:id="mainwmc">
+ 
+				<table class="ufmTable" id="pageList">
+					
+					<thead class="backgroundblue">
+						<tr>
+							<th><a href="" wicket:id="sortgroupLnk" class="tableheaderlink">
+								<span><wicket:message key=sortgroupLnk /></span></a></th>
+							<th><a href="" wicket:id="artnoLnk" class="tableheaderlink">
+								<span><wicket:message key="artnoLnk" /></span></a></th>
+							<th ><a href="" wicket:id="varnoLnk" class="tableheaderlink">
+								<span><wicket:message key="varnoLnk" /></span></a></th>
+							<th ><a href="" wicket:id="bundleNoLnk" class="tableheaderlink">
+								<span><wicket:message key="bundleNoLnk" /></span></a></th>
+							<th ><a href="" wicket:id="subsysNumberLnk" class="tableheaderlink">
+								<span><wicket:message key="saSubsysNumber" /></span></a></th>
+							<th><a href="" wicket:id="articleDesLnk" class="tableheaderlink">
+								<span><wicket:message key="articleDesLnk" /></span></a></th>
+							<th><a href="" wicket:id="sortTextLnk" class="tableheaderlink">
+								<span><wicket:message key="sortText"/></span></a></th>
+		       				<th><a href="" wicket:id="sizeTextLnk" class="tableheaderlink">
+		       					<span><wicket:message key="sizeText"/></span></a></th>
+							<th><a href="" wicket:id="cbbLnk" class="tableheaderlink">
+								<span><wicket:message key="contentBuyingBundleLnk"/></span></a></th>
+							<th class="rightAligned"><a href="" wicket:id="moqLnk" class="tableheaderlink">
+								<span><wicket:message key="moqLnk" /></span></a></th>
+							<th><a href="" wicket:id="ordQtyLnk" class="tableheaderlink">
+								<span><wicket:message key="ordQtyLnk" /></span></a></th>
+							<th ><a href="" wicket:id="ufmpriceLnk" class="tableheaderlink">
+								<span><wicket:message key="ufmpriceLnk" /></span></a></th>
+								<div wicket:id="dsdmrpWmc" >
+							<th ><a href="" wicket:id="ufmmrpLink" class="tableheaderlink">
+								<span><wicket:message key="ufmmrpLnk" /></span></a></th>
+								</div>
+							<th ><a href="" wicket:id="promotionLnk" class="tableheaderlink">
+								<span><wicket:message key="promotionLnk" /></span></a></th>
+							<th><a href="" wicket:id="storeStockLnk" class="tableheaderlink">
+								<span><wicket:message key="storeStockLnk" /></span></a></th>
+						</tr>
+					</thead>
+
+					<tbody wicket:id="artList">
+						<tr wicket:id="wmc">
+							<td class="width4em"><span wicket:id="sgnr" class=" digitspan " /></td>
+							<td class="width4em"><span wicket:id="artnr" class=" digitspan " /></td>
+							<td class="width4em rightAligned"><span wicket:id="varnr" class="digitspan " /></td>
+							<td class="width4em rightAligned"><span wicket:id="bundleNr" class="digitspan " /></td>
+							<td class="width4em"><span wicket:id="subSys" class=" digitspan " /></td>
+							<td ><span wicket:id="artDesc" /></td>
+							<td class="width4em"><span wicket:id="sortText"/></td>
+							<td><span wicket:id="sizeText"/></td>
+							<td class="width1em rightAligned"><span wicket:id="cbb" class="digitspan "/></td>
+							<td class="width5em rightAligned"><span wicket:id="moq" class="digitspan " />
+								<span><input wicket:id="moqFactor" type="checkbox" disabled /></span></td>
+							<td class="width10em "><input wicket:id="ordQty" class="inputdefault width90px" autofocus /></td>
+							<td class="width8em "><input wicket:id="price" class="inputdefault width90px" /></td>
+							<div wicket:id="dsdmrpKeyWmc">
+							<td class="width8em "><span wicket:id="mrp" class="digitspan "/></td>
+							</div>
+							<td><span wicket:id="promotion"/></td>
+							<td class="width5em rightAligned"><span wicket:id="storeStock" class="digitspan " /></td>
+						</tr>
+					</tbody>
+
+					<tfoot>
+						<td colspan="15"><div wicket:id="pager"></div></td>
+					</tfoot>
+
+				</table>
+			</div>
+		</form>
+	</wicket:panel>
+</body>
+</html>

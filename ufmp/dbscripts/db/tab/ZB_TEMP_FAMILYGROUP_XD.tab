@@ -1,0 +1,46 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_TEMP_FAMILYGROUP_XD.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_TEMP_FAMILYGROUP_XD
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 18.04.2025  25.1.002  Premsagar           create ZB_TEMP_FAMILYGROUP_XD
+
+DECLARE
+  table_exists BOOLEAN ;
+  column_exists BOOLEAN := FALSE;
+  constraint_exists BOOLEAN;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_TEMP_FAMILYGROUP_XD' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+  
+  EXECUTE IMMEDIATE '
+	CREATE TABLE ZB_TEMP_FAMILYGROUP_XD (
+    ART_NR NUMBER,
+    VAR NUMBER,
+    GEBI_NR NUMBER,
+    FAMILY_GRP VARCHAR2(10),
+    ERST_DAT DATE,
+    LETZ_AEND_DAT DATE,
+    CONSTRAINT PK_ZB_TEMP_FAMILYGROUP_XD PRIMARY KEY (ART_NR, VAR, GEBI_NR, FAMILY_GRP))
+	
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+
+ END;
+/
+
+
+

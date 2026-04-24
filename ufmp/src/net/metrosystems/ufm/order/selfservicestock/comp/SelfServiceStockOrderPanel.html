@@ -1,0 +1,57 @@
+<wicket:panel>
+	<form wicket:id="selfServiceStockOrderArtListForm">
+		<div wicket:id="modal"></div> 
+		<!-- <div wicket:id="splitModal"></div> -->
+		<div wicket:id="mainWMC">
+			<table class="ufmTable width100per" id="pageList">
+				<thead class="backgroundblue">
+					<tr>
+						<th><a href="" wicket:id="sortGroupLink" class="tableheaderlink"><span><wicket:message key="sortGroupLink" /></span></a></th>
+						<th><a href="" wicket:id="merchandizegroupLnk" class="tableheaderlink"><span><wicket:message key="merchandizegroupLnk"/></span></a></th>
+	       				<th><a href="" wicket:id="articleNumberLink" class="tableheaderlink"><span><wicket:message key="articleNumberLink" /></span></a></th>
+						<th><a href="" wicket:id="variantLink" class="tableheaderlink"><span><wicket:message key="variantLink" /></span></a></th>
+						<th><a href="" wicket:id="bundleLink" class="tableheaderlink"><span><wicket:message key="bundleLink" /></span></a></th>
+						<th><a href="" wicket:id="subsystemNumberLink" class="tableheaderlink"><span><wicket:message key="subsystemNumberLink" /></span></a></th>
+						<th><a href="" wicket:id="articleDescriptionLink" class="tableheaderlink"><span><wicket:message key="articleDescriptionLink" /></span></a></th>
+						<th><a href="" wicket:id="sortTextLink" class="tableheaderlink"><span><wicket:message key="sortTextLink" /></span></a></th>
+						<th><a href="" wicket:id="sizeTextLink" class="tableheaderlink"><span><wicket:message key="sizeTextLink" /></span></a></th>
+						<th><a href="" wicket:id="contentBuyingBundleLink" class="tableheaderlink"><span><wicket:message key="contentBuyingBundleLink" /></span></a></th>
+						<th><a href="" wicket:id="moqLink" class="tableheaderlink"><span><wicket:message key="moqLink" /></span></a></th>
+						<th><a href="" wicket:id="packagingTypeLink" class="tableheaderlink"><span><wicket:message key="packagingTypeLink" /></span></a></th>
+						<th><a href="" wicket:id="availableStockQuantityLink" class="tableheaderlink"><span><wicket:message key="availableStockQuantityLink" /></span></a></th>
+						<th><a href="" wicket:id="orderQuantityLink" class="tableheaderlink"><span><wicket:message key="orderQuantityLink" /></span></a></th>
+						<th><a href="" wicket:id="dcNumberLink" class="tableheaderlink"><span><wicket:message key="dcNumberLink" /></span></a></th>
+						<th><a href="" wicket:id="dcNameLink" class="tableheaderlink"><span><wicket:message key="dcNameLink" /></span></a></th>
+						<th><a href="" wicket:id="salesOrderNumberLink" class="tableheaderlink"><span><wicket:message key="salesOrderNumberLink" /></span></a></th>
+					</tr>
+				</thead>
+
+				<tbody wicket:id="selfServiceStockOrdersList">
+					<tr wicket:id="wmc">
+						<td class="rightAligned"><span wicket:id="sortGroup" class="digitspan" /></td>
+						<td class="rightAligned"><span wicket:id="merchGrp" /></td>
+						<td class="rightAligned"><span wicket:id="articleNumber" class="digitspan " /></td>
+						<td class="rightAligned"><span wicket:id="variant" class="digitspan" /></td>
+						<td class="rightAligned"><span wicket:id="bundle" class="digitspan " /></td>
+						<td class="rightAligned"><span wicket:id="subsystemNumber" class="digitspan " /></td>
+						<td><span wicket:id="description"/></td>
+						<td><span wicket:id="sortText"/></td>
+						<td><span wicket:id="sizeText"/></td>
+						<td class="rightAligned"><span wicket:id="contentBuyingBundle" class="digitspan " /></td>
+						<td><input wicket:id="moqFactor" type="checkbox" disabled/> <span wicket:id="moq" class="digitspan " /></td>
+						<td><span wicket:id="packagingType"/></td> 
+						<td class="rightAligned "><span wicket:id="availableStockQuantity" class="digitspan " /></td>
+						<td class="rightAligned"><input wicket:id="orderQuantity" class="inputdefault width50px marginright1_6em" autofocus /></td>
+						<td class="rightAligned"><span wicket:id="dcNumber" class="digitspan " /></td>
+						<td><span wicket:id="dcName"/></td>
+						<td class="rightAligned"><span wicket:id="salesOrderNumber" class="digitspan " /></td>
+					</tr>
+				</tbody>
+				<tfoot>
+					<td colspan="35"><div wicket:id="pager"></div></td>
+				</tfoot>
+			</table>
+			<br />
+		</div>
+	</form>
+</wicket:panel>

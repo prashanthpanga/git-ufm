@@ -1,0 +1,496 @@
+<wicket:extend>
+<form>
+  <div wicket:id="modal"></div>
+  <div wicket:id="filtermodal"></div>
+	<br/>
+	<table style="top: 40%; left: 0%; position: fixed">
+  <tr><td><img src="./img/icons/filesave.png" width="25" height="25"/></td></tr>
+	<tr><td><img src="./img/icons/db_update.png" width="25" height="25"/></td></tr>
+	</table>
+	<table class="ufmTable" height="200" overflow="scroll" width="95%">
+		<thead>
+			<tr>
+				<th><a href="" class="tableheaderlink">S/G</a></th>
+				<th><a href="" class="tableheaderlink">Art.-No.</a></th>
+				<th><a href="" class="tableheaderlink">Var.-No.</a></th>
+				<th><a href="" class="tableheaderlink">Bdle</a></th>
+				<th><a href="" class="tableheaderlink">Subsys -No</a></th>
+				<th><a href="" class="tableheaderlink">Description</a></th>
+				<th><a href="" class="tableheaderlink">Sorttext</a></th>
+				<th><a href="" class="tableheaderlink">Sizetext</a></th>
+				<th><a href="" class="tableheaderlink">CBB</a></th>
+				<th><a href="" class="tableheaderlink">Store Qty</a></th>
+				<th><a href="" class="tableheaderlink">Ass. Stock Qty</a></th>
+				<th><a href="" class="tableheaderlink">Qty Gap</a></th>
+				<th><a href="" class="tableheaderlink">Rem. Stock</a></th>
+				<th><a href="" class="tableheaderlink">Promo</a></th>
+			</tr>
+		</thead>
+		<tfoot>
+		<tr>
+			<td colspan="14">
+            <div class="mspagingnavigator">
+            <input type="image" src="./img/icons/go-first.png" width="15" heigth="15" class="linkasbutton"  >
+            <input type="image" src="./img/icons/go-previous.png" width="15" heigth="15" class="linkasbutton"  >
+            <span>
+                <a title="Go to page 1">
+                    <span>1 2 3</span>
+                </a>
+            </span>
+            <input type="image" src="./img/icons/go-next.png" width="15" heigth="15" class="linkasbutton"  >
+            <input type="image" src="./img/icons/go-last.png" width="15" heigth="15" class="linkasbutton"  >
+              &nbsp;&nbsp;&nbsp;&nbsp;<span class="pagesizeeditlabel"><input value="20" class="inputmfr"/></span>
+            &nbsp;&nbsp;&nbsp;&nbsp;
+            
+             <input type="image" src="./img/icons/grid.png" width="15" heigth="15" class="linkasbutton"  >
+            <div></div>
+            </div>
+			</td>
+		</tr>
+		</tfoot>
+		<tbody>
+			<tr class="even">
+				<td>180</td>
+				<td>330456</td>
+				<td>1</td>
+				<td>1</td>
+				<td>1273522</td>
+				<td>Äpfel</td>
+				<td>Granny</td>
+				<td>2 KG/Netz</td>
+				<td>20</td>
+				<td><a href="#" wicket:id="storeScreenLnk" style="color:black;text-decoration: underline;">726</a></td>
+				<td><input value="726" class="inputmfr"></input></td>
+<!-- 				<td><wicket:link><a href="StockAssignStoreScreen.html">0</a></wicket:link></td>  -->
+				<td><span class="digitspan width3em">-26</span>&nbsp<img src="./img/icons/red-circle.png" width="12" height="12"/></td>
+				<td>480</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="odd">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a wicket:id="articleFilterLnk" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="even">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="odd">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="even">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="odd">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="even">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="odd">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="even">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="odd">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="even">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="odd">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="even">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" checked disabled/></td>
+			</tr>
+			<tr class="odd">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="even">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="odd">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="even">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" checked disabled/></td>
+			</tr>
+			<tr class="odd">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="even">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" checked disabled/></td>
+			</tr>
+			<tr class="odd">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td>0</td>
+				<td><input type="checkbox" disabled/></td>
+			</tr>
+			<tr class="even">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+        <td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+        <td>0</td>
+        <td><input type="checkbox" disabled/></td>
+      </tr>
+      <tr class="odd">
+        <td>180</td>
+        <td>330456</td>
+        <td>1</td>
+        <td>1</td>
+        <td>1273522</td>
+        <td>Äpfel</td>
+        <td>Granny</td>
+        <td>2 KG/Netz</td>
+        <td>20</td>
+        <td><a href="#" style="color:black;text-decoration: underline;">726</a></td>
+        <td><input value="726" class="inputmfr"></input></td>
+        <td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+        <td>0</td>
+        <td><input type="checkbox" disabled/></td>
+      </tr>
+		</tbody>
+	</table>
+	<br/>
+	<table class="ufmTable" width="95%">
+		<thead>
+			<tr>
+				<th><a href="" class="tableheaderlink">DC-no.</a></th>
+				<th><a href="" class="tableheaderlink">DC</a></th>
+				<th><a href="" class="tableheaderlink">Order factor</a></th>
+				<th><a href="" class="tableheaderlink">Store Qty</a></th>
+				<th><a href="" class="tableheaderlink">Ass. Stock Qty</a></th>
+				<th><a href="" class="tableheaderlink">Qty Gap</a></th>
+				<th><a href="" class="tableheaderlink">Rem. Stock</a></th>
+				<th><a href="" class="tableheaderlink">Ø&nbspNNBP</a></th>
+				<!-- <th><a href="" class="tableheaderlink"></a></th> -->
+			</tr>
+		</thead>
+		<tbody>
+			<tr class="even">
+				<td>24000</td>
+				<td>Metro Logistic Center North</td>
+				<!--  <td><table class="tablemfr"><tr><td align="right" min-width="30" width="30" class="tdmfr">2&nbsp</td><td class="tdmfr"><input type="checkbox" checked/></td></tr></table></td> 
+                <td><table class="tablemfr"><tr><td align="right" min-width="30" width="30" class="tdmfr">3&nbsp</td><td class="tdmfr"><input type="checkbox" checked/></td></tr></table></td>-->
+				<td> <span class="digitspan width3em">1</span> <input type="checkbox" checked disabled/></td>
+				<td><span class="digitspan width3em"><a href="#" style="color:black;text-decoration: underline;">6</a></span></td>
+        <td><input value="60" class="inputmfr"></input></td>
+<!-- 				<td><wicket:link><a href="StockAssignStoreScreen.html">0</a></wicket:link></td>   -->
+				<td><span class="digitspan width3em">54</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td><a wicket:id="availableStockLnk" style="color:black;text-decoration: underline;">120</a></td>
+				<td>3,2</td>
+				<!-- <td><input type="submit" value="Add Stock Order">  </td>-->
+				<!-- </input><input type="submit" value="Add Supplier"></input>
+				 -->
+			</tr>
+			<tr class="odd">
+				<td>24010</td>
+				<td>Metro Logistic Center South</td>
+				<!-- <td><table class="tablemfr"><tr><td align="right" min-width="30" width="30" class="tdmfr">200&nbsp</td><td class="tdmfr"><input type="checkbox" checked/></td></tr></table></td>
+				<td><table class="tablemfr"><tr><td align="right" min-width="30" width="30" class="tdmfr">300&nbsp</td><td class="tdmfr"><input type="checkbox" checked/></td></tr></table></td> -->
+                <td> <span class="digitspan width3em">200</span> <input type="checkbox" checked disabled/></td>
+				<td><span class="digitspan width3em"><a href="#" style="color:black;text-decoration: underline;">600</a></span></td>
+				<td><input value="550" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">-50</span>&nbsp<img src="./img/icons/red-circle.png" width="12" height="12"/></td>
+				<td><a wicket:id="availableStockLnk2" style="color:black;text-decoration: underline;">120</a>&nbsp<img src="./img/icons/edit_add.png" width="12" height="12"/></td>
+				<td>3,2</td>
+				<!-- <td><input type="submit" value="Add Stock Order">  </td>-->
+				<!--<input type="submit" value="Add Supplier"></input>
+				-->
+			</tr>
+			<tr class="even">
+				<td>24020</td>
+				<td>Metro Logistic Center East</td>
+				<!-- <td><table class="tablemfr"><tr><td align="right" min-width="30" width="30" class="tdmfr">20&nbsp</td><td class="tdmfr"><input type="checkbox" checked/></td></tr></table></td>
+				<td><table class="tablemfr"><tr><td align="right" min-width="30" width="30" class="tdmfr">20&nbsp</td><td class="tdmfr"><input type="checkbox" checked/></td></tr></table></td>-->
+                <td> <span class="digitspan width3em">30</span> <input type="checkbox" checked disabled/></td>
+				<td><span class="digitspan width3em"><a href="#" style="color:black;text-decoration: underline;">60</a></span></td>
+				<td><input value="30" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">-30</span>&nbsp<img src="./img/icons/red-circle.png" width="12" height="12"/></td>
+				<td><a wicket:id="availableStockLnk3" style="color:black;text-decoration: underline;">120</a>&nbsp<img src="./img/icons/edit_add.png" width="12" height="12"/></td>
+				<td>3,2</td>
+				<!-- <td><input type="submit" value="Add Stock Order">  </td>-->
+				<!--<input type="submit" value="Add Supplier"></input>
+				-->
+			</tr>
+			<tr class="odd">
+				<td>24030</td>
+				<td>Metro Logistic Center West</td>
+				<!--  <td><table class="tablemfr"><tr><td align="right" min-width="30" width="30" class="tdmfr">2&nbsp</td><td class="tdmfr"><input type="checkbox" checked/></td></tr></table></td>
+				<td><table class="tablemfr"><tr><td align="right" min-width="30" width="30" class="tdmfr">2&nbsp</td><td class="tdmfr"><input type="checkbox" checked/></td></tr></table></td> -->
+                <td> <span class="digitspan width3em">2</span> <input type="checkbox" checked disabled/></td>
+				<td><span class="digitspan width3em"><a href="#" style="color:black;text-decoration: underline;">60</a></span></td>
+				<td><input value="60" class="inputmfr"></input></td>
+				<td><span class="digitspan width3em">0</span>&nbsp<img src="./img/icons/green-circle.png" width="12" height="12"/></td>
+				<td><a wicket:id="availableStockLnk4" style="color:black;text-decoration: underline;">120</a></td>
+				<td width="20px">3,2</td>
+				<!-- <td><input type="submit" value="Add Stock Order">  </td>-->
+				<!--<input type="submit" value="Add Supplier"></input>
+				-->
+			</tr>
+			
+		</tbody>
+	</table>
+	<br/>
+<!-- 	
+<table width="95%" class="ufmTable">
+	<tr>
+		<td><input type="submit" value="Order"></input>   <input type="submit" value="Export"></input></td>
+	</tr>
+</table>
+ -->	
+</form>	
+</wicket:extend>

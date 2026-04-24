@@ -1,0 +1,183 @@
+<project basedir="." name="UFM" default="start">
+	<!-- Using this build file, copy the target ear in to Sonstiges , 
+	Ronnenber location and create the folder structure.
+	Its simplfy the build process-->
+	
+	<property name="version.dir" value="${basedir}/ufmp/src/conf/version.properties" />
+
+	<property file="${basedir}/ufmp/base.properties" />
+	<property file="${basedir}/build/release.properties" />
+	<property file="${version.dir}" />
+
+	<!-- Prepare  all the required information -->
+	<target name="init">
+
+		<property name="lib" location="${basedir}/ufm2.build/lib" />
+		<taskdef resource="net/sf/antcontrib/antcontrib.properties">
+			<classpath>
+				<pathelement location="${lib}/ant-contrib-1.jar" />
+			</classpath>
+		</taskdef>
+
+		<echo message="App Version: ${project.version}" />
+
+		<property name="sonstiges.dir" value="${global.release.major}.${global.release.minor}.${global.release.version}" />
+		<property name="patch.dir" value="${global.patch.prefix}${global.patch.number}${global.release.add}" />
+		<property name="sonstigesPath" value="${filetarget.dir}/${sonstiges.dir}" />
+		<property name="ronnenberfPath" value="${ronnenberf.dir}/${patch.dir}" />
+		<property name="targetEar.dir" location="${basedir}/ufm2.ear/target" />
+		<property name="doc.dir" value="${ronnenberfPath}/doc" />
+		<property name="deploy.dir" value="${ronnenberfPath}/java/deploy" />
+		<property name="targetEar.name" value="${targetEar.dir}/${project.version}.ear" />
+				
+		<!-- Check Ear exist or not -->
+		<fileCheck dir.location="${targetEar.dir}" message="Target Ear is not Avaliable, Please check the Build." include="*.ear" />
+		<!--Check the Ear is prepared by Release build or not-->
+		<fail message="***** The Target Ear is not Release Build,Please Prepare the Release Build *****">
+			<condition>
+				<resourcecontains resource="${version.dir}" substring="SNAPSHOT"/>
+			</condition>
+		</fail>
+
+		<echo message="Release Patch number : ${patch.dir} " />
+	</target>
+
+	<!-- Prepare the Release notes copy task required information -->
+	<target name="release_notes" depends="init">
+
+		<var name="op1" value="10"/>
+		<var name="op2" value="2"/>
+		<var name="operator1" value="/"/>
+		<var name="operator2" value="%"/>
+
+		<property name="release.normal.dir" value="${global.patch.prefix}${global.patch.number}xxA" />
+		<property name="space" value=" " />
+		<property name="relese.file.dir" value="Release${space}${sonstiges.dir}${space}-${space}" />
+		<property name="relese.file.patch" value="${global.release.major}_${global.release.minor}_${global.release.version}" />
+		<property name="relese.file.name" value="ReleaseNotes_${relese.file.patch}_${patch.dir}" />
+
+		<!-- (release last three digigts(may 000,200,400) /10)% 2 = 0 means its normal release,(410 /10)% 2 = 1 means SCD/Hot fix  -->
+		<math result="result1" operand1="${global.release.version}" operation="${operator1}" operand2="${op1}" datatype="int"/>
+
+		<math result="result2" operand1="${result1}" operation="${operator2}" operand2="${op2}" datatype="int"/>
+
+		<if>
+			<equals arg1="${result2}" arg2="0" />
+			<then>
+				<echo message= "-----------------------------------"/>
+				<echo message= "The Release is Normal Weekly patch"/>
+				<echo message= "-----------------------------------"/>
+				<property name="excel.dir" value="${relese.file.dir}${release.normal.dir}"/>
+			</then>
+			<else>
+				<echo message=  "----------------------------------"/>
+				<echo message= "The Release is SCD/Hot Fix patch"/>
+				<echo message= "-----------------------------------"/>
+				<property name="excel.dir" value="${relese.file.dir}${patch.dir}${space}"/>
+			</else>
+		</if>
+		<property name="release.dir.excel.file" value="${exceltarget.dir}/${excel.dir}*/${relese.file.name}" />
+
+		<fileCheck dir.location="${exceltarget.dir}" message="Release Document is not Avaliable, Please check the Release Folder"
+			include="${excel.dir}*/${relese.file.name}.xls" />
+
+		<echo message ="Release notes location : ${release.dir.excel.file}"/>
+	</target>
+
+
+	<!--Perform all the copy operations-->
+	<target name="start" depends="release_notes">
+
+		<!--Sonstiges Directory  creation -->
+		<dirCreation dir.location="${sonstigesPath}" message="Sonstiges" />
+		<!--Ronnenber Directory  creation -->
+		<if>
+			<available file="${ronnenberfPath}" type="dir" />
+			<then>
+				<!-- Deploy directory creation in Ronnenber -->
+				<dirCreation dir.location="${deploy.dir}" message="Ronnenberf Java" />
+
+				<!-- Doc directory creation in Ronnenber -->
+				<dirCreation dir.location="${doc.dir}" message="Ronnenberf Doc" />
+			</then>
+			<else>
+				<!-- Both java and doc directory creation in Ronnenber -->
+				<mkdir dir="${doc.dir}" />
+				<mkdir dir="${deploy.dir}" />
+				<echo message="Ronnenberf ${ronnenberfPath} , doc and Java Directory created" />
+			</else>
+		</if>
+
+		<!-- copy the ear in Sonstiges Directory -->
+		<copy todir="${sonstigesPath}" overwrite="true">
+			<fileset dir="${targetEar.dir}" includes="*.ear" />
+		</copy>
+		<echo message= "------------------------------------------------" />
+		<echo message= " Target Ear copied in to the Sonstiges Directory" />
+		<echo message= "------------------------------------------------" />
+
+		<!--copy the ear in Ronnenber java folder and rename it -->
+		<copy todir="${deploy.dir}" overwrite="true" >
+			<fileset dir="${targetEar.dir}" includes="*.ear" />
+			<mapper>
+				<firstmatchmapper>
+					<mapper type="glob" from="ufm2.ear-${project.version}*.ear" to="ufmxd.ear" />
+					<mapper type="identity" />
+				</firstmatchmapper>
+			</mapper>
+		</copy>
+		<echo message= "----------------------------------------------------------------" />
+		<echo message=" Target Ear copied in to the Ronnenber Directory and Ear Renamed" />
+		<echo message= "----------------------------------------------------------------" />
+
+		<!-- copy the release notes in Ronnenber doc Directory -->
+		<copy todir="${doc.dir}" overwrite="true" flatten="true">
+			<fileset dir="${exceltarget.dir}" erroronmissingdir="true">
+				<include name="${excel.dir}*/${relese.file.name}.xls"/>
+			</fileset>
+		</copy>
+		<echo message= "---------------------------------------------------" />
+		<echo message= " Release notes copied in to the Ronnenber Directory" />
+		<echo message= "---------------------------------------------------" />
+
+	</target>
+
+	<!--Based on the condition, floders are created -->
+	<macrodef name="dirCreation">
+		<attribute name="dir.location"/>
+		<attribute name="message"/>
+		<sequential>
+			<if>
+				<available file="@{dir.location}" type="dir" />
+				<then>
+					<echo message="@{message} Directory exist: @{dir.location} " />
+				</then>
+				<else>
+					<mkdir dir="@{dir.location}" />
+					<echo message="@{message} Directory created " />
+				</else>
+			</if>
+		</sequential>
+	</macrodef>
+
+	<!--Check EAR and Release doc are exist or not -->
+	<macrodef name="fileCheck">
+		<attribute name="dir.location"/>
+		<attribute name="message"/>
+		<attribute name="include"/>
+		<sequential>
+			<fail message="***** @{message} *****">
+				<condition>
+					<not>
+						<resourcecount count="1" >
+							<fileset dir="@{dir.location}" erroronmissingdir="true">
+								<include name="@{include}"/>
+							</fileset>
+						</resourcecount>
+					</not>
+				</condition>
+			</fail>
+		</sequential>
+	</macrodef>
+
+</project>

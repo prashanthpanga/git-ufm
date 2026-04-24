@@ -1,0 +1,35 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_VL.tab - ZB_VL.SUB_IN_HIER_LFD column added 
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 12.11.2015  16.1.000      BSR         New column is require for Betty  project
+
+DECLARE
+ column_exists   BOOLEAN;
+BEGIN
+ column_exists := FALSE;
+
+ FOR i IN (SELECT 1
+             FROM user_tab_columns
+            WHERE table_name = 'ZB_VL'
+              AND column_name = 'SUB_IN_HIER_LFD'
+              AND data_type = 'NUMBER'
+              AND data_precision = 7)
+ LOOP
+  column_exists := TRUE;
+ END LOOP;
+
+ IF column_exists = FALSE
+ THEN
+  EXECUTE IMMEDIATE ' alter table zb_vl add SUB_IN_HIER_LFD                NUMBER(7,0)  ';
+ END IF;
+END;
+/
+

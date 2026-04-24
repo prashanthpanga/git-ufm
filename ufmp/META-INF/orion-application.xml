@@ -1,0 +1,29 @@
+<?xml version="1.0"?>
+<orion-application  
+		xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+		xsi:noNamespaceSchemaLocation="http://xmlns.oracle.com/oracleas/schema/orion-application-10_0.xsd"   
+		schema-major-version="10" 
+		schema-minor-version="0" >
+		
+    <web-module id="ufmp-web" path="ufmp.war" />
+    <library path="./lib/" />
+    <log>
+        <file path="./ufmp.log" />
+    </log>
+    
+    <namespace-access>
+        <read-access>
+            <namespace-resource root="">
+                <security-role-mapping name="&lt;jndi-user-role&gt;" impliesAll="true" />
+            </namespace-resource>
+        </read-access>
+        <write-access>
+            <namespace-resource root="">
+                <security-role-mapping name="&lt;jndi-user-role&gt;" impliesAll="true" />
+            </namespace-resource>
+        </write-access>
+    </namespace-access>
+    
+    <!--<data-sources path="/oracle/projects/iasde.mgi.shs.eb.iasversion/de.mgi.shs.eb.project/de.mgi.shs.eb.country/de.mgi.shs.eb.salesline/de.mgi.shs.eb.version/iasconfig/data-sources.xml" />-->
+    
+</orion-application>

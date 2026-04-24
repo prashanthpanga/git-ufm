@@ -1,0 +1,64 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_STORE_PCT_DIST_JN.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_STORE_PCT_DIST_JN
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 09.03.2020  20.1.000   Premsagar           create ZB_STORE_PCT_DIST_JN
+
+
+DECLARE
+  table_exists BOOLEAN ;
+  column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_STORE_PCT_DIST_JN' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+ 
+   EXECUTE IMMEDIATE 'CREATE TABLE ZB_STORE_PCT_DIST_JN 
+  (
+    JN_OPERATION   CHAR(3 CHAR) NOT NULL ,
+    JN_ORACLE_USER VARCHAR2(30) NOT NULL ,
+    JN_DATETIME DATE NOT NULL ,
+    JN_NOTES    VARCHAR2(240) ,
+    JN_APPLN    VARCHAR2(35) ,
+    JN_SESSION  NUMBER(38) ,
+    ID          NUMBER ,
+    eksg        NUMBER(3),
+    hier_lfd    NUMBER(7),
+    bkz_bez       VARCHAR2(40),
+    share_value NUMBER(11,2),
+	ERST_PERS_NR VARCHAR2(12),
+    ERST_DAT DATE,
+    AEND_PERS_NR VARCHAR2(12) ,
+    LETZ_AEND_DAT DATE 
+  )
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+
+	column_exists := FALSE;
+     FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_STORE_PCT_DIST_JN' AND column_name = 'BKZ_BEZ')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_STORE_PCT_DIST_JN DROP COLUMN BKZ_BEZ';
+	 END IF;
+
+  END;
+
+/
+
+

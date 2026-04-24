@@ -1,0 +1,79 @@
+CREATE OR REPLACE 
+PACKAGE zb010k01
+IS
+
+   --
+   -- Get c-parameter from C02_PARAMTERS
+   --
+   FUNCTION get_c_value( pi_param_name   IN VARCHAR2
+                       , pi_user_id      IN VARCHAR2    DEFAULT NULL
+                       , pi_structure    IN VARCHAR2    DEFAULT NULL
+                       ) RETURN VARCHAR2
+   ;
+   --
+   -- Get n-parameter from C02_PARAMTERS
+   --
+   FUNCTION get_n_value( pi_param_name   IN VARCHAR2
+                       , pi_user_id      IN VARCHAR2    DEFAULT NULL
+                       , pi_structure    IN VARCHAR2    DEFAULT NULL
+                       ) RETURN NUMBER
+   ;
+   --
+   -- Get date-parameter from C02_PARAMTERS
+   --
+   FUNCTION get_d_value( pi_param_name   IN VARCHAR2
+                       , pi_user_id      IN VARCHAR2    DEFAULT NULL
+                       , pi_structure    IN VARCHAR2    DEFAULT NULL
+                       ) RETURN DATE
+   ;
+   --
+   -- Get DBLink-Name
+   --
+   FUNCTION get_dblink_td( pi_vl           IN NUMBER
+                      ) RETURN VARCHAR2
+   ;
+
+   -- Get DBLink-Name
+   --
+   FUNCTION get_dblink_md( pi_vl           IN NUMBER
+                      ) RETURN VARCHAR2
+   ;
+
+
+   --
+   -- Ermmitteln Tag
+   --
+   FUNCTION set_day( pi_trans_dat    IN DATE
+                   ) RETURN VARCHAR2
+   ;
+
+   --
+   -- Konvertiert ein übermitteltes Datum aus einer Zeitzone
+   -- in ein Datum einer anderen Zeitzone
+   --
+   FUNCTION get_date_for_timezone (pi_input_date      IN DATE
+                                  ,pi_input_timezone  IN VARCHAR2
+                                  ,pi_output_timezone IN VARCHAR2
+                                  ) RETURN date;
+   --
+   -- Ermittelt die aktuelle Zeit im Land
+   --
+   FUNCTION get_local_time RETURN date;
+
+   --
+   -- Ermittelt die Zeitzone für APPLICATION_SERVER, DATABASE oder COUNTRY
+   --
+   FUNCTION get_timezone (pi_environment IN VARCHAR2) RETURN VARCHAR2;
+
+   --
+  PROCEDURE log_msg( pi_type IN VARCHAR2
+                   , pi_meldung IN VARCHAR2
+                   , pi_prio IN CHAR DEFAULT 'I'
+                   , pi_sqlfehler IN VARCHAR2 DEFAULT SQLERRM  );
+                   
+	PROCEDURE log_prot_msg(pi_type 					IN VARCHAR2
+												,pi_legacy_id_old IN NUMBER
+												,pi_legacy_id_new    IN NUMBER
+												,pi_info 						IN VARCHAR2	);                                     
+END; -- ZB010K01
+/

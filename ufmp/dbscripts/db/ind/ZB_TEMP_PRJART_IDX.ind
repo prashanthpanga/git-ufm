@@ -1,0 +1,24 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_TEMP_PRJART_IDX.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_TEMP_PRJART_IDX
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 16.05.2019  19.2.0000   Kalyan          Create index for ZB_TEMP_ARTVARGEBI_XD
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_TEMP_ARTVARGEBI_XD' and index_name='ZB_TEMP_PRJART_IDX' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_TEMP_PRJART_IDX ';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE ' create index ZB_TEMP_PRJART_IDX on ZB_TEMP_ARTVARGEBI_XD (PROJEKTARTIKEL_XD_ID,PROJEKT_XD_ID,LIEF_NR,BESTELL_DAT,BESTELL_TYP,EKSG_XD_ID)';
+		
+ END;
+/

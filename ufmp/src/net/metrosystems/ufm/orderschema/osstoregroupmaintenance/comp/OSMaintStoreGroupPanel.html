@@ -1,0 +1,59 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+
+<wicket:panel>
+
+<form wicket:id="osMaintGroupPanelForm">
+
+	<div wicket:id="maingroupwmc">
+    <table class="ufmTable width60em" id="pageList" > 
+      <thead class="backgroundblue">
+	     <tr>
+			<th><a href="" wicket:id="grpIDLnk" class="tableheaderlink"><span><wicket:message key="osMaintGroupId"/></span></a></th>
+			<th><a href="" wicket:id="grpNameLnk" class="tableheaderlink"><span><wicket:message key="osMaintGroupName"/></span></a></th>
+			<th><a href="" wicket:id="grpCommentLnk" class="tableheaderlink"><span><wicket:message key="osMaintGroupComment"/></span></a></th>
+			<th><a href="" wicket:id="grpTypeLnk" class="tableheaderlink"><span><wicket:message key="osMaintGroupType"/></span></a></th>
+			<th class="centerAligned"><a href="" wicket:id="EditButtonLnk" class="tableheaderlink"> <span><wicket:message key="edit"/></span> </a></th>
+			<th class="centerAligned"><a href="" wicket:id="GroupDelButtonLnk" class="tableheaderlink"> <span><wicket:message key="puarDelete"/></span> </a></th>
+
+	     </tr>
+	    </thead>
+			    <tfoot>
+				  	<tr>
+				  	  <td colspan="12"> <div wicket:id="GROUPPAGER"> </div></td>  
+				  	</tr>  
+			    </tfoot>		    
+	    <tbody wicket:id="osGroupList">
+		    <tr wicket:id="wmc">
+			    <td class="leftAligned width6em"><span wicket:id="grpID"></span></td>
+			    <td class="leftAligned"><span wicket:id="grpName"></span></td>
+			    <td class="leftAligned"><span wicket:id="grpComment"></span></td>
+			    <td class="leftAligned"><span wicket:id="grpType"></span></td>
+				<td class="centerAligned width3em"><a href="#" wicket:id="OSMEditButton"><img src="./img/icons/edit.png" /></a></td>							    
+				<td class="centerAligned width4em"><a href="#" wicket:id="OSMGroupDelButton"><img src="./img/icons/rec_delete.png" /></a></td>	
+		    </tr>
+	    </tbody>
+	 
+	 		<tfoot>
+				<td colspan="14"></td>    
+			</tfoot>
+		
+    </table>
+    
+    <table class="ufmTable width60em">		   	  	   			   		
+	  <tr> 
+	    <td ALIGN="RIGHT"><a wicket:id="AddPAUAR" href="#"><img src="./img/icons/edit_add.png" /></a></td>				    
+	  </tr>
+	</table>	
+
+  </div>
+  <div wicket:id="modal"></div>
+</form>
+
+</wicket:panel>
+</body>
+</html>

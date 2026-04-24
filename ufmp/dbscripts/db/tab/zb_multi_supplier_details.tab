@@ -1,0 +1,44 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_MULTI_SUPPLIER_DETAILS.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_MULTI_SUPPLIER_DETAILS
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 15.12.2017  18.1.000   Kalyan           create ZB_MULTI_SUPPLIER_DETAILS
+
+DECLARE
+  table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_MULTI_SUPPLIER_DETAILS' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+		CREATE TABLE ZB_MULTI_SUPPLIER_DETAILS
+		(
+			ID                    NUMBER(19,0)  NOT NULL,
+			MULTI_SUPPLIER_ID     NUMBER(19,0)  NOT NULL,
+			LIEF_NR               NUMBER(19)    NOT NULL,
+			SUPPLIER_PERC         NUMBER(3)     NOT NULL,
+			ERST_PERS_NR          VARCHAR2(12)  NOT NULL,
+			ERST_DAT              DATE          NOT NULL,
+			AEND_PERS_NR          VARCHAR2(12)  NOT NULL,
+			LETZ_AEND_DAT         DATE          NOT NULL,
+			ACTIVE_STATUS		  NUMBER(1)		NOT NULL
+		)
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+  END;
+
+/

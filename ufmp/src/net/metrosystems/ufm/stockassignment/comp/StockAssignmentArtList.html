@@ -1,0 +1,107 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+<wicket:panel>
+<div wicket:id="modalPromoDia"></div>
+<wicket:child/>
+<form wicket:id="stockAssignmentArtListForm">
+	<div wicket:id="modal"></div>
+	<div wicket:id="mainwmc">
+    <table class="ufmTable width99per" id="pageList" > 
+      <thead class="backgroundblue">
+	     <tr>
+	       <th><a href="" wicket:id="sortgroupLnk" class="tableheaderlink"><span><wicket:message key="sortGroup_short"/></span></a></th>
+	       <th><a href="" wicket:id="merchandizegroupLnk" class="tableheaderlink"><span><wicket:message key="merchandizegroupLnk"/></span></a></th>	     
+	       <th><a href="" wicket:id="artnoLnk" class="tableheaderlink"><span><wicket:message key="articleNumber_short"/></span></a></th>
+	       <th><a href="" wicket:id="varnoLnk" class="tableheaderlink"><span><wicket:message key="variantNumber"/></span></a></th>
+	       <!-- <th><a href="" wicket:id="varDescriptionLnk" class="tableheaderlink"><span><wicket:message key="variantDescription"/></span></a></th>  -->
+	       <th><a href="" wicket:id="bundleNumberLnk" class="tableheaderlink"><span><wicket:message key="bundleNumber_short"/></span></a></th>
+	       <th><a href="" wicket:id="subsysNumberLnk" class="tableheaderlink"><span><wicket:message key="subsysNumber"/></span></a></th>
+	       <th><a href="" wicket:id="articleDescriptionLnk" class="tableheaderlink"><span><wicket:message key="articleDescription"/></span></a></th>
+	       <th><a href="" wicket:id="sortTextLnk" class="tableheaderlink"><span><wicket:message key="sortText"/></span></a></th>
+	       <th><a href="" wicket:id="sizeTextLnk" class="tableheaderlink"><span><wicket:message key="sizeText"/></span></a></th>
+	       <th><a href="" wicket:id="contentBuyingBundleLnk" class="tableheaderlink"><span><wicket:message key="contentBuyingBundle_short"/></span></a></th>	       
+	       <th><a href="" wicket:id="sperrStatusLnk" class="tableheaderlink"><span><wicket:message key="blockingCodeLnk"/></span></a></th>
+	       <th class="rightAligned width6em"><a href="" wicket:id="storeQuantityLnk" class="tableheaderlink"><span><wicket:message key="storeQuantity"/></span></a></th>
+	       <th class="rightAligned width10em"><a href="" wicket:id="assignedStockQtyLnk" class="tableheaderlink"><span><wicket:message key="assignedStockQuantity"/></span></a></th>
+	       <th class="rightAligned width4em"><a href="" wicket:id="fairShareCalcLnk" class="tableheaderlink"><span><wicket:message key="fairShareCalc"/></span></a></th>
+	       <th class="rightAligned width4em"><a href="" wicket:id="factorCalcLnk" class="tableheaderlink"><span><wicket:message key="keyDistribution" /></span></a></th>
+	       <th class="rightAligned width6em"><a href="" wicket:id="quantityGapLnk" class="tableheaderlink"><span><wicket:message key="quantityGap"/></span></a></th>
+	       <th class="rightAligned width8em"><a href="" wicket:id="availableStockLnk" class="tableheaderlink"><span><wicket:message key="availableStock"/></span></a></th>
+	       
+	       <!--
+	       <th><a href="" wicket:id="stocOrdReqLnk" class="tableheaderlink"><span><wicket:message key="stocOrdReq"/></span></a></th>
+	       -->
+	       <th><input type="checkbox" wicket:id="ordReqCheck"></th>
+	        <th class="rightAligned width4em"><a href="" wicket:id="ufmStockLnk" class="tableheaderlink"><span><wicket:message key="ufmStock"/></span></a></th>
+	       <th><a href="" wicket:id="advertisementIdLnk" class="tableheaderlink"><span><wicket:message key="advertisementIdLnk"/></span></a></th>
+	       <th style="white-space: nowrap;"><a href="" wicket:id="blockLink">
+	   							<span><wicket:message key="artInfo.block" /></span></a>
+	   							<br><input style="margin-left: 11px;" type="checkbox" wicket:id="IBCheadcheck"></th>
+	       <th><a href="" wicket:id="artExchangeLnk" class="tableheaderlink"><span><wicket:message key="artExchangeLnk"/></span></a></th>
+	       <!--  <th><a href="" wicket:id="advertisementIdLnk" class="tableheaderlink"><span><wicket:message key="advertisementId"/></span></a></th> -->
+	     </tr>
+	    </thead>
+	 
+			<tbody wicket:id="artList">	       
+				<tr wicket:id="wmc">
+					<td class="rightAligned"><span wicket:id="sortgroup" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="merchandizegroup" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="artno" class=" digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="varno" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="bundleNumber" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="subsysNumber" class="digitspan "/></td>
+					<td><span wicket:id="articleDescription"/></td>
+					<td style="white-space:pre;overflow:hidden;text-overflow:ellipsis;"><span wicket:id="sortText" /></td>
+					<td><span wicket:id="sizeText"/></td>
+					<td class="rightAligned"><span wicket:id="contentBuyingBundle" class="digitspan "/></td>
+					<td class="width4em centerAligned"><span wicket:id="sperrStatus"/></td>										
+					<td class = "rightAligned textunderline minwidth7em"> 
+					  <a href="" wicket:id="callStorePanelLnk" style="color:black;text-decoration:underline;">
+					    <span wicket:id="storeQuantity" class="ul digitspan"/>
+					  </a>
+					</td>					
+					<td class="rightAligned"><input wicket:id="assignedStockQty" class="inputdefault width90px marginright1_6em" autofocus /></td>						
+					<td class="imgcell" style="width:4em;"><div wicket:id="fairShareCalc" ></div></td>
+					<td class="imgcell" style="width:4em;"><div wicket:id="factorCalc" ></div></td>
+						
+					<td class="imgcell no_wrap" style="width:10em;" >                                              
+            <div wicket:id="quantityGap" class="digitspan width4em floatleft fontsize1_1em" />
+            <div wicket:id="taffLight" class="width10px height10px floatleft paddingleft3pt"/>
+            <div style="clear:left;"></div>                                                  
+          </td>
+					<td class="rightAligned"><span wicket:id="availableStock" class="digitspan "/></td>					
+					<td class="centerAligned"><input wicket:id="stocOrdReq" type="checkbox"/></td>
+					<td class="rightAligned"><span wicket:id="ufmStock" class="digitspan "/></td>
+					<td class="rightAligned"><a href="" wicket:id="callPromoDia"><input wicket:id="advertisementId" type="checkbox"/></a></td>
+					 <td class="rightAligned">
+				
+					<input  wicket:id="IBCheck" type="checkbox"/>
+				
+			</td>
+		       <td align="CENTER"> 
+						<a class="clearTab" href="#" wicket:id="articleExchange">
+							<img src="./img/icons/agt_reload.png" class="width25px height25px" /></a>
+						<a class="clearTab" href="#" wicket:id="artExDisable">
+							<img src="./img/icons/artex__disabled.png" class="width25px height25px" /></a>
+					 </td>			
+				</tr>
+			</tbody>
+			
+			  
+			<tfoot>
+				<td colspan="22"><div wicket:id="pager"></div></td>    
+			</tfoot>
+			
+			
+    </table>
+<!-- <div wicket:id="navigator"></div>  -->	
+  </div>
+</form>
+
+</wicket:panel>
+</body>
+</html>

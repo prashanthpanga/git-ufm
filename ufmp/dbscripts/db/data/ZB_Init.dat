@@ -1,0 +1,2057 @@
+SET VERIFY    OFF
+SET FEEDBACK  OFF
+SET TRIMSPOOL ON
+SET LINESIZE 500
+set define ~
+ 
+PROMPT
+PROMPT ==========================================================================
+PROMPT SQL_Script
+PROMPT
+PROMPT Name     : ZB_Init.dat
+PROMPT                                                  
+PROMPT Funktion : SQL_Skript zum Fuellen der UFM2-Tabellen     
+PROMPT
+PROMPT               *  ZB_VL
+PROMPT               *  ZB_EKSG_XD
+PROMPT               *  zb_eksg_best_ende_xd
+PROMPT
+PROMPT ==========================================================================
+PROMPT
+/*
+ * -----------------------------------------------------------------------------
+ * Voraussetzungen :
+ *                   Definition des Parameters PI_WWS
+ * -----------------------------------------------------------------------------
+ * Bemerkungen :
+ *
+ * -----------------------------------------------------------------------------
+ * Datum        Autor               Aenderung                             
+ *
+ * 12.09.08     U.Scheffer          Ersterstellung. portogische Daten
+ * 25.09.08     U.Scheffer          Erweiterung fuer Deutschland                    
+ * 16.10.08     Scheffer            Einbau exception handling
+ * 22.10.08     Scheffer            re-run-faehig
+ * 19.05.09     Scheffer            ITG 136998  DE MCC und DE Schaper 
+ * 02.06.09     Scheffer            HU MCC eingefuegt; Updates fuer EKSG von DE
+ * 13.07.09     Scheffer            HU_MCC / PT_MCC, Update auf zb_vl um hier_lfd_send zu fuellen
+ * 19.10.09     Scheffer            HU_MCC: Pseudo-Store ist 91 (Demand falsch)
+ * 04.11.09     Scheffer            Aufnahme ES_MCC
+ * 20.11.09     Scheffer            Update DE nach erneutem Demand
+ * 11.12.09     Scheffer            RO CB eingefuegt (pi wws = 150)
+ * 21.12.09     Scheffer            DE: Schaper wird auf inaktiv gesetzt wenn nicht loeschbar
+ * 20.01.10     Scheffer            Aufnahme TR  (110)
+ * 31.03.10     Scheffer            Aufnahme RU MCC (28)
+ * 10.04.10     Scheffer            RU MCC wird ueber RU CB bedient -> pi wws = 20
+ * 25.04.10		Kalk				Pseudo-BKZ fuer TR von 3093 auf 3095 geaendert (#defect3669)
+ * 15.06.10     Scheffer            Aufnahme TR real, TR MCC, RU MCC
+ * 24.06.10     Scheffer            TR_REAL: Sende BKZ 101 statt 3095
+ * 16.07.10     Scheffer            Aufnahme EG MCC pi_wws=208
+ * 02.11.10     Scheffer            fixed defect 5253
+ * 01.02.11		Broeker				PL Real pi_wws = 32 eingefuegt
+ * 11.03.11		Caumanns			EGT 81901 MAX_DAUER_PROJEKT, BEST_ENDE_ZEIT1, BEST_ENDE_ZEIT2 (ZB_EKSG_XD) entfernt
+ * 30.03.11     M.Freyt             added pi_wws 198 for KZ MC
+ * 07.06.11		Broeker				RU Real pi_wws = 22 eingefuegt
+ * 10.06.11     Boenke              Nachzug IM01896435 UFM RU MCC: Please add PUAR 113 zb_eksg_xd 
+ * 24.06.11		Broeker				 RO Real pi_wws = 152 eingefuegt
+ * 27.06.11		Broeker				 PL MCC pi_wws = 38 eingefuegt
+ * 11.07.11		D.Caumanns		 PL MCC EGT 95548 update (V1.4: geaenderte hier_lfd_send --> bkz = 111)
+ * 17.08.11		D.Caumanns		 RO Real MGL-SL (42) eingefuegt, PL MCC MGL-SL (41) eingefuegt
+ * 12.12.11		D.Caumanns		 removed column kz_aktiv (table ZB_EKSG_XD) for Rel. 12.1.000
+ * 19.12.11		D.Caumanns		 removed column korrektur_liefzeit_lager (table ZB_EKSG_XD) for Rel. 11.2.600
+ * 14.02.12  	D.Caumanns	   1EGT 92629 DE System Split (CB to MD+ --> DE MCC pi_wws = 8)
+ * 15.02.12  	D.Caumanns	   removed CB countries, because not in use anymore (pi_wws in 0, 20, 30, 110, 150)
+ * 05.03.12  	D.Caumanns	   1EGT 90632 new logistic salesline for CB/MD Split Germany
+ * 16.03.12   M.Heck         1EGT 108546 MMS-UFM Implementation  system configuration RO MCC (pi_wws = 158)
+ * 30.03.12   M.Heck         1EGT 110607 UA MCC customizing demand (pi_wws = 168)
+ * 05.04.13   H.Weber        1EGT141700 - RO REAL II UFM Customizing
+ * 17.05.13   H.Weber        1EGT146755 - ES MCC Customizing
+ * =============================================================================
+*/
+
+
+PROMPT 'Einfuegen / Aktualisierung Eintraege ZB'
+declare
+  l_exist number(1);
+  l_vl_id number(10);
+  l_eksg_id number(10);
+  
+begin
+
+if ~pi_wws = 38 then  -- PL MCC
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 5089
+       and rownum=1;
+
+    exception
+       when no_data_found then
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,5089,1,0,'InitialData',sysdate,'InitialData',sysdate);
+          
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,5161,0,1,'InitialData',sysdate,'InitialData',sysdate);
+     end;
+     
+
+  -- Pseudo-BKZ
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz = 111
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 5089;
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 115
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,115,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 2);
+                  
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,116,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 2);
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 2);
+        
+        
+         insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '14:00'
+                                      , '15:30'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (5089)
+                                and eksg = 115;
+                                
+     	insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '18:30'
+                                      , '20:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (5089)
+                                and eksg = 116;
+                                
+     	insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '11:00'
+                                      , '17:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (5089)
+                                and eksg = 118;
+
+
+    end;
+
+elsif ~pi_wws = 152 then  -- RO Real
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 6654
+       and rownum=1;
+
+    exception
+       when no_data_found then
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,6654,1,0,'InitialData',sysdate,'InitialData',sysdate);
+          
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,5181,0,1,'InitialData',sysdate,'InitialData',sysdate);
+     end;
+     
+
+  -- Pseudo-BKZ
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz = 102
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 6654;
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 115
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,115,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+                  
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,116,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,119,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+         
+        
+         insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '11:00'
+                                      , '17:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (6654)
+                                and eksg = 115;
+                                
+     	insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '14:00'
+                                      , '15:30'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (6654)
+                                and eksg = 116;
+                                
+     	insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '18:30'
+                                      , '20:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (6654)
+                                and eksg = 118;
+
+     	insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '12:00'
+                                      , '16:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (6654)
+                                and eksg = 119;
+
+    end;
+
+elsif ~pi_wws = 155 then  -- RO REAL II UFM Customizing
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 6651
+       and rownum=1;
+
+    exception
+       when no_data_found then
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,6651,1,0,'InitialData',sysdate,'InitialData',sysdate);
+          
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,5181,0,1,'InitialData',sysdate,'InitialData',sysdate);
+     end;
+     
+
+  -- Pseudo-BKZ
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz = 102
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 6651;
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 115
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,115,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+                  
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,116,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,119,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+         
+        
+         insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '11:00'
+                                      , '17:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (6651)
+                                and eksg = 115;
+                                
+     	insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '14:00'
+                                      , '15:30'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (6651)
+                                and eksg = 116;
+                                
+     	insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '18:30'
+                                      , '20:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (6651)
+                                and eksg = 118;
+
+     	insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '12:00'
+                                      , '16:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (6651)
+                                and eksg = 119;
+
+    end;
+
+elsif ~pi_wws = 158 then  -- RO MCC
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 6655
+       and rownum=1;
+
+    exception
+       when no_data_found then
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,6655,1,0,'InitialData',sysdate,'InitialData',sysdate);
+          
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,5181,0,1,'InitialData',sysdate,'InitialData',sysdate);
+     end;
+     
+
+  -- Pseudo-BKZ
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz = 111
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 6655;
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 116
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,116,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 2);
+         
+         insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '18:30'
+                                      , '20:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (6655)
+                                and eksg = 116;                                
+
+    end;
+
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 118
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 2);
+         
+         insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '11:00'
+                                      , '17:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (6655)
+                                and eksg = 118;                                
+
+    end;
+	
+elsif ~pi_wws = 168 then  -- UA MCC
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 7530
+       and rownum=1;
+
+    exception
+       when no_data_found then
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,7530,1,0,'InitialData',sysdate,'InitialData',sysdate);
+          
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,7511,0,1,'InitialData',sysdate,'InitialData',sysdate);
+     end;
+     
+
+  -- Pseudo-BKZ
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz = 1094
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 7530;
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 115
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,115,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 2);
+         
+         insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '18:30'
+                                      , '20:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (7530)
+                                and eksg = 115;                                
+
+    end;
+
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 118
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 2);
+         
+         insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '11:00'
+                                      , '17:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (7530)
+                                and eksg = 118;                                
+
+    end;
+
+
+
+elsif ~pi_wws = 22 then  -- RU Real
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 5701
+       and rownum=1;
+
+    exception
+       when no_data_found then
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,5701,1,0,'InitialData',sysdate,'InitialData',sysdate);
+          
+     end;
+     
+
+  -- Pseudo-BKZ
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz = 101
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 5701;
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 116
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,116,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+         
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+         
+        
+         insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '14:00'
+                                      , '15:30'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (5701)
+                                and eksg = 116;
+                                
+     	insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '18:30'
+                                      , '20:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (5701)
+                                and eksg = 118;
+
+    end;
+
+elsif ~pi_wws = 198 then  -- KZ MCC
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 8034
+       and rownum=1;
+
+    exception
+       when no_data_found then
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,8034,1,0,'InitialData',sysdate,'InitialData',sysdate);
+     end;
+     
+
+  -- Pseudo-BKZ
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz =101
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 8034;
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 118
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,2);
+         
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,119,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+        
+         insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '18:30'
+                                      , '20:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (8034)
+                                and eksg = 118;
+                                
+     	insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '11:00'
+                                      , '17:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (8034)
+                                and eksg = 119;
+
+    end;
+
+ elsif ~pi_wws = 32 then  -- PL Real
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 5087
+       and rownum=1;
+
+    exception
+       when no_data_found then
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,5087,1,0,'InitialData',sysdate,'InitialData',sysdate);
+     end;
+     
+  -- Pseudo-BKZ
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz =101
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      --and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 5087;
+
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 115
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA ,
+          VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,115,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA ,
+          VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,116,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+        
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD, KZ_AUTO_MENGEN_UEBERN )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14, 1);
+         
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '11:00'
+                                      , '17:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (5087)
+                                and eksg = 115;
+                                
+         insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '14:00'
+                                      , '15:30'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (5087)
+                                and eksg = 116;
+                  
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '18:30'
+                                      , '20:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (5087)
+                                and eksg = 118;
+
+    end;
+    
+ elsif ~pi_wws = 208 then  -- EG MCC
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 8033
+       and rownum=1;
+
+    exception
+       when no_data_found then
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,8033,1,0,'InitialData',sysdate,'InitialData',sysdate);
+     end;
+     
+  -- Pseudo-BKZ
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz =101
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 8033;
+
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 116
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA ,
+          VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,115,0,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA ,
+          VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,116,0,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+        
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,2);
+         
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,119,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+        
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '14:00'
+                                      , '15:30'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (8033)
+                                and eksg = 115;
+                                
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '14:00'
+                                      , '15:30'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (8033)
+                                and eksg = 116;
+                                
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '18:30'
+                                      , '20:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (8033)
+                                and eksg = 118;
+                                
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '11:00'
+                                      , '17:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (8033)
+                                and eksg = 119;
+
+    end;
+
+elsif ~pi_wws = 28 then  -- RU MCC
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 4711
+       and rownum=1;
+
+    exception
+       when no_data_found then
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,4711,1,0,'InitialData',sysdate,'InitialData',sysdate);
+
+          /*
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,5808,0,1,'InitialData',sysdate,'InitialData',sysdate);
+      
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,5701,0,0,'InitialData',sysdate,'InitialData',sysdate);
+          */
+     end;
+     
+
+  -- Pseudo-BKZ
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz =500
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 4711;
+
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 116
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA ,
+          VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,113,1,0,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,7);
+          
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA ,
+          VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,116,0,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+        
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,2);
+         
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,119,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '15:00'
+                                      , '15:30'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (4711)
+                                and eksg = 13;
+                                
+                                
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '14:00'
+                                      , '15:30'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (4711)
+                                and eksg = 116;
+                                
+         insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '18:30'
+                                      , '20:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (4711)
+                                and eksg = 118;
+                                
+     	insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '11:00'
+                                      , '17:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (4711)
+                                and eksg = 119;
+
+    end;
+
+elsif ~pi_wws in (112, 118) then  -- TR Real, MCC
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd in ( 5570, 5571)
+       and rownum=1;
+
+    exception
+       when no_data_found then
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+ 				  select HBA_SEQ01.nextval,hier_lfd ,1,0,'InitialData',sysdate,'InitialData',sysdate
+ 				  from rt_vl2
+ 				  where trunc(sysdate) between gueltig_ab and gueltig_bis
+ 				  and vl in (77,78);
+
+			  /*
+          VALUES
+          (HBA_SEQ01.nextval,5570,1,0,'InitialData',sysdate,'InitialData',sysdate);
+
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,5571,1,0,'InitialData',sysdate,'InitialData',sysdate);
+      
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,8019,0,1,'InitialData',sysdate,'InitialData',sysdate);
+        */  
+     end;
+     
+
+  -- Pseudo-BKZ
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz =93
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 5570;
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz =101
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 5571;
+
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 116
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA ,
+          VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,116,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+        
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+         /*
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,119,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         */
+        
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                               select HAV_SEQ01.nextval
+                                      , vl_id
+                                      , null
+                                      , '10:00'
+                                      , '13:00'
+                                      , eksg_xd_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate
+                                from zb_vl, zb_eksg_xd
+                                where hier_lfd in (5570,5571);
+
+    end;
+    
+elsif ~pi_wws = 108 then  -- ES MCC
+ 
+   -- ZB_VL
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 6657
+       and rownum=1;
+
+    exception
+       when no_data_found then
+            
+          select HBA_SEQ01.nextval into l_vl_id from dual;
+  
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (l_vl_id,6657,1,0,'InitialData',sysdate,'InitialData',sysdate);
+      
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,7133,0,1,'InitialData',sysdate,'InitialData',sysdate);
+     end;
+     
+
+
+  -- Pseudo-BKZ
+
+ /* 
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz = 61
+      and trunc(sysdate) between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      --and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 6657;  
+  */
+
+  -- ZB_EKSG_XD und zb_eksg_best_ende_xd
+  
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 115
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         select HAZ_SEQ01.nextval into l_eksg_id from dual;
+
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (l_eksg_id,115,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+        
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                                values( HAV_SEQ01.nextval
+                                      , l_vl_id
+                                      , null
+                                      , '14:00'
+                                      , '15:30'
+                                      , l_eksg_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate );
+
+
+         select HAZ_SEQ01.nextval into l_eksg_id from dual;
+
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (l_eksg_id,116,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+        
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                                values( HAV_SEQ01.nextval
+                                      , l_vl_id
+                                      , null
+                                      , '14:00'
+                                      , '15:30'
+                                      , l_eksg_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate );
+
+         select HAZ_SEQ01.nextval into l_eksg_id from dual;
+
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (l_eksg_id,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+        
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+                                values( HAV_SEQ01.nextval
+                                      , l_vl_id
+                                      , null
+                                      , '18:30'
+                                      , '20:00'
+                                      , l_eksg_id
+                                      , 'InitialData'
+                                      , sysdate
+                                      , 'InitialData'
+                                      , sysdate );
+
+    end;
+    
+
+elsif ~pi_wws = 58 then  -- PT MCC
+
+    begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 6661
+       and rownum=1;
+
+    exception
+       when no_data_found then
+            
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,6661,1,0,'InitialData',sysdate,'InitialData',sysdate);
+      
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,7132,0,1,'InitialData',sysdate,'InitialData',sysdate);
+     end;
+     
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz= 101
+      and sysdate between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      and kz_bkz_art=2
+      and kz_wws=899)
+    where hier_lfd = 6661;
+
+
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 116
+       and rownum=1;
+
+    exception
+       when no_data_found then
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,116,0,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+      
+         INSERT INTO zb_eksg_xd
+         ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , ZEITRAUM_KOPIE_PROD_ZUORD )
+         VALUES
+         (HAZ_SEQ01.nextval,119,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+
+    end;
+    
+elsif ~pi_wws = 8 then   -- DE MCC
+
+   begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 2711
+       and rownum=1;
+
+    exception
+       when no_data_found then
+    
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,2711,1,0,'InitialData',sysdate,'InitialData',sysdate);
+
+    end;
+
+   begin
+
+      update zb_vl
+      set kz_aktiv = 0
+      where hier_lfd = 2707;
+
+      delete from zb_vl where hier_lfd = 2707;
+
+      
+   exception
+       when others then
+         
+          dbms_output.put_line('Deletion of salesline SCHAPER from table ZB_VL not possible');
+   end;
+   
+   begin
+
+      update zb_vl
+      set kz_aktiv = 0
+      where hier_lfd = 2709;
+
+      delete from zb_vl where hier_lfd = 2709;
+
+      
+   exception
+       when others then
+         
+          dbms_output.put_line('Deletion of salesline 09 (hier_lfd 2709, MGL salesline) from table ZB_VL not possible');
+   end;
+ 
+ /*
+   begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 2709
+       and rownum=1;
+
+    exception
+       when no_data_found then
+
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,2709,0,1,'InitialData',sysdate,'InitialData',sysdate);
+
+    end;
+ */
+ 
+ 	begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 2708
+       and rownum=1;
+
+    exception
+       when no_data_found then
+
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,2708,0,1,'InitialData',sysdate,'InitialData',sysdate);
+
+    end;
+      
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 151
+       and rownum=1;
+
+      /*
+       update zb_eksg_xd
+       set  KZ_BKZ=0
+           ,KZ_EK_PREIS_PFLEGE=1
+           ,KZ_VK_PREIS_MARKT_PFLEGE=0
+           ,KZ_MISCH_EK_PREIS_LAGER=0
+           ,KZ_BEST_SCHEMA=1
+           ,VORBEST_TAGE_VOR_PROJEKTSTART=7
+           ,ZEITRAUM_KOPIE_PROD_ZUORD=14
+       where eksg =  151;
+     */
+     
+    exception
+       when no_data_found then
+    
+          INSERT INTO zb_eksg_xd
+          ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , 
+          ZEITRAUM_KOPIE_PROD_ZUORD )
+          VALUES
+          (HAZ_SEQ01.nextval,151,0,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+    end;
+
+   begin
+   
+    select 1
+    into l_exist
+    from zb_eksg_best_ende_xd
+    where rownum = 1;
+    
+   exception
+    when no_data_found then
+
+        insert into zb_eksg_best_ende_xd( eksg_best_ende_xd_id
+                                      , vl_id
+                                      , hier_lfd_markt
+                                      , best_ende_zeit1
+                                      , best_ende_zeit2
+                                      , eksg_xd_id
+                                      , erst_pers_nr
+                                      , erst_dat
+                                      , aend_pers_nr
+                                      , letz_aend_dat )
+        select HAV_SEQ01.nextval
+               , vl_id
+               , null
+               , '07:00'
+               , '07:30'
+               , eksg_xd_id
+               , 'InitialData'
+               , sysdate
+               , 'InitialData'
+               , sysdate
+        from zb_vl a, zb_eksg_xd b
+        where a.hier_lfd=2711
+        and   b.eksg=151;
+
+   end;
+   
+elsif ~pi_wws = 48 then   -- HU MCC
+
+   begin 
+       select 1
+       into   l_exist
+       from   zb_vl
+       where hier_lfd = 6662
+       and rownum=1;
+
+    exception
+       when no_data_found then
+    
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,6662 ,1,0,'InitialData',sysdate,'InitialData',sysdate);
+      
+          INSERT INTO zb_vl
+          ("VL_ID","HIER_LFD","KZ_AKTIV","KZ_MGL","ERST_PERS_NR","ERST_DAT","AEND_PERS_NR","LETZ_AEND_DAT")
+          VALUES
+          (HBA_SEQ01.nextval,6923,0,1,'InitialData',sysdate,'InitialData',sysdate);
+    end;
+      
+
+    update zb_vl
+    set hier_lfd_send = 
+     (select hier_lfd
+      from rt_bkz2
+      where bkz= 91
+      and sysdate between gueltig_Ab and gueltig_bis
+      and NVL(KZ_SCHLIESSUNG, 0) = 0
+      and kz_wws=899)
+    where hier_lfd = 6662;
+
+
+    begin
+       select 1
+       into   l_exist
+       from   zb_eksg_xd
+       where eksg = 116
+       and rownum=1;
+
+    exception
+       when no_data_found then
+    
+          INSERT INTO zb_eksg_xd
+          ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT , 
+            ZEITRAUM_KOPIE_PROD_ZUORD )
+          VALUES
+          (HAZ_SEQ01.nextval,116,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+         
+          INSERT INTO zb_eksg_xd
+          ( EKSG_XD_ID , EKSG , KZ_BKZ , KZ_EK_PREIS_PFLEGE , KZ_VK_PREIS_MARKT_PFLEGE , KZ_MISCH_EK_PREIS_LAGER , KZ_BEST_SCHEMA , VORBEST_TAGE_VOR_PROJEKTSTART  , ERST_PERS_NR , ERST_DAT , AEND_PERS_NR , LETZ_AEND_DAT ,
+           ZEITRAUM_KOPIE_PROD_ZUORD )
+          VALUES
+          (HAZ_SEQ01.nextval,118,1,1,0,0,1,7,'InitialData',sysdate,'InitialData',sysdate,14);
+      
+    end;
+
+
+
+end if;
+
+exception
+ when dup_val_on_index then null;
+
+end;
+/
+
+commit;
+
+Prompt Fertig!
+
+
+set define &

@@ -1,0 +1,48 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_AVG_SUPPLIER_PRICE_JN.tab
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_AVG_SUPPLIER_PRICE_JN
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 19.07.2022  22.2.002   Prem             
+
+DECLARE
+    table_exists BOOLEAN ;
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_AVG_SUPPLIER_PRICE_JN' )   LOOP  
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+                       
+          EXECUTE IMMEDIATE '               
+        create table ZB_AVG_SUPPLIER_PRICE_JN(   
+        JN_OPERATION          CHAR(3 CHAR)  NOT NULL ENABLE,   
+        JN_ORACLE_USER        VARCHAR2(30 CHAR) NOT NULL ENABLE,		
+		JN_DATETIME           DATE          NOT NULL ENABLE ,	
+		JN_NOTES              VARCHAR2(240 CHAR),
+		JN_APPLN              VARCHAR2(35 CHAR),
+		JN_SESSION            NUMBER(38,0),		
+		ART_NR                NUMBER(7)     NOT NULL,
+		VAR                   NUMBER(3)     NOT NULL,
+		GEBI_NR               NUMBER(3)     NOT NULL,
+		LIEF_NR               NUMBER(5,0)   NOT NULL,
+		PRICE                 NUMBER(20,4)  NOT NULL,
+		ERST_PERS_NR          VARCHAR2(36)  NOT NULL,
+		ERST_DAT              DATE          NOT NULL,
+		AEND_PERS_NR          VARCHAR2(36)  NOT NULL,
+		LETZ_AEND_DAT         DATE          NOT NULL
+		                              )';
+          
+   
+    END IF;
+END;
+/
+

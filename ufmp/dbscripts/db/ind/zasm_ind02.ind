@@ -1,0 +1,37 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zasm_ind01.ind02 
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  zasm_ind02
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 07.07.2015  15.1.2000   BSR             1EGT209132 - New Stock info screen per article
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_ART_STOCK_MOVEMENT' and index_name='ZASM_IND02' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZASM_IND02 ';
+    END LOOP;
+	
+					EXECUTE IMMEDIATE ' create index zasm_ind02 on zb_art_stock_movement (
+										eksg_xd_id               ASC,
+										subsys_art_nr            ASC,
+										lager_lief_nr            ASC,
+										zasm_datetime            ASC    
+
+										)';
+		
+ END;
+/  
+ 
+
+
+
+   
+
+

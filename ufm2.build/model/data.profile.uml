@@ -1,0 +1,1611 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1" xmlns:xmi="http://schema.omg.org/spec/XMI/2.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:MagicDrawProfile="http:///schemas/MagicDrawProfile/_mWNDcHenEeOYG-s_iHaIQg/0" xmlns:Standard="http://www.eclipse.org/uml2/schemas/Standard/1" xmlns:ecore="http://www.eclipse.org/emf/2002/Ecore" xmlns:uml="http://www.eclipse.org/uml2/2.0.0/UML" xsi:schemaLocation="http:///schemas/MagicDrawProfile/_mWNDcHenEeOYG-s_iHaIQg/0 UML_Standard_Profile.MagicDraw_Profile.profile.uml#_m8NT0XenEeOYG-s_iHaIQg http://www.eclipse.org/uml2/schemas/Standard/1 pathmap://UML_PROFILES/Standard.profile.uml#_yzU58YinEdqtvbnfB2L_5w">
+  <uml:Profile xmi:id="_12_1_1dea0497_1178047871312_743256_292" name="data" metamodelReference="_12_1_1dea0497_1178047871312_743256_292_packageImportcreatedOnLoad">
+    <eAnnotations xmi:id="_m8RmEHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML">
+      <contents xmi:type="ecore:EPackage" xmi:id="_m8RmEXenEeOYG-s_iHaIQg" name="data" nsURI="http:///schemas/data/_mWfXUHenEeOYG-s_iHaIQg/0" nsPrefix="data">
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8RmEnenEeOYG-s_iHaIQg" name="GenericPrimaryKey" eSuperTypes="_m8RmHHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8RmE3enEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1182063392438_151102_1306"/>
+          <eAnnotations xmi:id="_m8RmFHenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8RmFXenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8RmFnenEeOYG-s_iHaIQg" source="redefines" references="_m8RmHnenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8RmF3enEeOYG-s_iHaIQg" name="precision" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8RmGHenEeOYG-s_iHaIQg" name="len" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8RmGXenEeOYG-s_iHaIQg" name="index" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8RmGnenEeOYG-s_iHaIQg" name="notNull" ordered="false" lowerBound="1" defaultValueLiteral="false">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8RmG3enEeOYG-s_iHaIQg" name="fieldname" ordered="false" lowerBound="1" defaultValueLiteral="*">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8RmHHenEeOYG-s_iHaIQg" name="Attribute" abstract="true">
+          <eAnnotations xmi:id="_m8RmHXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_1_1dea0497_1178048430187_887614_474"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8RmHnenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8RmH3enEeOYG-s_iHaIQg" name="_" ordered="false" eType="_m8RmIHenEeOYG-s_iHaIQg" volatile="true"/>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8RmIHenEeOYG-s_iHaIQg" name="Entity">
+          <eAnnotations xmi:id="_m8RmIXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_1_1dea0497_1178048154609_295615_342"/>
+          <eAnnotations xmi:id="_m8RmInenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMAHenEeOYG-s_iHaIQg" name="_" ordered="false" upperBound="-1" eType="_m8RmHHenEeOYG-s_iHaIQg" eOpposite="_m8RmH3enEeOYG-s_iHaIQg">
+              <eAnnotations xmi:id="_m8SMAXenEeOYG-s_iHaIQg" source="redefines" references="_m8SMBXenEeOYG-s_iHaIQg"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMAnenEeOYG-s_iHaIQg" name="isCachable" ordered="false" lowerBound="1" defaultValueLiteral="false">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMA3enEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMBHenEeOYG-s_iHaIQg" name="tableName" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMBXenEeOYG-s_iHaIQg" name="_" ordered="false" upperBound="-1" eType="_m8SMDHenEeOYG-s_iHaIQg" volatile="true"/>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMBnenEeOYG-s_iHaIQg" name="shortname" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMB3enEeOYG-s_iHaIQg" name="isReadOnly" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMCHenEeOYG-s_iHaIQg" name="subselect" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMCXenEeOYG-s_iHaIQg" name="auditable" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMCnenEeOYG-s_iHaIQg" name="sequenceName" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMC3enEeOYG-s_iHaIQg" name="skipTablePrefix" ordered="false" lowerBound="1" defaultValueLiteral="false">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMDHenEeOYG-s_iHaIQg" name="DataModel">
+          <eAnnotations xmi:id="_m8SMDXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_1_1dea0497_1178048154625_847092_346"/>
+          <eAnnotations xmi:id="_m8SMDnenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMD3enEeOYG-s_iHaIQg" name="_" ordered="false" upperBound="-1" eType="_m8RmIHenEeOYG-s_iHaIQg" eOpposite="_m8SMBXenEeOYG-s_iHaIQg">
+              <eAnnotations xmi:id="_m8SMEHenEeOYG-s_iHaIQg" source="redefines" references="_m8SMEnenEeOYG-s_iHaIQg"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMEXenEeOYG-s_iHaIQg" name="base_Package" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Package"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMEnenEeOYG-s_iHaIQg" name="_" ordered="false" upperBound="-1" eType="_m8SMFHenEeOYG-s_iHaIQg" eOpposite="_m8SMF3enEeOYG-s_iHaIQg"/>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SME3enEeOYG-s_iHaIQg" name="cfgName" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMFHenEeOYG-s_iHaIQg" name="Component">
+          <eAnnotations xmi:id="_m8SMFXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_1_1dea0497_1178272269031_50452_415"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMFnenEeOYG-s_iHaIQg" name="base_Package" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Package"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMF3enEeOYG-s_iHaIQg" name="_" ordered="false" eType="_m8SMDHenEeOYG-s_iHaIQg" eOpposite="_m8SMEnenEeOYG-s_iHaIQg"/>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMGHenEeOYG-s_iHaIQg" name="JsfElement">
+          <eAnnotations xmi:id="_m8SMGXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+          <eAnnotations xmi:id="_m8SMGnenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMG3enEeOYG-s_iHaIQg" name="_" ordered="false" lowerBound="1" eType="_m8SMGHenEeOYG-s_iHaIQg" eOpposite="_m8SMSXenEeOYG-s_iHaIQg">
+              <eAnnotations xmi:id="_m8SMHHenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHnenEeOYG-s_iHaIQg"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMHXenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMHnenEeOYG-s_iHaIQg" name="_" ordered="false" lowerBound="1" eType="_m8SMGHenEeOYG-s_iHaIQg" eOpposite="_m8SMMHenEeOYG-s_iHaIQg"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMH3enEeOYG-s_iHaIQg" name="form" ordered="false" eType="_m8SMOnenEeOYG-s_iHaIQg" eOpposite="_m8SMQHenEeOYG-s_iHaIQg"/>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMIHenEeOYG-s_iHaIQg" name="id" ordered="false" lowerBound="1" defaultValueLiteral="">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMIXenEeOYG-s_iHaIQg" name="value" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMInenEeOYG-s_iHaIQg" name="label" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMI3enEeOYG-s_iHaIQg" name="styleClass" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMJHenEeOYG-s_iHaIQg" name="visibleOnUserRole" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMJXenEeOYG-s_iHaIQg" name="genOrder" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMJnenEeOYG-s_iHaIQg" name="customAttributes" upperBound="-1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMJ3enEeOYG-s_iHaIQg" name="JsfColumn" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMKHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1180627845984_218485_1081"/>
+          <eAnnotations xmi:id="_m8SMKXenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMKnenEeOYG-s_iHaIQg" name="_" ordered="false" lowerBound="1" eType="_m8SMGHenEeOYG-s_iHaIQg" eOpposite="_m8SMOXenEeOYG-s_iHaIQg">
+              <eAnnotations xmi:id="_m8SMK3enEeOYG-s_iHaIQg" source="redefines" references="_m8SMHnenEeOYG-s_iHaIQg _m8SMG3enEeOYG-s_iHaIQg"/>
+            </contents>
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMLHenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMLXenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMLnenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SML3enEeOYG-s_iHaIQg" name="header" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMMHenEeOYG-s_iHaIQg" name="elements" ordered="false" upperBound="-1" eType="_m8SMGHenEeOYG-s_iHaIQg" eOpposite="_m8SMHnenEeOYG-s_iHaIQg"/>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMMXenEeOYG-s_iHaIQg" name="JsfDataTable" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMMnenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1180627975594_8431_1128"/>
+          <eAnnotations xmi:id="_m8SMM3enEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMNHenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMNXenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMNnenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMN3enEeOYG-s_iHaIQg" name="var" ordered="false" lowerBound="1" defaultValueLiteral="row">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMOHenEeOYG-s_iHaIQg" name="rows" ordered="false" lowerBound="1" defaultValueLiteral="10">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMOXenEeOYG-s_iHaIQg" name="columns" ordered="false" upperBound="-1" eType="_m8SMJ3enEeOYG-s_iHaIQg" volatile="true"/>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMOnenEeOYG-s_iHaIQg" name="JsfForm">
+          <eAnnotations xmi:id="_m8SMO3enEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1180627811609_436215_1056"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMPHenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMPXenEeOYG-s_iHaIQg" name="template" ordered="false" lowerBound="1" defaultValueLiteral="/templates/common.jspx">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMPnenEeOYG-s_iHaIQg" name="title" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMP3enEeOYG-s_iHaIQg" name="vid" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMQHenEeOYG-s_iHaIQg" name="elements" ordered="false" upperBound="-1" eType="_m8SMGHenEeOYG-s_iHaIQg" eOpposite="_m8SMH3enEeOYG-s_iHaIQg"/>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMQXenEeOYG-s_iHaIQg" name="JsfPanelTab" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMQnenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5_1_1f740388_1195578828081_978401_11192"/>
+          <eAnnotations xmi:id="_m8SMQ3enEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMRHenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMRXenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMRnenEeOYG-s_iHaIQg" name="_" ordered="false" lowerBound="1" eType="_m8SMGHenEeOYG-s_iHaIQg" eOpposite="_m8SMV3enEeOYG-s_iHaIQg">
+              <eAnnotations xmi:id="_m8SMR3enEeOYG-s_iHaIQg" source="redefines" references="_m8SMHnenEeOYG-s_iHaIQg _m8SMG3enEeOYG-s_iHaIQg"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMSHenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMSXenEeOYG-s_iHaIQg" name="elements" ordered="false" upperBound="-1" eType="_m8SMGHenEeOYG-s_iHaIQg" volatile="true"/>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMSnenEeOYG-s_iHaIQg" name="JsfPanelTabbedPane" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMS3enEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5_1_1f740388_1195578483043_732835_11130"/>
+          <eAnnotations xmi:id="_m8SMTHenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMTXenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMTnenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMT3enEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMUHenEeOYG-s_iHaIQg" name="tabContentStyleClass" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMUXenEeOYG-s_iHaIQg" name="activeTabStyleClass" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMUnenEeOYG-s_iHaIQg" name="inactiveTabStyleClass" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMU3enEeOYG-s_iHaIQg" name="disabledTabStyleClass" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMVHenEeOYG-s_iHaIQg" name="activeSubStyleClass" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMVXenEeOYG-s_iHaIQg" name="inactiveSubStyleClass" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMVnenEeOYG-s_iHaIQg" name="serverSideTabSwitch" ordered="false" lowerBound="1" eType="_m8SMWHenEeOYG-s_iHaIQg"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMV3enEeOYG-s_iHaIQg" name="panelTabs" ordered="false" upperBound="-1" eType="_m8SMQXenEeOYG-s_iHaIQg" volatile="true"/>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EDataType" xmi:id="_m8SMWHenEeOYG-s_iHaIQg" name="data_java_lang_Boolean" instanceClassName="java.lang.String">
+          <eAnnotations xmi:id="_m8SMWXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5_1_19ce033e_1188218700525_221232_5375"/>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMWnenEeOYG-s_iHaIQg" name="JsfAction">
+          <eAnnotations xmi:id="_m8SMW3enEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1181891957156_873058_1372"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMXHenEeOYG-s_iHaIQg" name="base_Operation" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Operation"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMXXenEeOYG-s_iHaIQg" name="action" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMXnenEeOYG-s_iHaIQg" name="targetForm" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMX3enEeOYG-s_iHaIQg" name="JsfPanelGrid" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMYHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1180645864641_572496_1693"/>
+          <eAnnotations xmi:id="_m8SMYXenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMYnenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMY3enEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMZHenEeOYG-s_iHaIQg" name="cols" ordered="false" lowerBound="1" defaultValueLiteral="2">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EInt"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMZXenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMZnenEeOYG-s_iHaIQg" name="UserAction">
+          <eAnnotations xmi:id="_m8SMZ3enEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_15_0_29760437_1207232256534_87737_951"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMaHenEeOYG-s_iHaIQg" name="base_Action" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Action"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMaXenEeOYG-s_iHaIQg" name="Service">
+          <eAnnotations xmi:id="_m8SManenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1180458482385_951763_959"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMa3enEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMbHenEeOYG-s_iHaIQg" name="JsfContains">
+          <eAnnotations xmi:id="_m8SMbXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1180635422453_652116_1572"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMbnenEeOYG-s_iHaIQg" name="base_Dependency" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Dependency"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMb3enEeOYG-s_iHaIQg" name="JsfManagedBean">
+          <eAnnotations xmi:id="_m8SMcHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1180645899844_941457_1742"/>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMcXenEeOYG-s_iHaIQg" name="reportable" ordered="false" lowerBound="1" defaultValueLiteral="false">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMcnenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMc3enEeOYG-s_iHaIQg" name="scope" ordered="false" lowerBound="1" defaultValueLiteral="request">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMdHenEeOYG-s_iHaIQg" name="SystemAction">
+          <eAnnotations xmi:id="_m8SMdXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_15_0_29760437_1207232393068_258007_1060"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMdnenEeOYG-s_iHaIQg" name="base_Action" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Action"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMd3enEeOYG-s_iHaIQg" name="JsfPagedListModel">
+          <eAnnotations xmi:id="_m8SMeHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_15_0_29760437_1212082719937_156317_5146"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMeXenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMenenEeOYG-s_iHaIQg" name="JsfCommandButton" eSuperTypes="_m8SMgXenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMe3enEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1181892102359_997214_1449"/>
+          <eAnnotations xmi:id="_m8SMfHenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMfXenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMfnenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg _m8SMhHenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+            <contents xmi:type="ecore:EAttribute" xmi:id="_m8SMf3enEeOYG-s_iHaIQg" name="styleClass" ordered="false" lowerBound="1" defaultValueLiteral="internal">
+              <eAnnotations xmi:id="_m8SMgHenEeOYG-s_iHaIQg" source="redefines" references="_m8SMI3enEeOYG-s_iHaIQg"/>
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+            </contents>
+          </eAnnotations>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMgXenEeOYG-s_iHaIQg" name="JsfCommand" abstract="true" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMgnenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1181892177000_564917_1499"/>
+          <eAnnotations xmi:id="_m8SMg3enEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMhHenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMhXenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMhnenEeOYG-s_iHaIQg" name="action" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMh3enEeOYG-s_iHaIQg" name="targetForm" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMiHenEeOYG-s_iHaIQg" name="beanAction" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Operation"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMiXenEeOYG-s_iHaIQg" name="PrimaryKey" eSuperTypes="_m8RmHHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMinenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_1_1dea0497_1178282553531_558829_442"/>
+          <eAnnotations xmi:id="_m8SMi3enEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMjHenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMjXenEeOYG-s_iHaIQg" source="redefines" references="_m8RmHnenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMjnenEeOYG-s_iHaIQg" name="precision" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMj3enEeOYG-s_iHaIQg" name="len" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMkHenEeOYG-s_iHaIQg" name="index" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMkXenEeOYG-s_iHaIQg" name="notNull" ordered="false" lowerBound="1" defaultValueLiteral="false">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMknenEeOYG-s_iHaIQg" name="fieldname" ordered="false" lowerBound="1" defaultValueLiteral="*">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMk3enEeOYG-s_iHaIQg" name="scale" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMlHenEeOYG-s_iHaIQg" name="DisplayAction">
+          <eAnnotations xmi:id="_m8SMlXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_15_0_29760437_1207232386490_165144_1054"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMlnenEeOYG-s_iHaIQg" name="base_Action" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Action"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMl3enEeOYG-s_iHaIQg" name="Use">
+          <eAnnotations xmi:id="_m8SMmHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_1_1fea04d7_1179836750134_249587_254"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMmXenEeOYG-s_iHaIQg" name="base_Dependency" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Dependency"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMmnenEeOYG-s_iHaIQg" name="EntityView" eSuperTypes="_m8RmIHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMm3enEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1181643429188_410317_1000"/>
+          <eAnnotations xmi:id="_m8SMnHenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMnXenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMnnenEeOYG-s_iHaIQg" source="redefines" references="_m8SMA3enEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+            </contents>
+          </eAnnotations>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMn3enEeOYG-s_iHaIQg" name="Pojo">
+          <eAnnotations xmi:id="_m8SMoHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1180507624797_397854_986"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMoXenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMonenEeOYG-s_iHaIQg" name="uses" ordered="false" upperBound="-1" eType="_m8SMl3enEeOYG-s_iHaIQg"/>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMo3enEeOYG-s_iHaIQg" name="ErrorMessages" eSuperTypes="_m8SMqHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMpHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_15_0_29760437_1204729775430_115447_361"/>
+          <eAnnotations xmi:id="_m8SMpXenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMpnenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMp3enEeOYG-s_iHaIQg" source="redefines" references="_m8SMrHenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+            </contents>
+          </eAnnotations>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMqHenEeOYG-s_iHaIQg" name="Messages" abstract="true">
+          <eAnnotations xmi:id="_m8SMqXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_15_0_29760437_1204729653961_725823_287"/>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMqnenEeOYG-s_iHaIQg" name="prefix" ordered="false" lowerBound="1" eType="_m8SMrXenEeOYG-s_iHaIQg"/>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SMq3enEeOYG-s_iHaIQg" name="locale" ordered="false" lowerBound="1" eType="_m8SMrXenEeOYG-s_iHaIQg"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMrHenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EDataType" xmi:id="_m8SMrXenEeOYG-s_iHaIQg" name="data_java_lang_String" instanceClassName="java.lang.String">
+          <eAnnotations xmi:id="_m8SMrnenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5_c7a0311_1184748556782_747192_2713"/>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMr3enEeOYG-s_iHaIQg" name="JsfInputTextWithCaption" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMsHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5_1_305004cf_1186430333730_461469_2611"/>
+          <eAnnotations xmi:id="_m8SMsXenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMsnenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMs3enEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMtHenEeOYG-s_iHaIQg" name="BackendException">
+          <eAnnotations xmi:id="_m8SMtXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_1_1dea0497_1178271941328_200997_306"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMtnenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMt3enEeOYG-s_iHaIQg" name="Dao">
+          <eAnnotations xmi:id="_m8SMuHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_15_0_29760437_1211548545086_448631_997"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMuXenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMunenEeOYG-s_iHaIQg" name="PojoConnector">
+          <eAnnotations xmi:id="_m8SMu3enEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_15_0_29760437_1204124221752_379028_203"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMvHenEeOYG-s_iHaIQg" name="connectedMethod" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Operation"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMvXenEeOYG-s_iHaIQg" name="base_Operation" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Operation"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMvnenEeOYG-s_iHaIQg" name="JsfFolder">
+          <eAnnotations xmi:id="_m8SMv3enEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5_c500300_1182929982640_608399_1529"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SMwHenEeOYG-s_iHaIQg" name="base_Package" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Package"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMwXenEeOYG-s_iHaIQg" name="JsfCommandLink" eSuperTypes="_m8SMgXenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMwnenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1181892032641_156496_1399"/>
+          <eAnnotations xmi:id="_m8SMw3enEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMxHenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMxXenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg _m8SMhHenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMxnenEeOYG-s_iHaIQg" name="JsfInputSecret" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMx3enEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5_1_c420302_1185542083332_950556_3105"/>
+          <eAnnotations xmi:id="_m8SMyHenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMyXenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMynenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SMy3enEeOYG-s_iHaIQg" name="JsfInputText" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SMzHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1181853414953_713576_1309"/>
+          <eAnnotations xmi:id="_m8SMzXenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SMznenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SMz3enEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SM0HenEeOYG-s_iHaIQg" name="JsfSelectOneMenu" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SM0XenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5_1_c420302_1185537297099_406649_3589"/>
+          <eAnnotations xmi:id="_m8SM0nenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SM03enEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SM1HenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SM1XenEeOYG-s_iHaIQg" name="PresentationComponent">
+          <eAnnotations xmi:id="_m8SM1nenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_1_1fea04d7_1179836750119_948112_247"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SM13enEeOYG-s_iHaIQg" name="base_Package" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Package"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SM2HenEeOYG-s_iHaIQg" name="EntityAttribute" eSuperTypes="_m8RmHHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SM2XenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_1_1dea0497_1178486078140_718229_1240"/>
+          <eAnnotations xmi:id="_m8SM2nenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SM23enEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SM3HenEeOYG-s_iHaIQg" source="redefines" references="_m8RmHnenEeOYG-s_iHaIQg"/>
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SM3XenEeOYG-s_iHaIQg" name="scale" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SM3nenEeOYG-s_iHaIQg" name="len" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SM33enEeOYG-s_iHaIQg" name="index" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SM4HenEeOYG-s_iHaIQg" name="notNull" ordered="false" lowerBound="1" defaultValueLiteral="false">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EBoolean"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SM4XenEeOYG-s_iHaIQg" name="fieldname" ordered="false" lowerBound="1" defaultValueLiteral="*">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SM4nenEeOYG-s_iHaIQg" name="precision" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SM43enEeOYG-s_iHaIQg" name="ValueObject">
+          <eAnnotations xmi:id="_m8SM5HenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_1_1fea04d7_1179836940081_921113_861"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SM5XenEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SM5nenEeOYG-s_iHaIQg" name="JsfMenuItem" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SM53enEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5_1_305004cf_1186489134278_817008_5612"/>
+          <eAnnotations xmi:id="_m8SM6HenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SM6XenEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SM6nenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SM63enEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SM7HenEeOYG-s_iHaIQg" name="targetForm" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SM7XenEeOYG-s_iHaIQg" name="subMenus" ordered="false" upperBound="-1" eType="_m8SM5nenEeOYG-s_iHaIQg"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SM7nenEeOYG-s_iHaIQg" name="beanAction" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Operation"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SM73enEeOYG-s_iHaIQg" name="action" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SM8HenEeOYG-s_iHaIQg" name="JsfResource">
+          <eAnnotations xmi:id="_m8SM8XenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5_1_305004cf_1186732899101_724180_4560"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SM8nenEeOYG-s_iHaIQg" name="base_Interface" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Interface"/>
+          </eStructuralFeatures>
+          <eStructuralFeatures xmi:type="ecore:EAttribute" xmi:id="_m8SM83enEeOYG-s_iHaIQg" name="folder" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EDataType" href="http://www.eclipse.org/emf/2002/Ecore#//EString"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SM9HenEeOYG-s_iHaIQg" name="ClientMessages" eSuperTypes="_m8SMqHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SM9XenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_15_0_29760437_1204729861603_720348_412"/>
+          <eAnnotations xmi:id="_m8SM9nenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SM93enEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SM-HenEeOYG-s_iHaIQg" source="redefines" references="_m8SMrHenEeOYG-s_iHaIQg"/>
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+            </contents>
+          </eAnnotations>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SM-XenEeOYG-s_iHaIQg" name="DaoIndependend">
+          <eAnnotations xmi:id="_m8SM-nenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_15_0_29760437_1211805885414_659511_4802"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SM-3enEeOYG-s_iHaIQg" name="base_Class" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Class"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SM_HenEeOYG-s_iHaIQg" name="JsfSelectBooleanCheckbox" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SM_XenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5_1_c7a0311_1185197789880_963166_2792"/>
+          <eAnnotations xmi:id="_m8SM_nenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SM_3enEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SNAHenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+      </contents>
+    </eAnnotations>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SNAXenEeOYG-s_iHaIQg" name="Join">
+          <eAnnotations xmi:id="_m8SNAnenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_1_1fea04d7_1179474065546_326492_368"/>
+          <eStructuralFeatures xmi:type="ecore:EReference" xmi:id="_m8SNA3enEeOYG-s_iHaIQg" name="base_Generalization" ordered="false" lowerBound="1">
+            <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Generalization"/>
+          </eStructuralFeatures>
+        </eClassifiers>
+        <eClassifiers xmi:type="ecore:EClass" xmi:id="_m8SNBHenEeOYG-s_iHaIQg" name="JsfOutputText" eSuperTypes="_m8SMGHenEeOYG-s_iHaIQg">
+          <eAnnotations xmi:id="_m8SNBXenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML" references="_12_5EAPbeta2_1fea04d7_1180628121812_615703_1287"/>
+          <eAnnotations xmi:id="_m8SNBnenEeOYG-s_iHaIQg" source="duplicates">
+            <contents xmi:type="ecore:EReference" xmi:id="_m8SNB3enEeOYG-s_iHaIQg" name="base_Property" ordered="false" lowerBound="1">
+              <eAnnotations xmi:id="_m8SNCHenEeOYG-s_iHaIQg" source="redefines" references="_m8SMHXenEeOYG-s_iHaIQg"/>
+              <eType xmi:type="ecore:EClass" href="http://www.eclipse.org/uml2/2.0.0/UML#//Property"/>
+            </contents>
+          </eAnnotations>
+        </eClassifiers>
+      </contents>
+    </eAnnotations>
+    <packageImport xmi:id="_12_1_1dea0497_1178047871312_743256_292_packageImportcreatedOnLoad">
+      <importedPackage xmi:type="uml:Model" href="pathmap://UML_METAMODELS/UML.metamodel.uml#_0"/>
+    </packageImport>
+    <packageImport xmi:id="_0primitiveTypesdata">
+      <importedPackage xmi:type="uml:Model" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#_0"/>
+    </packageImport>
+    <packageImport xmi:id="_0javaPrimitiveTypesdata">
+      <importedPackage xmi:type="uml:Model" href="pathmap://UML_LIBRARIES/JavaPrimitiveTypes.library.uml#_0"/>
+    </packageImport>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1182063392438_151102_1306" name="GenericPrimaryKey">
+      <generalization xmi:id="_12_5EAPbeta2_1fea04d7_1182063982016_995321_1631" isSubstitutable="false" general="_12_1_1dea0497_1178048430187_887614_474"/>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1182063392594_478279_1316" name="base_Property" visibility="private" association="_12_5EAPbeta2_1fea04d7_1182063392594_750536_1315">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1182063392562_935091_1308" name="precision" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1182063392562_228222_1309" name="len" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1182063392562_258085_1310" name="index" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1182063392562_443309_1311" name="notNull" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Boolean"/>
+        <defaultValue xmi:type="uml:LiteralBoolean" xmi:id="_12_5EAPbeta2_1fea04d7_1182063392562_969697_1313" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1182063392562_396451_1312" name="fieldname" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_12_5EAPbeta2_1fea04d7_1182063392578_449495_1314" name="" value="*"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="_12_1_1fea04d7_1178808008078_538476_271" name="contains" memberEnd="_12_1_1fea04d7_1178808008078_213433_272 _12_1_1fea04d7_1178808008078_442757_273"/>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262" name="JsfElement">
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180628102625_887282_1265" name="base_Property" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180628102625_167712_1264">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180628163578_38086_1340" name="_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180627845984_218485_1081" association="_12_5EAPbeta2_1fea04d7_1180628163578_350025_1338">
+        <eAnnotations xmi:id="_m8SNGnenEeOYG-s_iHaIQg" source="MagicDraw">
+          <details xmi:id="_m8SNG3enEeOYG-s_iHaIQg" key="md_property_name" value=""/>
+        </eAnnotations>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180632294844_365064_1482" name="form" visibility="public" type="_12_5EAPbeta2_1fea04d7_1180627811609_436215_1056" association="_12_5EAPbeta2_1fea04d7_1180632294844_703081_1480">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180673913609_269021_1147" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180673913562_209578_1146" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180645704516_779338_1690" name="id" visibility="private">
+        <ownedComment xmi:id="_12_5_1_305004cf_1186134950202_792550_2785" body="Die eiduetige ID eines Elmentes. Wird i.d.R. dazu verwendet, wenn man mit JavaScript auf Elemente zugreifen möchte und dazu ein speziellen Namen nutzen will.&#xA;&#xA;Die ID's werden vom Generator automatisch vergeben, wenn hier nichts angegeben wird. Sie Tragen die Bezeichnung ihres Containers + den Names des Elements." annotatedElement="_12_5EAPbeta2_1fea04d7_1180645704516_779338_1690"/>
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_12_5_1fea04d7_1183570450672_986641_2811" name="" value=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180646125203_969764_1794" name="value" visibility="private">
+        <ownedComment xmi:id="_12_5_1_305004cf_1186134769760_900411_2784" body="Der Werte eines Elementes. Ist eine Refrerenz auf eine Property einer ManagedBean" annotatedElement="_12_5EAPbeta2_1fea04d7_1180646125203_969764_1794"/>
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181900378719_579980_1648" name="label" visibility="private">
+        <ownedComment xmi:id="_12_5_1_305004cf_1186134748949_534723_2783" body="Die Beschriftung eines Elements; nur UIOutput elemente" annotatedElement="_12_5EAPbeta2_1fea04d7_1181900378719_579980_1648"/>
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181908783234_324823_1652" name="styleClass" visibility="private">
+        <ownedComment xmi:id="_12_5_1_305004cf_1186134692078_335891_2782" body="Verweis auf einen Style im CSS" annotatedElement="_12_5EAPbeta2_1fea04d7_1181908783234_324823_1652"/>
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181908802406_731112_1654" name="visibleOnUserRole" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_305004cf_1186134086523_811251_2597" name="genOrder" visibility="private">
+        <ownedComment xmi:id="_12_5_1_305004cf_1186134671938_650763_2781" body="Stellt die Reihenfolge der Generierung dar. Erstellt wrden die Elemente anhand der natürlichen Reihefolge dieses Wertes; z.B.:&#xA;1,2,5,8...88 oder auch a,aa,A,c,G usw,&#xA;&#xA;Dies bezieht nur auf Elemente unterhalb von Containerelementen wie Tabellen, PanelGrid, usw. Es Exisitiert dazu ein Extension &quot;sortElements()&quot;" annotatedElement="_12_5_1_305004cf_1186134086523_811251_2597"/>
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_305004cf_1186134158096_716443_2598" name="customAttributes" visibility="private" isOrdered="true">
+        <ownedComment xmi:id="_12_5_1_305004cf_1186134477513_910598_2780" body="Beschreibt Attribute auf Elementebenen, die nicht vom Profile unterstützt werden." annotatedElement="_12_5_1_305004cf_1186134158096_716443_2598"/>
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_305004cf_1186134235888_248891_2603" name="" value="*"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_305004cf_1186134235888_542080_2602" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195579366696_560218_11307" name="_" visibility="private" type="_12_5_1_1f740388_1195578828081_978401_11192" association="_12_5_1_1f740388_1195579366696_515925_11305">
+        <eAnnotations xmi:id="_m8SNMHenEeOYG-s_iHaIQg" source="MagicDraw">
+          <details xmi:id="_m8SNMXenEeOYG-s_iHaIQg" key="md_property_name" value=""/>
+        </eAnnotations>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_15_0_29760437_1204733999701_483956_810" name="" memberEnd="_15_0_29760437_1204733999701_297538_812 _15_0_29760437_1204733999701_509_811" navigableOwnedEnd="_15_0_29760437_1204733999701_297538_812">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_15_0_29760437_1204733999701_297538_812" name="extension_ErrorMessages" visibility="private" type="_15_0_29760437_1204729775430_115447_361" aggregation="composite" association="_15_0_29760437_1204733999701_483956_810">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_15_0_29760437_1204733999701_992770_814" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_15_0_29760437_1204733999701_900997_813" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="_12_5EAPbeta2_1fea04d7_1180628163578_350025_1338" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180628163578_711132_1339 _12_5EAPbeta2_1fea04d7_1180628163578_38086_1340"/>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1181891957156_873058_1372" name="JsfAction">
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181891963875_873242_1375" name="base_Operation" visibility="private" association="_12_5EAPbeta2_1fea04d7_1181891963875_650268_1374">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Operation"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181891986391_871476_1396" name="action" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181911089125_883447_1857" name="targetForm" visibility="private">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_1_1dea0497_1178486078156_615453_1245" name="" memberEnd="_12_1_1dea0497_1178486078156_429725_1247 _12_1_1dea0497_1178486078156_86334_1246" navigableOwnedEnd="_12_1_1dea0497_1178486078156_429725_1247">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_1_1dea0497_1178486078156_429725_1247" name="extension_StringAttribute" visibility="private" type="_12_1_1dea0497_1178486078140_718229_1240" aggregation="composite" association="_12_1_1dea0497_1178486078156_615453_1245">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1dea0497_1178486078156_972819_1249" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1dea0497_1178486078156_853192_1248" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1180645864641_572496_1693" name="JsfPanelGrid">
+      <generalization xmi:id="_12_5EAPbeta2_1fea04d7_1180645870547_985161_1700" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180645870547_363478_1696" name="base_Property" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180645870547_386480_1695">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180944490422_593224_1353" name="cols" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Integer"/>
+        <defaultValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180945304125_47801_1429" name="" value="2"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180944982391_542397_1381" name="base_Class" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180944982391_945552_1380">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1182063392594_750536_1315" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1182063392609_694732_1317 _12_5EAPbeta2_1fea04d7_1182063392594_478279_1316" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1182063392609_694732_1317">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1182063392609_694732_1317" name="extension_PrimaryKey" visibility="private" type="_12_5EAPbeta2_1fea04d7_1182063392438_151102_1306" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1182063392594_750536_1315">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1182063392625_322998_1319" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1182063392609_74258_1318" name=""/>
+      </ownedEnd>
+        </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_1_1dea0497_1178048154625_847092_346" name="DataModel">
+      <ownedComment xmi:id="_12_5EAPbeta2_1fea04d7_1181917844375_272473_1870" body="&lt;html>&#xA;  &lt;head>&#xA;    &#xA;  &lt;/head>&#xA;  &lt;body>&#xA;    Ist als Container f&amp;#252;r das Datenmodell vorgesehen. Anwendbar auf Packages. &#xA;    In diesem Package liegen die Entit&amp;#228;ten.&#xA;  &lt;/body>&#xA;&lt;/html>&#xA;" annotatedElement="_12_1_1dea0497_1178048154625_847092_346"/>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178048154687_479478_385" name="base_Package" visibility="private" association="_12_1_1dea0497_1178048154687_914038_384">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Package"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178272072937_833961_360" name="_" visibility="private" type="_12_1_1dea0497_1178048154609_295615_342" association="_12_1_1dea0497_1178272072937_602439_359">
+        <eAnnotations xmi:id="_m8SNTXenEeOYG-s_iHaIQg" source="MagicDraw">
+          <details xmi:id="_m8SNTnenEeOYG-s_iHaIQg" key="md_property_name" value=""/>
+        </eAnnotations>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1dea0497_1178272092359_613778_410" name="" value="*"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1dea0497_1178272092359_30319_409" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1fea04d7_1178808008078_442757_273" name="_" visibility="private" type="_12_1_1dea0497_1178272269031_50452_415" association="_12_1_1fea04d7_1178808008078_538476_271">
+        <eAnnotations xmi:id="_m8SNUnenEeOYG-s_iHaIQg" source="MagicDraw">
+          <details xmi:id="_m8SNU3enEeOYG-s_iHaIQg" key="md_property_name" value=""/>
+        </eAnnotations>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1fea04d7_1178808050218_27690_326" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1fea04d7_1178808050218_76073_325" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_15_0_29760437_1207058693107_855579_425" name="cfgName" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_15_0_29760437_1207232256534_87737_951" name="UserAction">
+      <ownedAttribute xmi:id="_15_0_29760437_1207232288113_5490_958" name="base_Action" visibility="private" association="_15_0_29760437_1207232288113_462381_957">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Action"/>
+      </ownedAttribute>
+      </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1180458482385_951763_959" name="Service">
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180458486120_968745_962" name="base_Class" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180458486120_825673_961">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1180635422453_652116_1572" name="JsfContains">
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180635427188_193552_1575" name="base_Dependency" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180635427188_123606_1574">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Dependency"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_1_1fea04d7_1179836750306_125072_451" name="" memberEnd="_12_1_1fea04d7_1179836750306_389260_453 _12_1_1fea04d7_1179836750306_522816_452" navigableOwnedEnd="_12_1_1fea04d7_1179836750306_389260_453">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_1_1fea04d7_1179836750306_389260_453" name="extension_Use" visibility="private" type="_12_1_1fea04d7_1179836750134_249587_254" aggregation="composite" association="_12_1_1fea04d7_1179836750306_125072_451">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1fea04d7_1179836750306_858850_455" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1fea04d7_1179836750306_761011_454" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1180645899844_941457_1742" name="JsfManagedBean">
+      <ownedAttribute xmi:id="_15_1_7c38082a_1237297680051_256175_865" name="reportable" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Boolean"/>
+        <defaultValue xmi:type="uml:LiteralBoolean" xmi:id="_15_1_7c38082a_1237297717240_123554_867" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180646961734_502911_1847" name="base_Class" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180646961734_802663_1846">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181854224766_856352_1358" name="scope" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_12_5EAPbeta2_1fea04d7_1181854253203_113520_1360" name="" value="request"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1180627845984_218485_1081" name="JsfColumn">
+      <generalization xmi:id="_12_5EAPbeta2_1fea04d7_1180645647203_311585_1661" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180628030141_535306_1202" name="base_Class" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180628030141_478669_1201">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180628053391_232068_1211" name="_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180627975594_8431_1128" association="_12_5EAPbeta2_1fea04d7_1180628053391_671907_1209">
+        <eAnnotations xmi:id="_m8SzG3enEeOYG-s_iHaIQg" source="MagicDraw">
+          <details xmi:id="_m8SzHHenEeOYG-s_iHaIQg" key="md_property_name" value=""/>
+        </eAnnotations>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180628163578_711132_1339" name="elements" visibility="public" type="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262" aggregation="shared" association="_12_5EAPbeta2_1fea04d7_1180628163578_350025_1338">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180628176906_477022_1389" name="" value="*"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180628176906_529712_1388" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180645647203_121851_1663" name="base_Property" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180645647203_902764_1662">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180647675391_46231_1856" name="header" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_15_0_29760437_1204734022751_743914_815" name="" memberEnd="_15_0_29760437_1204734022751_25912_817 _15_0_29760437_1204734022751_471853_816" navigableOwnedEnd="_15_0_29760437_1204734022751_25912_817">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_15_0_29760437_1204734022751_25912_817" name="extension_ClientMessages" visibility="private" type="_15_0_29760437_1204729861603_720348_412" aggregation="composite" association="_15_0_29760437_1204734022751_743914_815">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_15_0_29760437_1204734022751_661820_819" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_15_0_29760437_1204734022751_141698_818" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="_12_5EAPbeta2_1fea04d7_1180632294844_703081_1480" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180632294844_631638_1481 _12_5EAPbeta2_1fea04d7_1180632294844_365064_1482"/>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180458486120_825673_961" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180458486120_232077_963 _12_5EAPbeta2_1fea04d7_1180458486120_968745_962" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180458486120_232077_963">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180458486120_232077_963" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180458482385_951763_959" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180458486120_825673_961">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180458486120_601759_965" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180458486120_225909_964" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1181643432156_779665_1002" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1181643432156_392510_1004 _12_5EAPbeta2_1fea04d7_1181643432156_287025_1003" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1181643432156_392510_1004">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1181643432156_392510_1004" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1181643429188_410317_1000" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1181643432156_779665_1002">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1181643432156_82684_1006" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1181643432156_849120_1005" name=""/>
+      </ownedEnd>
+        </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_15_0_29760437_1211548613759_118086_1758" name="" memberEnd="_15_0_29760437_1211548613759_467802_1759 _15_0_29760437_1211548613759_557585_1760" navigableOwnedEnd="_15_0_29760437_1211548613759_557585_1760">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_15_0_29760437_1211548613759_557585_1760" name="extension_Dao" visibility="private" type="_15_0_29760437_1211548545086_448631_997" aggregation="composite" association="_15_0_29760437_1211548613759_118086_1758">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_15_0_29760437_1211548613759_794828_1762" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_15_0_29760437_1211548613759_605274_1761" name=""/>
+      </ownedEnd>
+      </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_15_0_29760437_1207232393068_258007_1060" name="SystemAction">
+      <ownedAttribute xmi:id="_15_0_29760437_1207232429413_220522_1072" name="base_Action" visibility="private" association="_15_0_29760437_1207232429413_125311_1071">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Action"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_1_1dea0497_1178048154609_295615_342" name="Entity">
+      <ownedAttribute xmi:id="_15_1_96590923_1266922508533_436955_847" name="isCachable" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Boolean"/>
+        <defaultValue xmi:type="uml:LiteralBoolean" xmi:id="_15_1_96590923_1266922535206_619586_849" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178048154656_468924_380" name="base_Class" visibility="private" association="_12_1_1dea0497_1178048154656_376199_379">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178048154625_975892_345" name="tableName" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178048459562_47260_502" name="_" visibility="private" type="_12_1_1dea0497_1178048430187_887614_474" association="_12_1_1dea0497_1178048459562_934108_501">
+        <eAnnotations xmi:id="_m8SzO3enEeOYG-s_iHaIQg" source="MagicDraw">
+          <details xmi:id="_m8SzPHenEeOYG-s_iHaIQg" key="md_property_name" value=""/>
+        </eAnnotations>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1dea0497_1178048484062_334511_554" name="" value="*"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1dea0497_1178048484062_648411_553" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178272072937_816622_361" name="_" visibility="private" type="_12_1_1dea0497_1178048154625_847092_346" association="_12_1_1dea0497_1178272072937_602439_359">
+        <eAnnotations xmi:id="_m8SzQHenEeOYG-s_iHaIQg" source="MagicDraw">
+          <details xmi:id="_m8SzQXenEeOYG-s_iHaIQg" key="md_property_name" value=""/>
+        </eAnnotations>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1dea0497_1178272106687_515246_412" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1dea0497_1178272106687_797038_411" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181574533688_611841_935" name="shortname" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181658275891_488532_1089" name="isReadOnly" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Boolean"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_19820337_1188904745105_433665_12926" name="subselect" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1a82034f_1188997893914_250424_9074" name="auditable" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Boolean"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_19820337_1189511816821_134896_6862" name="sequenceName" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_15_0_29760437_1208163758489_269956_996" name="skipTablePrefix" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Boolean"/>
+        <defaultValue xmi:type="uml:LiteralBoolean" xmi:id="_15_0_29760437_1208163793052_454300_998" name=""/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_15_0_29760437_1211805930711_401598_4808" name="" memberEnd="_15_0_29760437_1211805930711_169426_4810 _15_0_29760437_1211805930711_923675_4809" navigableOwnedEnd="_15_0_29760437_1211805930711_169426_4810">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_15_0_29760437_1211805930711_169426_4810" name="extension_DaoIndependend" visibility="private" type="_15_0_29760437_1211805885414_659511_4802" aggregation="composite" association="_15_0_29760437_1211805930711_401598_4808">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_15_0_29760437_1211805930711_253773_4812" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_15_0_29760437_1211805930711_70342_4811" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_1_1dea0497_1178048430187_887614_474" name="Attribute" isAbstract="true">
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178048435843_222557_477" name="base_Property" visibility="private" association="_12_1_1dea0497_1178048435843_904605_476">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178048459562_546226_503" name="_" visibility="private" type="_12_1_1dea0497_1178048154609_295615_342" association="_12_1_1dea0497_1178048459562_934108_501">
+        <eAnnotations xmi:id="_m8SzUnenEeOYG-s_iHaIQg" source="MagicDraw">
+          <details xmi:id="_m8SzU3enEeOYG-s_iHaIQg" key="md_property_name" value=""/>
+        </eAnnotations>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1dea0497_1178048494062_278577_556" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1dea0497_1178048494062_471259_555" name=""/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="_12_1_1dea0497_1178538135671_727158_279" name="java">
+      <packagedElement xmi:type="uml:Package" xmi:id="_12_1_1dea0497_1178538145828_682566_280" name="lang">
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_12_5_c7a0311_1184748556782_747192_2713" name="String"/>
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_15_1_7c38082a_1238591820878_587602_848" name="Number"/>
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_12_5_1_19c4033d_1187873846466_314368_11097" name="Object">
+          <ownedUseCase xmi:id="_15_0_29760437_1204730103839_528798_463" name="key"/>
+          <ownedUseCase xmi:id="_15_0_29760437_1204730144026_873034_467" name="value"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_12_1_1dea0497_1178538165890_961295_282" name="Integer"/>
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_12_1_1dea0497_1178538155328_586684_281" name="Long"/>
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_12_5_1_19ce033e_1188218700525_221232_5375" name="Boolean"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Package" xmi:id="_12_1_1fea04d7_1178885062125_12854_460" name="util">
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_12_5_1fea04d7_1183473213641_815666_2815" name="List"/>
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_12_5_1_307f04d1_1186670148164_419270_9626" name="Set"/>
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_15_0_29760437_1201523890359_324263_124" name="Map">
+          <ownedAttribute xmi:id="_15_0_29760437_1204733822742_427823_217" name="key" visibility="private" type="_12_5_1_19c4033d_1187873846466_314368_11097"/>
+          <ownedAttribute xmi:id="_15_0_29760437_1204733849953_13607_218" name="value" visibility="private" type="_12_5_1_19c4033d_1187873846466_314368_11097"/>
+        </packagedElement>
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_12_1_1fea04d7_1178882743156_734874_452" name="Date"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Package" xmi:id="_12_5_c500300_1182958170484_984554_1654" name="math">
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_12_5_c500300_1182957975281_781422_1653" name="BigInteger"/>
+        <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_12_5_c500300_1182957962515_424374_1652" name="BigDecimal"/>
+      </packagedElement>
+      <packagedElement xmi:type="uml:Package" xmi:id="_15_1_7c38082a_1237198535236_871630_129" name="io">
+        <packagedElement xmi:type="uml:Class" xmi:id="_15_1_7c38082a_1237198535252_18686_130" name="OutputStream"/>
+      </packagedElement>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_15_0_29760437_1212082719937_156317_5146" name="JsfPagedListModel">
+      <ownedAttribute xmi:id="_15_0_29760437_1212082831516_312693_5171" name="base_Property" visibility="private" association="_15_0_29760437_1212082831516_43890_5170">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1181892102359_997214_1449" name="JsfCommandButton">
+      <generalization xmi:id="_12_5EAPbeta2_1fea04d7_1181892228984_841133_1551" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1181892177000_564917_1499"/>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181892110375_931388_1452" name="base_Property" visibility="private" association="_12_5EAPbeta2_1fea04d7_1181892110375_41772_1451">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_c500300_1182933952984_209185_1877" name="styleClass" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_12_5_c500300_1182933993156_838412_1885" name="" value="internal"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_1_1dea0497_1178282553531_558829_442" name="PrimaryKey">
+      <generalization xmi:id="_12_1_1dea0497_1178390754656_89017_135" isSubstitutable="false" general="_12_1_1dea0497_1178048430187_887614_474"/>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178282558187_140504_445" name="base_Property" visibility="private" association="_12_1_1dea0497_1178282558187_780773_444">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181645310969_315732_1058" name="precision" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181645310969_781377_1059" name="len" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181645310969_20202_1060" name="index" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181645310969_299943_1061" name="notNull" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Boolean"/>
+        <defaultValue xmi:type="uml:LiteralBoolean" xmi:id="_12_5EAPbeta2_1fea04d7_1181645310969_601136_1063" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181645310969_719148_1062" name="fieldname" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_12_5EAPbeta2_1fea04d7_1181645310969_451265_1064" name="" value="*"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_c500300_1182960183171_495646_1759" name="scale" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="_12_5_1_305004cf_1186489204367_64887_5641" name="" memberEnd="_12_5_1_305004cf_1186489204367_371955_5643 _12_5_1_305004cf_1186489204367_299873_5642">
+      <ownedEnd xmi:id="_12_5_1_305004cf_1186489204367_371955_5643" name="" visibility="private" type="_12_5_1_305004cf_1186489134278_817008_5612" association="_12_5_1_305004cf_1186489204367_64887_5641"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_1_c420302_1185537417768_738124_3595" name="" memberEnd="_12_5_1_c420302_1185537417768_374041_3597 _12_5_1_c420302_1185537417768_952726_3596" navigableOwnedEnd="_12_5_1_c420302_1185537417768_374041_3597">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_1_c420302_1185537417768_374041_3597" name="extension_JsfSelectBox" visibility="private" type="_12_5_1_c420302_1185537297099_406649_3589" aggregation="composite" association="_12_5_1_c420302_1185537417768_738124_3595">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_c420302_1185537417768_196333_3599" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_c420302_1185537417768_124252_3598" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5_1_1f740388_1195578828081_978401_11192" name="JsfPanelTab">
+      <generalization xmi:id="_12_5_1_1f740388_1195578882007_206661_11223" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195578828081_60726_11195" name="base_Class" visibility="private" association="_12_5_1_1f740388_1195578828081_313440_11194">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195578828081_958390_11200" name="base_Property" visibility="private" association="_12_5_1_1f740388_1195578828081_862627_11199">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195578949374_368978_11252" name="_" visibility="private" type="_12_5_1_1f740388_1195578483043_732835_11130" association="_12_5_1_1f740388_1195578949374_457176_11250">
+        <eAnnotations xmi:id="_m8SziXenEeOYG-s_iHaIQg" source="MagicDraw">
+          <details xmi:id="_m8SzinenEeOYG-s_iHaIQg" key="md_property_name" value=""/>
+        </eAnnotations>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195579366696_312669_11306" name="elements" visibility="public" type="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262" aggregation="shared" association="_12_5_1_1f740388_1195579366696_515925_11305">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_1f740388_1195579409790_923255_11356" name="" value="*"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_1f740388_1195579409790_850379_11355" name=""/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_15_0_29760437_1207232386490_165144_1054" name="DisplayAction">
+      <ownedAttribute xmi:id="_15_0_29760437_1207232409350_720906_1067" name="base_Action" visibility="private" association="_15_0_29760437_1207232409350_230030_1066">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Action"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_1_1f740388_1195578483059_835821_11137" name="" memberEnd="_12_5_1_1f740388_1195578483059_772931_11138 _12_5_1_1f740388_1195578483059_622539_11139" navigableOwnedEnd="_12_5_1_1f740388_1195578483059_622539_11139">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_1_1f740388_1195578483059_622539_11139" name="extension_JsfColumn" visibility="private" type="_12_5_1_1f740388_1195578483043_732835_11130" aggregation="composite" association="_12_5_1_1f740388_1195578483059_835821_11137">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_1f740388_1195578483059_55362_11141" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_1f740388_1195578483059_919350_11140" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="_12_1_1dea0497_1178048459562_934108_501" name="" memberEnd="_12_1_1dea0497_1178048459562_47260_502 _12_1_1dea0497_1178048459562_546226_503"/>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_1_1fea04d7_1179836750134_249587_254" name="Use">
+      <ownedAttribute xmi:id="_12_1_1fea04d7_1179836750306_522816_452" name="base_Dependency" visibility="private" association="_12_1_1fea04d7_1179836750306_125072_451">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Dependency"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180645870547_386480_1695" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180645870547_363478_1696 _12_5EAPbeta2_1fea04d7_1180645870547_202183_1697" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180645870547_202183_1697">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180645870547_202183_1697" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180645864641_572496_1693" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180645870547_386480_1695">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180645870547_137398_1699" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180645870547_19987_1698" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_1_1dea0497_1178048154687_914038_384" name="" memberEnd="_12_1_1dea0497_1178048154687_209949_386 _12_1_1dea0497_1178048154687_479478_385" navigableOwnedEnd="_12_1_1dea0497_1178048154687_209949_386">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_1_1dea0497_1178048154687_209949_386" name="extension_DataModel" visibility="private" type="_12_1_1dea0497_1178048154625_847092_346" aggregation="composite" association="_12_1_1dea0497_1178048154687_914038_384">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1dea0497_1178048154687_337841_388" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1dea0497_1178048154687_291919_387" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180627825703_912331_1058" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180627825703_121694_1060 _12_5EAPbeta2_1fea04d7_1180627825703_325566_1059" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180627825703_121694_1060">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180627825703_121694_1060" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180627811609_436215_1056" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180627825703_912331_1058">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180627825750_274812_1062" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180627825703_580281_1061" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1181643429188_410317_1000" name="EntityView">
+      <generalization xmi:id="_12_5EAPbeta2_1fea04d7_1181643453094_134240_1030" isSubstitutable="false" general="_12_1_1dea0497_1178048154609_295615_342"/>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181643432156_287025_1003" name="base_Class" visibility="private" association="_12_5EAPbeta2_1fea04d7_1181643432156_779665_1002">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1181892177000_564917_1499" name="JsfCommand" isAbstract="true">
+      <generalization xmi:id="_12_5EAPbeta2_1fea04d7_1181892195234_997090_1524" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181892182734_398402_1502" name="base_Property" visibility="private" association="_12_5EAPbeta2_1fea04d7_1181892182734_580408_1501">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181892201938_580969_1548" name="action" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181912159719_952203_1862" name="targetForm" visibility="private">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181892316625_261704_1552" name="beanAction" visibility="private">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Operation"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1180507624797_397854_986" name="Pojo">
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180507628672_279052_989" name="base_Class" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180507628672_286679_988">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180509680625_367890_1092" name="uses" visibility="public" type="_12_1_1fea04d7_1179836750134_249587_254" aggregation="shared" association="_12_5EAPbeta2_1fea04d7_1180509680625_533252_1091">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180509694125_384573_1142" name="" value="*"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180509694125_955405_1141" name=""/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180628127125_190974_1289" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180628127125_729169_1291 _12_5EAPbeta2_1fea04d7_1180628127125_642807_1290" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180628127125_729169_1291">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180628127125_729169_1291" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180628121812_615703_1287" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180628127125_190974_1289">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180628127125_958144_1293" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180628127125_133820_1292" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_1_1fea04d7_1179752380843_918801_359" name="" memberEnd="_12_1_1fea04d7_1179752380843_671144_360 _12_1_1fea04d7_1179752380843_219568_361" navigableOwnedEnd="_12_1_1fea04d7_1179752380843_219568_361">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_1_1fea04d7_1179752380843_219568_361" name="extension_Join" visibility="private" type="_12_1_1fea04d7_1179474065546_326492_368" aggregation="composite" association="_12_1_1fea04d7_1179752380843_918801_359">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1fea04d7_1179752380843_744671_363" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1fea04d7_1179752380843_950421_362" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_15_0_29760437_1204729775430_115447_361" name="ErrorMessages">
+      <generalization xmi:id="_15_0_29760437_1204729786883_245123_368" isSubstitutable="true" general="_15_0_29760437_1204729653961_725823_287"/>
+      <ownedAttribute xmi:id="_15_0_29760437_1204733999701_509_811" name="base_Class" visibility="private" association="_15_0_29760437_1204733999701_483956_810">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5_1_305004cf_1186430333730_461469_2611" name="JsfInputTextWithCaption">
+      <generalization xmi:id="_12_5_1_305004cf_1186430351902_955554_2636" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5_1_305004cf_1186430340309_148137_2614" name="base_Property" visibility="private" association="_12_5_1_305004cf_1186430340309_85603_2613">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_1_1dea0497_1178271941328_200997_306" name="BackendException">
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178271964875_922404_309" name="base_Class" visibility="private" association="_12_1_1dea0497_1178271964875_88294_308">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180505375984_650172_980" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180505375984_117170_982 _12_5EAPbeta2_1fea04d7_1180505375984_583748_981" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180505375984_117170_982">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180505375984_117170_982" name="extension_ValueObject" visibility="private" type="_12_1_1fea04d7_1179836940081_921113_861" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180505375984_650172_980">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180505375984_117961_984" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180505375984_914350_983" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_1_1dea0497_1178282558187_780773_444" name="" memberEnd="_12_1_1dea0497_1178282558187_900507_446 _12_1_1dea0497_1178282558187_140504_445" navigableOwnedEnd="_12_1_1dea0497_1178282558187_900507_446">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_1_1dea0497_1178282558187_900507_446" name="extension_" visibility="private" type="_12_1_1dea0497_1178282553531_558829_442" aggregation="composite" association="_12_1_1dea0497_1178282558187_780773_444">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1dea0497_1178282558187_126863_448" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1dea0497_1178282558187_764086_447" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_1_c420302_1185542083347_44823_3107" name="" memberEnd="_12_5_1_c420302_1185542083347_215096_3108 _12_5_1_c420302_1185542083347_984042_3109" navigableOwnedEnd="_12_5_1_c420302_1185542083347_984042_3109">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_1_c420302_1185542083347_984042_3109" name="extension_JsfInputText" visibility="private" type="_12_5_1_c420302_1185542083332_950556_3105" aggregation="composite" association="_12_5_1_c420302_1185542083347_44823_3107">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_c420302_1185542083347_234638_3111" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_c420302_1185542083347_114511_3110" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="_12_5_1_1f740388_1195578949374_457176_11250" name="" memberEnd="_12_5_1_1f740388_1195578949374_744661_11251 _12_5_1_1f740388_1195578949374_368978_11252"/>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_1_1dea0497_1178271964875_88294_308" name="" memberEnd="_12_1_1dea0497_1178271964875_922404_309 _12_1_1dea0497_1178271964875_883290_310" navigableOwnedEnd="_12_1_1dea0497_1178271964875_883290_310">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_1_1dea0497_1178271964875_883290_310" name="extension_" visibility="private" type="_12_1_1dea0497_1178271941328_200997_306" aggregation="composite" association="_12_1_1dea0497_1178271964875_88294_308">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1dea0497_1178271964875_779807_312" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1dea0497_1178271964875_751412_311" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_15_0_29760437_1211548545086_448631_997" name="Dao">
+      <ownedAttribute xmi:id="_15_0_29760437_1211548613759_467802_1759" name="base_Class" visibility="private" association="_15_0_29760437_1211548613759_118086_1758">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_15_0_29760437_1204124221752_379028_203" name="PojoConnector">
+      <ownedAttribute xmi:id="_15_0_29760437_1204124236502_189017_227" name="connectedMethod" visibility="private" clientDependency="_15_0_29760437_1204124275112_828650_229">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Operation"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_15_0_29760437_1204130517586_583931_184" name="base_Operation" visibility="private" association="_15_0_29760437_1204130517586_20288_183">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Operation"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="_12_1_1dea0497_1178272072937_602439_359" name="contains" memberEnd="_12_1_1dea0497_1178272072937_833961_360 _12_1_1dea0497_1178272072937_816622_361"/>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180628030141_478669_1201" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180628030141_291587_1203 _12_5EAPbeta2_1fea04d7_1180628030141_535306_1202" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180628030141_291587_1203">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180628030141_291587_1203" name="extension_JsfColumn" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180627845984_218485_1081" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180628030141_478669_1201">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180628030141_757549_1205" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180628030141_194831_1204" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5_c500300_1182929982640_608399_1529" name="JsfFolder">
+      <ownedAttribute xmi:id="_12_5_c500300_1182930005156_421651_1536" name="base_Package" visibility="private" association="_12_5_c500300_1182930005156_878470_1535">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Package"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1181892032641_156496_1399" name="JsfCommandLink">
+      <generalization xmi:id="_12_5EAPbeta2_1fea04d7_1181892219062_711469_1550" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1181892177000_564917_1499"/>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181892036656_115178_1402" name="base_Property" visibility="private" association="_12_5EAPbeta2_1fea04d7_1181892036656_636563_1401">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="_12_5EAPbeta2_1fea04d7_1180628053391_671907_1209" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180628053391_232068_1211 _12_5EAPbeta2_1fea04d7_1180628053391_540350_1210"/>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1181891963875_650268_1374" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1181891963875_577400_1376 _12_5EAPbeta2_1fea04d7_1181891963875_873242_1375" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1181891963875_577400_1376">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1181891963875_577400_1376" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1181891957156_873058_1372" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1181891963875_650268_1374">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1181891963891_604036_1378" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1181891963875_558284_1377" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5_1_c420302_1185542083332_950556_3105" name="JsfInputSecret">
+      <generalization xmi:id="_12_5_1_c420302_1185542083332_735410_3106" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5_1_c420302_1185542083347_215096_3108" name="base_Property" visibility="private" association="_12_5_1_c420302_1185542083347_44823_3107">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Model" xmi:id="_12_5EAPbeta2_1fea04d7_1180645979828_382830_1766" name="CR-Meta" viewpoint=""/>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180944982391_945552_1380" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180944982391_542397_1381 _12_5EAPbeta2_1fea04d7_1180944982406_72018_1382" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180944982406_72018_1382">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180944982406_72018_1382" name="extension_JsfPanelGrid" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180645864641_572496_1693" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180944982391_945552_1380">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180944982406_660553_1384" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180944982406_233303_1383" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_15_0_29760437_1207232288113_462381_957" name="" memberEnd="_15_0_29760437_1207232288113_969438_959 _15_0_29760437_1207232288113_5490_958" navigableOwnedEnd="_15_0_29760437_1207232288113_969438_959">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_15_0_29760437_1207232288113_969438_959" name="extension_UserAction" visibility="private" type="_15_0_29760437_1207232256534_87737_951" aggregation="composite" association="_15_0_29760437_1207232288113_462381_957">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_15_0_29760437_1207232288113_401547_961" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_15_0_29760437_1207232288113_284799_960" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1181853414953_713576_1309" name="JsfInputText">
+      <generalization xmi:id="_12_5EAPbeta2_1fea04d7_1181853445266_122985_1334" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1181853430812_456591_1312" name="base_Property" visibility="private" association="_12_5EAPbeta2_1fea04d7_1181853430812_844463_1311">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_1_c7a0311_1185197789880_730822_2794" name="" memberEnd="_12_5_1_c7a0311_1185197789880_949337_2796 _12_5_1_c7a0311_1185197789880_602141_2795" navigableOwnedEnd="_12_5_1_c7a0311_1185197789880_949337_2796">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_1_c7a0311_1185197789880_949337_2796" name="extension_JsfInputText" visibility="private" type="_12_5_1_c7a0311_1185197789880_963166_2792" aggregation="composite" association="_12_5_1_c7a0311_1185197789880_730822_2794">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_c7a0311_1185197789880_607507_2798" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_c7a0311_1185197789880_141925_2797" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Dependency" xmi:id="_15_0_29760437_1204124275112_828650_229" name="" supplier="_12_5EAPbeta2_1fea04d7_1180507624797_397854_986" client="_15_0_29760437_1204124236502_189017_227"/>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_1_1f740388_1195578483074_66892_11142" name="" memberEnd="_12_5_1_1f740388_1195578483074_564781_11143 _12_5_1_1f740388_1195578483074_577789_11144" navigableOwnedEnd="_12_5_1_1f740388_1195578483074_577789_11144">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_1_1f740388_1195578483074_577789_11144" name="extension_JsfColumn" visibility="private" type="_12_5_1_1f740388_1195578483043_732835_11130" aggregation="composite" association="_12_5_1_1f740388_1195578483074_66892_11142">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_1f740388_1195578483074_983751_11146" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_1f740388_1195578483074_631538_11145" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180628255359_786581_1445" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180628255359_338118_1446 _12_5EAPbeta2_1fea04d7_1180628255359_59723_1447" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180628255359_59723_1447">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180628255359_59723_1447" name="extension_JsfDataTable" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180627975594_8431_1128" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180628255359_786581_1445">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180628255359_603134_1449" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180628255359_980110_1448" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5_1_c420302_1185537297099_406649_3589" name="JsfSelectOneMenu">
+      <generalization xmi:id="_12_5_1_c420302_1185537507829_753805_3619" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5_1_c420302_1185537417768_952726_3596" name="base_Property" visibility="private" association="_12_5_1_c420302_1185537417768_738124_3595">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="_12_5EAPbeta2_1fea04d7_1182775237906_326834_2103" name="javax">
+      <packagedElement xmi:type="uml:Package" xmi:id="_12_5EAPbeta2_1fea04d7_1182775264406_36137_2104" name="faces">
+        <packagedElement xmi:type="uml:Package" xmi:id="_12_5EAPbeta2_1fea04d7_1182775273672_345592_2105" name="model">
+          <packagedElement xmi:type="uml:Class" xmi:id="_12_5EAPbeta2_1fea04d7_1182775284531_913305_2106" name="DataModel"/>
+        </packagedElement>
+      </packagedElement>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_15_0_29760437_1204733983885_745557_805" name="" memberEnd="_15_0_29760437_1204733983885_48208_807 _15_0_29760437_1204733983885_953745_806" navigableOwnedEnd="_15_0_29760437_1204733983885_48208_807">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_15_0_29760437_1204733983885_48208_807" name="extension_Messages" visibility="private" type="_15_0_29760437_1204729653961_725823_287" aggregation="composite" association="_15_0_29760437_1204733983885_745557_805">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_15_0_29760437_1204733983885_627906_809" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_15_0_29760437_1204733983885_27839_808" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1181892110375_41772_1451" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1181892110375_931388_1452 _12_5EAPbeta2_1fea04d7_1181892110375_572696_1453" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1181892110375_572696_1453">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1181892110375_572696_1453" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1181892102359_997214_1449" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1181892110375_41772_1451">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1181892110375_793557_1455" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1181892110375_710699_1454" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_1_1fea04d7_1179836750119_948112_247" name="PresentationComponent">
+      <ownedAttribute xmi:id="_12_1_1fea04d7_1179836750212_20520_417" name="base_Package" visibility="private" association="_12_1_1fea04d7_1179836750212_878116_416">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Package"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_c500300_1182930005156_878470_1535" name="" memberEnd="_12_5_c500300_1182930005156_421651_1536 _12_5_c500300_1182930005156_221749_1537" navigableOwnedEnd="_12_5_c500300_1182930005156_221749_1537">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_c500300_1182930005156_221749_1537" name="extension_JsfFolder" visibility="private" type="_12_5_c500300_1182929982640_608399_1529" aggregation="composite" association="_12_5_c500300_1182930005156_878470_1535">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_c500300_1182930005156_824271_1539" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_c500300_1182930005156_876381_1538" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180628102625_167712_1264" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180628102625_397187_1266 _12_5EAPbeta2_1fea04d7_1180628102625_887282_1265" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180628102625_397187_1266">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180628102625_397187_1266" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180628102625_167712_1264">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180628102625_699466_1268" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180628102625_229449_1267" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_1_1dea0497_1178486078140_718229_1240" name="EntityAttribute">
+      <generalization xmi:id="_12_1_1dea0497_1178486078156_448740_1243" isSubstitutable="false" general="_12_1_1dea0497_1178048430187_887614_474"/>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178486078156_86334_1246" name="base_Property" visibility="private" association="_12_1_1dea0497_1178486078156_615453_1245">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178486078156_223177_1242" name="scale" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178486433484_153920_1380" name="len" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178486498750_546798_1382" name="index" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1fea04d7_1179473855281_657130_166" name="notNull" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Boolean"/>
+        <defaultValue xmi:type="uml:LiteralBoolean" xmi:id="_12_1_1fea04d7_1179473876859_771354_183" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1fea04d7_1179751610859_981652_317" name="fieldname" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_12_1_1fea04d7_1179758902734_153831_172" name="" value="*"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_c500300_1182958579281_577854_1701" name="precision" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_1_1dea0497_1178048435843_904605_476" name="" memberEnd="_12_1_1dea0497_1178048435843_222557_477 _12_1_1dea0497_1178048435843_734733_478" navigableOwnedEnd="_12_1_1dea0497_1178048435843_734733_478">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_1_1dea0497_1178048435843_734733_478" name="extension_" visibility="private" type="_12_1_1dea0497_1178048430187_887614_474" aggregation="composite" association="_12_1_1dea0497_1178048435843_904605_476">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1dea0497_1178048435843_262317_480" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1dea0497_1178048435843_350746_479" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1180627811609_436215_1056" name="JsfForm">
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180627825703_325566_1059" name="base_Class" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180627825703_912331_1058">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180632294844_631638_1481" name="elements" visibility="public" type="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262" aggregation="shared" association="_12_5EAPbeta2_1fea04d7_1180632294844_703081_1480">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180632306281_221375_1531" name="" value="*"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180632306281_846349_1530" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180946558469_106062_1441" name="template" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_12_5EAPbeta2_1fea04d7_1180946571062_397040_1443" name="" value="/templates/common.jspx"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180946636328_304316_1446" name="title" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_19780336_1187899392824_380922_2549" name="vid" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <icon xmi:id="_12_5EAPbeta2_1fea04d7_1181895905484_674503_1641" content="89 50 4e 47 d a 1a a 0 0 0 d 49 48 44 52 0 0 0 40 0 0 0 40 8 2 0 0 0 25 b e6 89 0 0 2 b6 49 44 41 54 78 9c ed 99 79 48 14 51 1c c7 3f 8 16 46 58 a0 91 85 11 16 58 48 61 81 45 7 46 58 60 d1 81 5 76 63 81 45 7 1d 58 60 d1 1 42 7 25 94 74 d0 41 9 25 dd 42 49 7 25 94 44 d2 41 9 25 85 98 50 12 49 29 ad 50 12 49 9 d1 5b a4 d9 4d 67 c7 69 e7 cd be 9d 78 1f 1e cb ec 6f fe 98 f9 cc fb 7d df cc ec e2 6b a9 f7 f4 88 c1 e3 68 1 d5 4 4 12 7 5e f6 d0 30 11 f0 28 66 2 b1 31 c4 c5 12 df 9b 84 38 92 fa 92 1c 4f 4a 7f 52 13 48 1b 40 7a 12 19 83 99 98 4c e6 50 b2 52 c8 1e ce ec 54 72 46 92 9b c6 92 d1 e4 a5 93 3f 96 35 19 6c 18 4f c1 4 a 27 b3 23 93 a2 a9 ec c9 e2 c0 74 e 65 73 64 26 27 66 71 66 2e e7 72 b8 30 9f ab b9 5c 5f c8 cd c5 dc 5d c6 fd 3c 1e ae e0 71 3e cf 57 f1 72 35 af d7 f1 66 3d ef 36 f1 a1 80 4f 5b f0 15 f2 75 1b df b7 f3 73 97 d 1 41 7b 7 6d 3f 68 6d f7 6f 37 b5 d1 f8 85 86 56 ff 76 6d 33 35 1f 79 d2 e4 df ae 6a f4 7f de 6a 90 75 2d c3 23 74 b 75 ce 80 35 95 6f e5 9e 4d 18 fc 7b 6 44 b 19 88 16 52 4d 8 1 91 1 3 23 3 2 91 1 81 c8 80 40 64 40 20 32 a0 14 33 81 8e 5f 81 c 34 7f b 64 a0 ee 73 20 3 d5 ef fd 19 10 2d 24 32 50 51 4f 79 1d 17 5f 51 56 4b e9 b 4e d6 70 f4 19 25 4f 29 7e c4 de 6a 8a 1e b0 b3 8a ad f7 d8 5c c9 c6 3b ac bd cd ca 1b 2c af 60 e9 35 16 94 33 ef a 73 2e 31 e3 3c d3 ca 98 72 96 49 a5 8c 3b cd 98 53 8c 3a ce 88 63 c 3b cc 90 12 6 1d 24 b1 98 7e fb e9 b3 8f 5e bb 7b 10 f0 b5 2c 8a f2 61 63 6 3c 85 16 50 8d 1c 1 57 9f 76 22 21 80 ec f4 db 3f ae 6e a1 3f 28 e9 1f 69 2 11 58 ef dd 15 d0 21 d6 21 76 8e e 71 54 86 d8 62 97 7 42 6c b1 2b 1a 43 6c 71 9 3d 9c 1 8b 5d d1 95 1 85 68 1 d5 b8 b5 8c da 2c 9a 56 14 8 f0 77 58 6d 16 2d 2a f6 71 65 19 b5 59 b4 a8 d8 c7 ad 65 d4 66 d1 b4 a2 40 40 21 5a 40 35 5a 40 35 5a 40 35 32 1f 25 ba 7c ed f1 ad 40 ca a1 e5 cf 40 e7 99 19 77 a5 2e 27 ea e4 9e 65 8a bb 2d 24 f1 44 43 a1 33 d0 d a3 73 4c 1b 5d 6e 0 70 69 6 82 bb 3c 54 6 64 1d cb 91 80 dc 6b 19 1e ae ac 42 91 b4 72 24 10 dc 24 46 57 4 67 20 b8 ee 12 4e 67 c0 b4 a7 2d de 24 1d 1e ae 3b 7a 19 55 8d 16 50 cd 7f 27 10 f6 ff 11 11 1b 3d 8 78 8e 80 40 d8 3f e4 2b 19 26 2 1e c5 f3 2 bf 1 87 16 18 a 44 16 3f ed 0 0 0 0 49 45 4e 44 ae 42 60 82 " location="C:\Dokumente und Einstellungen\hartmut.kalk\Eigene Dateien\Eigene Bilder\jsfform.png" format="PNG"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_15_0_29760437_1204130517586_20288_183" name="" memberEnd="_15_0_29760437_1204130517586_300917_185 _15_0_29760437_1204130517586_583931_184" navigableOwnedEnd="_15_0_29760437_1204130517586_300917_185">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_15_0_29760437_1204130517586_300917_185" name="extension_PojoConnector" visibility="private" type="_15_0_29760437_1204124221752_379028_203" aggregation="composite" association="_15_0_29760437_1204130517586_20288_183">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_15_0_29760437_1204130517586_998298_187" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_15_0_29760437_1204130517586_748801_186" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180645647203_902764_1662" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180645647203_622042_1664 _12_5EAPbeta2_1fea04d7_1180645647203_121851_1663" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180645647203_622042_1664">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180645647203_622042_1664" name="extension_JsfColumn" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180627845984_218485_1081" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180645647203_902764_1662">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180645647203_86561_1666" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180645647203_431505_1665" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180646961734_802663_1846" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180646961734_502911_1847 _12_5EAPbeta2_1fea04d7_1180646961734_434353_1848" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180646961734_434353_1848">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180646961734_434353_1848" name="extension_JsfManagedBean" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180645899844_941457_1742" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180646961734_802663_1846">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180646961734_44910_1850" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180646961734_64251_1849" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_1_305004cf_1186732905889_794875_4562" name="" memberEnd="_12_5_1_305004cf_1186732905889_853548_4564 _12_5_1_305004cf_1186732905889_874121_4563" navigableOwnedEnd="_12_5_1_305004cf_1186732905889_853548_4564">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_1_305004cf_1186732905889_853548_4564" name="extension_" visibility="private" type="_12_5_1_305004cf_1186732899101_724180_4560" aggregation="composite" association="_12_5_1_305004cf_1186732905889_794875_4562">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_305004cf_1186732905889_101970_4566" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_305004cf_1186732905889_366376_4565" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_1_1dea0497_1178272273890_477488_417" name="" memberEnd="_12_1_1dea0497_1178272273890_647192_419 _12_1_1dea0497_1178272273890_962664_418" navigableOwnedEnd="_12_1_1dea0497_1178272273890_647192_419">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_1_1dea0497_1178272273890_647192_419" name="extension_" visibility="private" type="_12_1_1dea0497_1178272269031_50452_415" aggregation="composite" association="_12_1_1dea0497_1178272273890_477488_417">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1dea0497_1178272273890_872994_421" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1dea0497_1178272273890_857401_420" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_1_1fea04d7_1179836940081_921113_861" name="ValueObject">
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180505375984_583748_981" name="base_Class" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180505375984_650172_980">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+          </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="_12_5EAPbeta2_1fea04d7_1180509680625_533252_1091" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180509680625_367890_1092 _12_5EAPbeta2_1fea04d7_1180509680625_495154_1093">
+      <ownedEnd xmi:id="_12_5EAPbeta2_1fea04d7_1180509680625_495154_1093" name="pojo" visibility="public" type="_12_5EAPbeta2_1fea04d7_1180507624797_397854_986" association="_12_5EAPbeta2_1fea04d7_1180509680625_533252_1091">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180510991062_247005_1163" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180510991062_465927_1162" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_1_1f740388_1195578828081_862627_11199" name="" memberEnd="_12_5_1_1f740388_1195578828081_66687_11201 _12_5_1_1f740388_1195578828081_958390_11200" navigableOwnedEnd="_12_5_1_1f740388_1195578828081_66687_11201">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_1_1f740388_1195578828081_66687_11201" name="extension_JsfPanelTabbedPane" visibility="private" type="_12_5_1_1f740388_1195578828081_978401_11192" aggregation="composite" association="_12_5_1_1f740388_1195578828081_862627_11199">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_1f740388_1195578828081_258486_11203" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_1f740388_1195578828081_849683_11202" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_1_1dea0497_1178272269031_50452_415" name="Component">
+      <ownedAttribute xmi:id="_12_1_1dea0497_1178272273890_962664_418" name="base_Package" visibility="private" association="_12_1_1dea0497_1178272273890_477488_417">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Package"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_1_1fea04d7_1178808008078_213433_272" name="_" visibility="private" type="_12_1_1dea0497_1178048154625_847092_346" association="_12_1_1fea04d7_1178808008078_538476_271">
+        <eAnnotations xmi:id="_m8Tad3enEeOYG-s_iHaIQg" source="MagicDraw">
+          <details xmi:id="_m8TaeHenEeOYG-s_iHaIQg" key="md_property_name" value=""/>
+        </eAnnotations>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1fea04d7_1178808040468_992279_324" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1fea04d7_1178808040468_281420_323" name=""/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_1_305004cf_1186489156483_667851_5614" name="" memberEnd="_12_5_1_305004cf_1186489156483_8484_5616 _12_5_1_305004cf_1186489156483_501937_5615" navigableOwnedEnd="_12_5_1_305004cf_1186489156483_8484_5616">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_1_305004cf_1186489156483_8484_5616" name="extension_" visibility="private" type="_12_5_1_305004cf_1186489134278_817008_5612" aggregation="composite" association="_12_5_1_305004cf_1186489156483_667851_5614">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_305004cf_1186489156483_417287_5618" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_305004cf_1186489156483_156669_5617" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5_1_305004cf_1186489134278_817008_5612" name="JsfMenuItem">
+      <generalization xmi:id="_12_5_1_305004cf_1186490121774_555942_5824" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5_1_305004cf_1186489156483_501937_5615" name="base_Class" visibility="private" association="_12_5_1_305004cf_1186489156483_667851_5614">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_305004cf_1186489172163_45565_5636" name="targetForm" visibility="private">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_305004cf_1186489204367_299873_5642" name="subMenus" visibility="private" type="_12_5_1_305004cf_1186489134278_817008_5612" aggregation="shared" association="_12_5_1_305004cf_1186489204367_64887_5641">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_305004cf_1186489224725_292708_5692" name="" value="*"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_305004cf_1186489224725_444126_5691" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_305004cf_1186489438464_895770_5698" name="base_Property" visibility="private" association="_12_5_1_305004cf_1186489438464_260705_5697">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_305004cf_1186567349856_30812_10930" name="beanAction" visibility="private">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Operation"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_305004cf_1186568008048_187168_11013" name="action" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_1_1fea04d7_1179836750212_878116_416" name="" memberEnd="_12_1_1fea04d7_1179836750212_728887_418 _12_1_1fea04d7_1179836750212_20520_417" navigableOwnedEnd="_12_1_1fea04d7_1179836750212_728887_418">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_1_1fea04d7_1179836750212_728887_418" name="extension_PresentationComponent" visibility="private" type="_12_1_1fea04d7_1179836750119_948112_247" aggregation="composite" association="_12_1_1fea04d7_1179836750212_878116_416">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1fea04d7_1179836750212_178859_420" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1fea04d7_1179836750212_817814_419" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5_1_305004cf_1186732899101_724180_4560" name="JsfResource">
+      <ownedAttribute xmi:id="_12_5_1_305004cf_1186732905889_874121_4563" name="base_Interface" visibility="private" association="_12_5_1_305004cf_1186732905889_794875_4562">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Interface"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_305004cf_1186732916712_740642_4584" name="folder" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_15_0_29760437_1207232409350_230030_1066" name="" memberEnd="_15_0_29760437_1207232409350_720906_1067 _15_0_29760437_1207232409350_305120_1068" navigableOwnedEnd="_15_0_29760437_1207232409350_305120_1068">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_15_0_29760437_1207232409350_305120_1068" name="extension_DisplayAction" visibility="private" type="_15_0_29760437_1207232386490_165144_1054" aggregation="composite" association="_15_0_29760437_1207232409350_230030_1066">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_15_0_29760437_1207232409350_140099_1070" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_15_0_29760437_1207232409350_953773_1069" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_15_0_29760437_1204729861603_720348_412" name="ClientMessages">
+      <generalization xmi:id="_15_0_29760437_1204729866900_686274_419" isSubstitutable="true" general="_15_0_29760437_1204729653961_725823_287"/>
+      <ownedAttribute xmi:id="_15_0_29760437_1204734022751_471853_816" name="base_Class" visibility="private" association="_15_0_29760437_1204734022751_743914_815">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180507628672_286679_988" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180507628672_279052_989 _12_5EAPbeta2_1fea04d7_1180507628672_647851_990" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180507628672_647851_990">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180507628672_647851_990" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180507624797_397854_986" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180507628672_286679_988">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180507628672_69944_992" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180507628672_197269_991" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="_12_5_1_1f740388_1195579366696_515925_11305" name="" memberEnd="_12_5_1_1f740388_1195579366696_312669_11306 _12_5_1_1f740388_1195579366696_560218_11307"/>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_15_0_29760437_1207232429413_125311_1071" name="" memberEnd="_15_0_29760437_1207232429413_220522_1072 _15_0_29760437_1207232429413_198756_1073" navigableOwnedEnd="_15_0_29760437_1207232429413_198756_1073">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_15_0_29760437_1207232429413_198756_1073" name="extension_SystemAction" visibility="private" type="_15_0_29760437_1207232393068_258007_1060" aggregation="composite" association="_15_0_29760437_1207232429413_125311_1071">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_15_0_29760437_1207232429413_101919_1075" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_15_0_29760437_1207232429413_852363_1074" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1180627975594_8431_1128" name="JsfDataTable">
+      <generalization xmi:id="_12_5EAPbeta2_1fea04d7_1180628255359_251827_1444" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180627978281_276066_1131" name="base_Class" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180627978281_597365_1130">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180628053391_540350_1210" name="columns" visibility="public" type="_12_5EAPbeta2_1fea04d7_1180627845984_218485_1081" aggregation="shared" association="_12_5EAPbeta2_1fea04d7_1180628053391_671907_1209">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180628077016_424031_1260" name="" value="*"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180628077016_389620_1259" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180628255359_338118_1446" name="base_Property" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180628255359_786581_1445">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1182774079609_631572_2066" name="var" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_12_5EAPbeta2_1fea04d7_1182774120640_510948_2069" name="" value="row"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1182774149937_799639_2070" name="rows" visibility="private">
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_12_5EAPbeta2_1fea04d7_1182774165047_759991_2072" name="" value="10"/>
+      </ownedAttribute>
+      <icon xmi:id="_12_5_c500300_1182950666031_975752_2215" content="89 50 4e 47 d a 1a a 0 0 0 d 49 48 44 52 0 0 0 40 0 0 0 40 8 2 0 0 0 25 b e6 89 0 0 2 96 49 44 41 54 78 9c ed 9a ed 4b 53 61 18 c6 7f 9e ed 84 6 15 94 f4 62 1f c4 e8 85 49 81 19 4 6a 48 58 90 21 a5 24 b 3 51 2a 95 c0 28 49 a9 a0 20 3f 24 14 96 64 60 41 be 44 2f d8 40 94 ec 5 4c d2 a2 c8 28 49 90 24 83 30 e9 ed 83 61 fd d 9d 67 3b 9b 67 5b e5 ea 7c 38 2d ee 1f d7 c6 b3 9b fb 1e f7 b5 67 17 fb 32 a6 a7 de c6 b5 50 f ea e3 54 c6 f2 1a 1 d6 2c 22 73 19 5b d2 28 f6 50 91 49 5d 36 f5 9b b9 90 cf b5 22 7a 4b 78 58 c6 ab 2a de 1f 52 9d 29 f3 58 ed 6f ce 4d 65 fb 4a bc e9 ec cd e0 e0 46 8e 6f e2 74 9e 1a 69 dd c1 ad 62 ee ee e1 51 39 2f 2b 79 53 cd c7 1a be 1d 55 b3 a9 b c8 58 aa 6 b 56 51 b2 96 ca 4c 8e e5 a8 a9 e6 7c 3a a e9 f2 f2 a0 54 8d 8c 57 f3 e5 88 ea f7 24 93 97 c6 2e f fb d7 53 9b a5 3a db 76 d2 bd 9b 81 32 46 aa 2 8b 7 d e8 2e 53 73 8c 67 cd f2 ec af 4 64 9c d 5c 1a ae 4 25 2d c1 7f d6 66 2a a6 82 45 2d bc 62 e0 f6 bf ad 3b 28 e3 d 67 ce c1 97 ba 66 f6 18 24 ea 24 ba c3 94 14 3a eb e1 6 d4 8a d1 1b 87 2a 9a 59 57 6 7e ba 77 f4 d2 9 91 3d ea 63 b2 ac ae 5b e 56 27 4a 2e d3 40 92 65 e9 24 3d d2 46 e4 d 58 37 d6 b5 c8 4a c0 83 f5 6 7e ef c4 5a d1 42 37 60 59 3d 5a 11 97 a0 6e c0 fd b e9 51 6 5e 7c 66 60 92 ee 71 da 46 38 37 c4 89 41 6a fa 28 bf 4d a1 8f dc ab 6c b8 c2 8a 8b 2c 3c ab 3a 27 be 33 3a c5 b3 4f f4 4f d0 33 ce f5 51 2e d d3 38 c4 a9 c7 d4 f6 73 e0 1e a5 3d 14 f9 d8 7a 83 ac 76 d6 5d 26 ad 99 c5 8d cc 6d 50 b3 63 5f 79 f2 81 fb ef f0 8d d1 3a 42 d3 73 4e e 72 b8 8f 7d bd 78 bb d8 76 93 ec 76 3c 2d 2c 6f 62 fe 19 d5 3f 38 49 e7 6b 5a 86 69 78 4a 5d 3f 15 77 28 e8 24 a7 83 f4 16 52 ce 87 1b 88 5b 4c 3 d3 53 25 b1 28 f6 4e fb b3 b3 f6 87 19 88 5f c4 80 d3 98 6 92 97 f8 62 51 ec 9d f6 67 67 ed f 33 20 21 76 c 31 e0 34 12 62 9 b1 4d fe 17 3 a1 af 54 dc 31 73 3 12 62 9 f1 5f 21 6 9c 46 7e 89 25 c4 36 11 3 4e 23 21 96 10 db 44 c 38 8d 84 58 42 6c 13 31 e0 34 12 62 9 b1 4d c4 80 d3 48 88 25 c4 36 11 3 4e 23 21 96 10 db 44 c 38 8d 84 58 42 6c 13 31 e0 34 71 1f 62 fe ec bf ee fe 3f 8c ff 53 fa 1 77 bf 44 af 8d 7 8d 77 0 0 0 0 49 45 4e 44 ae 42 60 82 " location="S:\jsfTable.png" format="PNG"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180635427188_123606_1574" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180635427188_958983_1576 _12_5EAPbeta2_1fea04d7_1180635427188_193552_1575" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180635427188_958983_1576">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180635427188_958983_1576" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180635422453_652116_1572" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180635427188_123606_1574">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180635427188_802450_1578" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180635427188_396807_1577" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_1_305004cf_1186430340309_85603_2613" name="" memberEnd="_12_5_1_305004cf_1186430340309_148137_2614 _12_5_1_305004cf_1186430340309_408272_2615" navigableOwnedEnd="_12_5_1_305004cf_1186430340309_408272_2615">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_1_305004cf_1186430340309_408272_2615" name="extension_" visibility="private" type="_12_5_1_305004cf_1186430333730_461469_2611" aggregation="composite" association="_12_5_1_305004cf_1186430340309_85603_2613">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_305004cf_1186430340309_448588_2617" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_305004cf_1186430340309_296127_2616" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_15_0_29760437_1211805885414_659511_4802" name="DaoIndependend">
+      <ownedAttribute xmi:id="_15_0_29760437_1211805930711_923675_4809" name="base_Class" visibility="private" association="_15_0_29760437_1211805930711_401598_4808">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5_1_c7a0311_1185197789880_963166_2792" name="JsfSelectBooleanCheckbox">
+      <generalization xmi:id="_12_5_1_c7a0311_1185197789880_795351_2793" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5_1_c7a0311_1185197789880_602141_2795" name="base_Property" visibility="private" association="_12_5_1_c7a0311_1185197789880_730822_2794">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5_1_1f740388_1195578483043_732835_11130" name="JsfPanelTabbedPane">
+      <generalization xmi:id="_12_5_1_1f740388_1195578483059_270814_11131" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195578483059_772931_11138" name="base_Property" visibility="private" association="_12_5_1_1f740388_1195578483059_835821_11137">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195578483074_564781_11143" name="base_Class" visibility="private" association="_12_5_1_1f740388_1195578483074_66892_11142">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195578949374_744661_11251" name="panelTabs" visibility="public" type="_12_5_1_1f740388_1195578828081_978401_11192" aggregation="shared" association="_12_5_1_1f740388_1195578949374_457176_11250">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_1f740388_1195579206306_637767_11301" name="" value="*"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_1f740388_1195579206306_331382_11300" name=""/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195579684337_720301_11357" name="tabContentStyleClass" visibility="private">
+        <ownedComment xmi:id="_12_5_1_1f740388_1195579684337_406224_11358" body="Verweis auf einen Style im CSS" annotatedElement="_12_5_1_1f740388_1195579684337_720301_11357"/>
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195579728421_947032_11360" name="activeTabStyleClass" visibility="private">
+        <ownedComment xmi:id="_12_5_1_1f740388_1195579728421_302553_11361" body="Verweis auf einen Style im CSS" annotatedElement="_12_5_1_1f740388_1195579728421_947032_11360"/>
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195579741157_153513_11363" name="inactiveTabStyleClass" visibility="private">
+        <ownedComment xmi:id="_12_5_1_1f740388_1195579741157_40808_11364" body="Verweis auf einen Style im CSS" annotatedElement="_12_5_1_1f740388_1195579741157_153513_11363"/>
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195579751408_299945_11366" name="disabledTabStyleClass" visibility="private">
+        <ownedComment xmi:id="_12_5_1_1f740388_1195579751408_806987_11367" body="Verweis auf einen Style im CSS" annotatedElement="_12_5_1_1f740388_1195579751408_299945_11366"/>
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195579761910_947401_11369" name="activeSubStyleClass" visibility="private">
+        <ownedComment xmi:id="_12_5_1_1f740388_1195579761910_834632_11370" body="Verweis auf einen Style im CSS" annotatedElement="_12_5_1_1f740388_1195579761910_947401_11369"/>
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195579776038_969960_11372" name="inactiveSubStyleClass" visibility="private">
+        <ownedComment xmi:id="_12_5_1_1f740388_1195579776038_707344_11373" body="Verweis auf einen Style im CSS" annotatedElement="_12_5_1_1f740388_1195579776038_969960_11372"/>
+        <type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#String"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_12_5_1_1f740388_1195579849300_196785_11375" name="serverSideTabSwitch" visibility="private" type="_12_5_1_19ce033e_1188218700525_221232_5375">
+        <ownedComment xmi:id="_12_5_1_1f740388_1195579849300_271714_11376" body="Verweis auf einen Style im CSS" annotatedElement="_12_5_1_1f740388_1195579849300_196785_11375"/>
+        <defaultValue xmi:type="uml:LiteralBoolean" xmi:id="_12_5_1_1f740388_1195579863068_195529_11378" name="" value="true"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_1_1fea04d7_1179474065546_326492_368" name="Join">
+      <ownedAttribute xmi:id="_12_1_1fea04d7_1179752380843_671144_360" name="base_Generalization" visibility="private" association="_12_1_1fea04d7_1179752380843_918801_359">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Generalization"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_15_0_29760437_1204729653961_725823_287" name="Messages" isAbstract="true">
+      <ownedAttribute xmi:id="_15_0_29760437_1204729812618_277421_409" name="prefix" visibility="private" type="_12_5_c7a0311_1184748556782_747192_2713"/>
+      <ownedAttribute xmi:id="_15_0_29760437_1204729893462_62477_460" name="locale" visibility="private" type="_12_5_c7a0311_1184748556782_747192_2713">
+        <defaultValue xmi:type="uml:LiteralString" xmi:id="_15_0_29760437_1204729911400_509995_462" name="" value="de_DE"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:id="_15_0_29760437_1204733983885_953745_806" name="base_Class" visibility="private" association="_15_0_29760437_1204733983885_745557_805">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Class"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_1_305004cf_1186489438464_260705_5697" name="" memberEnd="_12_5_1_305004cf_1186489438464_394704_5699 _12_5_1_305004cf_1186489438464_895770_5698" navigableOwnedEnd="_12_5_1_305004cf_1186489438464_394704_5699">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_1_305004cf_1186489438464_394704_5699" name="extension_JsfMenu" visibility="private" type="_12_5_1_305004cf_1186489134278_817008_5612" aggregation="composite" association="_12_5_1_305004cf_1186489438464_260705_5697">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_305004cf_1186489438464_252184_5701" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_305004cf_1186489438464_715415_5700" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_15_0_29760437_1212082831516_43890_5170" name="" memberEnd="_15_0_29760437_1212082831516_312693_5171 _15_0_29760437_1212082831516_533799_5172" navigableOwnedEnd="_15_0_29760437_1212082831516_533799_5172">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_15_0_29760437_1212082831516_533799_5172" name="extension_JsfPagedListModel" visibility="private" type="_15_0_29760437_1212082719937_156317_5146" aggregation="composite" association="_15_0_29760437_1212082831516_43890_5170">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_15_0_29760437_1212082831516_47225_5174" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_15_0_29760437_1212082831516_865201_5173" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1181892036656_636563_1401" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1181892036656_716799_1403 _12_5EAPbeta2_1fea04d7_1181892036656_115178_1402" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1181892036656_716799_1403">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1181892036656_716799_1403" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1181892032641_156496_1399" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1181892036656_636563_1401">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1181892036656_947461_1405" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1181892036656_631315_1404" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1181853430812_844463_1311" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1181853430812_456591_1312 _12_5EAPbeta2_1fea04d7_1181853430812_234101_1313" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1181853430812_234101_1313">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1181853430812_234101_1313" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1181853414953_713576_1309" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1181853430812_844463_1311">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1181853430859_768750_1315" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1181853430828_546175_1314" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1181892182734_580408_1501" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1181892182734_383587_1503 _12_5EAPbeta2_1fea04d7_1181892182734_398402_1502" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1181892182734_383587_1503">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1181892182734_383587_1503" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1181892177000_564917_1499" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1181892182734_580408_1501">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1181892182734_731369_1505" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1181892182734_652799_1504" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Stereotype" xmi:id="_12_5EAPbeta2_1fea04d7_1180628121812_615703_1287" name="JsfOutputText">
+      <generalization xmi:id="_12_5EAPbeta2_1fea04d7_1180628127125_971919_1294" isSubstitutable="false" general="_12_5EAPbeta2_1fea04d7_1180628095375_913947_1262"/>
+      <ownedAttribute xmi:id="_12_5EAPbeta2_1fea04d7_1180628127125_642807_1290" name="base_Property" visibility="private" association="_12_5EAPbeta2_1fea04d7_1180628127125_190974_1289">
+        <type xmi:type="uml:Class" href="pathmap://UML_METAMODELS/UML.metamodel.uml#Property"/>
+      </ownedAttribute>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Package" xmi:id="_15_0_29760437_1205315689380_205037_217" name="de">
+      <packagedElement xmi:type="uml:Package" xmi:id="_15_0_29760437_1205315695427_923666_218" name="comet">
+        <packagedElement xmi:type="uml:Package" xmi:id="_15_0_29760437_1205315703677_940193_219" name="af">
+          <packagedElement xmi:type="uml:Package" xmi:id="_15_0_29760437_1205315710348_992321_220" name="gui">
+            <packagedElement xmi:type="uml:Package" xmi:id="_15_0_29760437_1205315720317_106908_221" name="jsf">
+              <packagedElement xmi:type="uml:PrimitiveType" xmi:id="_15_0_29760437_1205316706023_527827_816" name="UserVO"/>
+              <packagedElement xmi:type="uml:Class" xmi:id="_15_0_29760437_1212040616286_129147_449" name="DataPage">
+                <ownedTemplateSignature xmi:type="uml:RedefinableTemplateSignature" xmi:id="_15_0_29760437_1220436137718_627623_635" name="ValueObject" visibility="public" parameter="_15_0_29760437_1220436137718_592687_637">
+                  <ownedParameter xmi:type="uml:ClassifierTemplateParameter" xmi:id="_15_0_29760437_1220436137718_592687_637" parameteredElement="_15_0_29760437_1220436137718_751013_636" constrainingClassifier="_15_0_29760437_1220434665604_697699_5994">
+                    <ownedParameteredElement xmi:type="uml:Class" xmi:id="_15_0_29760437_1220436137718_751013_636" name="TValueObject" templateParameter="_15_0_29760437_1220436137718_592687_637"/>
+                  </ownedParameter>
+                </ownedTemplateSignature>
+    </packagedElement>
+              <packagedElement xmi:type="uml:Class" xmi:id="_15_0_29760437_1220362728835_498845_975" name="DataPageSizer"/>
+              <packagedElement xmi:type="uml:Class" xmi:id="_15_0_29760437_1211807411089_709659_4839" name="UserVO"/>
+    </packagedElement>
+    </packagedElement>
+          <packagedElement xmi:type="uml:Package" xmi:id="_15_0_29760437_1211807353714_93103_4837" name="exception">
+            <packagedElement xmi:type="uml:Class" xmi:id="_15_0_29760437_1211807373667_505550_4838" name="ClientMessages"/>
+    </packagedElement>
+          <packagedElement xmi:type="uml:Package" xmi:id="_15_0_29760437_1220434658526_569877_5993" name="base">
+            <packagedElement xmi:type="uml:Class" xmi:id="_15_0_29760437_1220434665604_697699_5994" name="ValueObject"/>
+    </packagedElement>
+    </packagedElement>
+        </packagedElement>
+      <packagedElement xmi:type="uml:Package" xmi:id="_16_9_4f8a0ebb_1332314286874_95780_8835" name="mgi">
+        <packagedElement xmi:type="uml:Package" xmi:id="_16_9_4f8a0ebb_1332314295374_67762_8836" name="mms">
+          <packagedElement xmi:type="uml:Package" xmi:id="_16_9_4f8a0ebb_1332314316421_783991_8837" name="ufm2">
+            <packagedElement xmi:type="uml:Package" xmi:id="_16_9_4f8a0ebb_1332314322186_53713_8838" name="util">
+              <packagedElement xmi:type="uml:Enumeration" xmi:id="_16_9_4f8a0ebb_1332314375983_66395_8840" name="OrderType"/>
+      </packagedElement>
+    </packagedElement>
+    </packagedElement>
+    </packagedElement>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_1_1dea0497_1178048154656_376199_379" name="" memberEnd="_12_1_1dea0497_1178048154656_583316_381 _12_1_1dea0497_1178048154656_468924_380" navigableOwnedEnd="_12_1_1dea0497_1178048154656_583316_381">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_1_1dea0497_1178048154656_583316_381" name="extension_DbEntity" visibility="private" type="_12_1_1dea0497_1178048154609_295615_342" aggregation="composite" association="_12_1_1dea0497_1178048154656_376199_379">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_1_1dea0497_1178048154656_326904_383" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_1_1dea0497_1178048154656_422037_382" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5_1_1f740388_1195578828081_313440_11194" name="" memberEnd="_12_5_1_1f740388_1195578828081_981866_11196 _12_5_1_1f740388_1195578828081_60726_11195" navigableOwnedEnd="_12_5_1_1f740388_1195578828081_981866_11196">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5_1_1f740388_1195578828081_981866_11196" name="extension_JsfPanelTabbedPane" visibility="private" type="_12_5_1_1f740388_1195578828081_978401_11192" aggregation="composite" association="_12_5_1_1f740388_1195578828081_313440_11194">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5_1_1f740388_1195578828081_159074_11198" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5_1_1f740388_1195578828081_380209_11197" name=""/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Extension" xmi:id="_12_5EAPbeta2_1fea04d7_1180627978281_597365_1130" name="" memberEnd="_12_5EAPbeta2_1fea04d7_1180627978281_606284_1132 _12_5EAPbeta2_1fea04d7_1180627978281_276066_1131" navigableOwnedEnd="_12_5EAPbeta2_1fea04d7_1180627978281_606284_1132">
+      <ownedEnd xmi:type="uml:ExtensionEnd" xmi:id="_12_5EAPbeta2_1fea04d7_1180627978281_606284_1132" name="extension_" visibility="private" type="_12_5EAPbeta2_1fea04d7_1180627975594_8431_1128" aggregation="composite" association="_12_5EAPbeta2_1fea04d7_1180627978281_597365_1130">
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="_12_5EAPbeta2_1fea04d7_1180627978281_832821_1134" name="" value="1"/>
+        <lowerValue xmi:type="uml:LiteralInteger" xmi:id="_12_5EAPbeta2_1fea04d7_1180627978281_133795_1133" name=""/>
+      </ownedEnd>
+      </packagedElement>
+    <profileApplication xmi:id="_12_1_1dea0497_1178047966703_147474_304" appliedProfile="_12_1_1dea0497_1178047871312_743256_292"/>
+    <profileApplication xmi:id="_be00301_1073394351331_445580_2profileApplicationdata">
+      <eAnnotations xmi:id="_nGdbsHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML">
+        <references xmi:type="ecore:EPackage" href="UML_Standard_Profile.MagicDraw_Profile.profile.uml#_m8NT0XenEeOYG-s_iHaIQg"/>
+      </eAnnotations>
+      <appliedProfile href="UML_Standard_Profile.MagicDraw_Profile.profile.uml#_be00301_1073394351331_445580_2"/>
+    </profileApplication>
+    <profileApplication xmi:id="_0profileApplicationdata">
+      <eAnnotations xmi:id="_nNU4tHenEeOYG-s_iHaIQg" source="http://www.eclipse.org/uml2/2.0.0/UML">
+        <references xmi:type="ecore:EPackage" href="pathmap://UML_PROFILES/Standard.profile.uml#_yzU58YinEdqtvbnfB2L_5w"/>
+      </eAnnotations>
+      <appliedProfile href="pathmap://UML_PROFILES/Standard.profile.uml#_0"/>
+    </profileApplication>
+  </uml:Profile>
+  <MagicDrawProfile:typeModifier xmi:id="_nGiUMHenEeOYG-s_iHaIQg" base_Element="_12_5_1_305004cf_1186134158096_716443_2598" typeModifier="[]"/>
+  <Standard:Metamodel xmi:id="_nNX8AHenEeOYG-s_iHaIQg" base_Model="_12_5EAPbeta2_1fea04d7_1180645979828_382830_1766"/>
+</xmi:XMI>

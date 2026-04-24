@@ -1,0 +1,31 @@
+<wicket:panel>
+
+	<table class="StOsDcPanel backgroundgreywhite" name="dcHeader">
+	<thead>
+		    <th><span class="tableheaderlink black"><wicket:message key="lStOSDC"/></span></th>
+	        <th class="rightAligned" colspan="2"><span class="tableheaderlink black"><wicket:message key="lStOSFactor"/></span></th>
+	        <th class="width5em rightAligned"><span class="tableheaderlink black"><wicket:message key="lStOSStock"/></span></th>
+	        <th class="rightAligned" ><span class="tableheaderlink black"><wicket:message key="lStOSOnOrder"/></span></th>
+	        <th></th>
+	        
+	</thead>
+	<tbody>
+		<tr>
+			<td class="rightAligned width1em height28px"><span wicket:id="dcSuppNr"></span></td>			
+			<td class="rightAligned width1em height28px"><span wicket:id="moq"></span></td><td class="width1em"><span><input wicket:id="factor" type="checkbox" disabled></span></td>	
+			<td class="rightAligned width5em height28px"><span wicket:id="availStock"></span></td>
+			<td class="rightAligned width9em height28px">
+			<span wicket:id="onOrder1"></span>
+			<span wicket:id="onOrder2"></span>
+			<span wicket:id="onOrder3"></span>
+			</td>
+			<td height28px></td>
+	
+		</tr>
+		</tbody>
+	</table>
+	<div wicket:id = "wmcDelday">
+		<div class="floatleft" wicket:id="StkOrdDelDayRv"></div>
+	</div>
+	<div class="clearleft"></div>
+</wicket:panel>

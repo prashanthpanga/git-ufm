@@ -1,0 +1,48 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_t_export_td.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  zb_t_export_td
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 17.06.2016  16.3.000   Prem           1EGT218081 - MRP & taxes (buying VAT) printed on order report
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_EXPORT_TD' AND column_name = 'MRP') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_EXPORT_TD ADD MRP NUMBER(20,4)';
+		 END IF;
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_EXPORT_TD' AND column_name = 'STSTZ') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_EXPORT_TD ADD STSTZ NUMBER(5,3)';
+    END IF;
+    column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_EXPORT_TD' AND column_name = 'EK_MWST' AND data_precision=5) 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+	UPDATE ZB_T_EXPORT_TD
+    SET EK_MWST=NULL;
+	
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_EXPORT_TD MODIFY ek_mwst NUMBER(5,3)';
+    END IF;
+	
+END;
+/

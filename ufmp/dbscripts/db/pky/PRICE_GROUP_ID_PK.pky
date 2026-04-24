@@ -1,0 +1,28 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script PRICE_GROUP_ID_PK.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating primary key  PRICE_GROUP_ID_PK
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 15.12.2015  18.1.0000   Kalyan          	PRIMARY KEY for ZB_PRICE_GROUP
+
+DECLARE
+    primary_key_exists BOOLEAN ;
+BEGIN
+     primary_key_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_constraints WHERE  table_name='ZB_PRICE_GROUP' and constraint_name = 'PRICE_GROUP_ID_PK' )   LOOP
+        primary_key_exists := TRUE;
+    END LOOP;
+    
+    IF primary_key_exists = FALSE THEN
+		EXECUTE IMMEDIATE ' ALTER TABLE ZB_PRICE_GROUP ADD CONSTRAINT PRICE_GROUP_ID_PK PRIMARY KEY (GROUP_ID)';
+    END IF;
+END;
+/
+

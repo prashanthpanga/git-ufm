@@ -1,0 +1,157 @@
+CREATE OR REPLACE PACKAGE BODY ZB030K01
+IS
+--
+-- Get VL for HIER_LFD
+--
+/*==============================================================================
+
+Version      Date          Name            Details
+15.1.200.1   06.04.2015    B.Oprea         1EGT155780 - UFM Process exclude not operative stores (such as MMS DC, Siebel etc)
+											 Replaced rt_bkz2 with zb_rt_bkz2_view
+==============================================================================*/
+
+FUNCTION get_vl_hier_lfd( pi_hier_lfd     IN NUMBER
+                        , pi_date         IN DATE
+                        ) RETURN NUMBER
+IS
+
+  --==============================================================================
+  --*    Name      : get_vl_hier_lfd
+  --*    Autor     : Holger Ostlender Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Get VL for HIER_LFD
+  --*    Parameter : pi_hier_lfd
+  --*                pi_date
+  --*    Rückgabe  : VL
+  --*
+  --*   Änderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     27.05.2008  HOs     Erstellt
+  -- *==============================================================================
+  --
+   l_vl                       NUMBER;
+   --
+   l_date                     DATE;
+   --
+   l_found                    BOOLEAN;
+   --
+   --
+BEGIN
+   --
+   -- Initialize pi_date
+   --
+   IF   pi_date  IS NULL
+   THEN
+        l_date := TRUNC( SYSDATE );
+   ELSE
+        l_date := pi_date;
+   END  IF;
+   --
+   -- 1. look for BKZ per pi_date
+   --
+   BEGIN
+      SELECT distinct vl
+        INTO  l_vl
+        FROM  zb_rt_bkz2_view
+       WHERE  hier_lfd     = pi_hier_lfd
+         AND  l_date BETWEEN gueltig_ab
+                         AND gueltig_bis
+      ;
+      --
+      l_found := TRUE;
+      --
+   EXCEPTION
+      WHEN OTHERS THEN
+           l_found := FALSE;
+   END;
+   --
+   -- found ?
+   --
+   IF   NOT l_found
+   THEN
+        --
+        -- 2. look for BKZ per SYSDATE
+        --
+        BEGIN
+           SELECT  vl
+             INTO  l_vl
+             FROM  zb_rt_bkz2_view
+            WHERE  hier_lfd             = pi_hier_lfd
+              AND  TRUNC(SYSDATE) BETWEEN gueltig_ab
+                                      AND gueltig_bis
+           ;
+           --
+           l_found := TRUE;
+           --
+        EXCEPTION
+           WHEN OTHERS THEN
+                l_found := FALSE;
+        END;
+   END  IF;
+   --
+   -- found ?
+   --
+   IF   NOT l_found
+   THEN
+        --
+        -- 3. look for VL per pi_date
+        --
+        BEGIN
+           SELECT  vl
+             INTO  l_vl
+             FROM  rt_vl2
+            WHERE  hier_lfd     = pi_hier_lfd
+              AND  l_date BETWEEN gueltig_ab
+                              AND gueltig_bis
+           ;
+           --
+           l_found := TRUE;
+           --
+        EXCEPTION
+           WHEN OTHERS THEN
+                l_found := FALSE;
+        END;
+   END  IF;
+   --
+   -- found ?
+   --
+   IF   NOT l_found
+   THEN
+        --
+        -- 4. look for VL per SYSDATE
+        --
+        BEGIN
+           SELECT  vl
+             INTO  l_vl
+             FROM  rt_vl2
+            WHERE  hier_lfd             = pi_hier_lfd
+              AND  TRUNC(SYSDATE) BETWEEN gueltig_ab
+                                      AND gueltig_bis
+           ;
+           --
+           l_found := TRUE;
+           --
+        EXCEPTION
+           WHEN OTHERS THEN
+                l_found := FALSE;
+        END;
+   END  IF;
+   --
+   -- Exit
+   --
+   IF   l_found
+   THEN
+        RETURN l_vl;
+   ELSE
+        RETURN NULL;
+   END  IF;
+   --
+   --
+EXCEPTION
+  WHEN OTHERS THEN
+       RETURN NULL;
+  --
+END;   -- get_vl_hier_lfd
+--
+END ZB030K01;
+/

@@ -1,0 +1,160 @@
+CREATE OR REPLACE PACKAGE zb020k01
+IS
+   --
+   --
+   --* 	Changes for 212000 
+--* 	Temp commit for 212000 
+
+   g_kz_deliveryday_sa   NUMBER        DEFAULT NULL;
+   g_kz_deliveryday_so   NUMBER        DEFAULT NULL;
+   g_kz_dispoday_sa      NUMBER        DEFAULT NULL;
+   g_kz_dispoday_so      NUMBER        DEFAULT NULL;
+   --
+   g_md_plus             VARCHAR2(20)  DEFAULT NULL;
+   --
+   TYPE runType IS TABLE OF varchar2(10)  ;
+   
+   TYPE TAB_DATE IS TABLE OF DATE INDEX BY PLS_INTEGER;
+   type tt_name is table of date;
+   --
+   FUNCTION GET_LIEF_KZ RETURN VARCHAR2;
+   -- ----------------------------------------------------------------------------------
+   -- Ermitteln Artikel-spezifische Informationen
+   -- ----------------------------------------------------------------------------------
+   --
+   -- Ermitteln Lieferweg eines Artikels
+   --
+   FUNCTION GET_LIEFERWEG( pi_art_nr     IN NUMBER
+                         , pi_var        IN NUMBER
+                         , pi_ek_gebi_nr IN NUMBER
+                         , pi_vk_gebi_nr IN NUMBER
+                         , pi_hier_lfd   IN NUMBER
+                         , pi_stichtag   IN DATE
+                         ) RETURN NUMBER
+   ;
+   --
+   -- Ermitteln Mindestabnahmemenge
+   --
+   FUNCTION GET_MIAB_MENGE( pi_art_nr   IN NUMBER
+                          , pi_var      IN NUMBER
+                          , pi_gebi_nr  IN NUMBER
+                          , pi_hier_lfd IN NUMBER
+                          , pi_lief_nr  IN NUMBER
+                          , pi_stichtag IN DATE
+                          ) RETURN NUMBER
+   ;
+   --
+   -- Ermitteln Mindestabnahmemenge und Vielfach-Kz
+   --
+   PROCEDURE GET_MIAB_MENGE_VIELFACH( pi_art_nr      IN     NUMBER
+                                    , pi_var         IN     NUMBER
+                                    , pi_gebi_nr     IN     NUMBER
+                                    , pi_hier_lfd    IN     NUMBER
+                                    , pi_lief_nr     IN     NUMBER
+                                    , pi_stichtag    IN     DATE
+                                    , po_miab_menge     OUT NUMBER
+                                    , po_vielfach_kz    OUT NUMBER
+                                    )
+   ;
+   --
+   -- Ermitteln Mindestabnahmemenge als String in der Form miab_menge@vielf_kz z.B.  16@1
+   --
+   FUNCTION GET_MIAB_MENGE_AS_STRING( pi_art_nr             IN NUMBER
+                                    , pi_var                IN NUMBER
+                                    , pi_gebi_nr            IN NUMBER
+                                    , pi_hier_lfd           IN NUMBER
+                                    , pi_lief_nr            IN NUMBER
+                                    , pi_stichtag           IN DATE
+                                    , pi_connectorCharacter IN VARCHAR2  -- such as '@'
+                                    ) RETURN VARCHAR2
+   ;
+   --
+   -- Ermitteln Werbe-ID
+   --
+   FUNCTION GET_PROMO_ID( pi_hier_lfd     IN NUMBER
+                        , pi_art_nr       IN NUMBER
+                        , pi_var          IN NUMBER
+                        , pi_gebi_nr      IN NUMBER
+                        , pi_stichtag     IN DATE
+                        ) RETURN NUMBER
+
+   ;
+   --
+   -- Ermitteln einer Werbe-ID innerhalb VL
+   --
+   FUNCTION GET_PROMO_ID_SL( pi_hier_lfd     IN NUMBER
+                           , pi_art_nr       IN NUMBER
+                           , pi_var          IN NUMBER
+                           , pi_gebi_nr      IN NUMBER
+                           , pi_stichtag     IN DATE
+                        ) RETURN NUMBER
+
+   ;
+   --
+   -- Ermmitteln Lieferdatum
+   --
+FUNCTION GET_LIEF_DAT( pi_trans_dat        IN   DATE
+                     , pi_liefzeit         IN   NUMBER
+                     , pi_kz_mo            IN   NUMBER
+                     , pi_lt_mo            IN   NUMBER 
+                     , pi_kz_di            IN   NUMBER
+                     , pi_lt_di            IN   NUMBER
+                     , pi_kz_mi            IN   NUMBER
+                     , pi_lt_mi            IN   NUMBER
+                     , pi_kz_do            IN   NUMBER
+                     , pi_lt_do            IN   NUMBER
+                     , pi_kz_fr            IN   NUMBER
+                     , pi_lt_fr            IN   NUMBER
+                     , pi_kz_sa            IN   NUMBER
+                     , pi_lt_sa            IN   NUMBER
+                     , pi_kz_so            IN   NUMBER
+                     , pi_lt_so            IN   NUMBER
+                     , pi_store_hier_lfd   IN   NUMBER
+                     , pi_lief_dat1        IN   DATE
+                     , pi_orig_order_day   IN   DATE DEFAULT NULL
+                     ,pi_isfromnightrun    IN   Boolean default false 
+                     ) RETURN DATE
+   ;
+   --
+
+  FUNCTION GET_ORDERNUMBER(
+
+                     pi_bestell_dat      IN DATE
+                     , pi_hier_lfd_vl    IN NUMBER
+                     , pi_hier_lfd_ma    IN NUMBER
+                     , pi_eksg           IN NUMBER
+                     , pi_liefer_dat     IN DATE
+                     , pi_lief_nr        IN NUMBER
+                     , pi_split          IN NUMBER
+                     , pi_TYPE           IN VARCHAR2
+                     , pi_lager_lief_nr  IN NUMBER DEFAULT NULL
+                     , pi_projekt_xd_id  IN   NUMBER DEFAULT NULL
+                     ) RETURN NUMBER;
+  FUNCTION GET_NEW_ORDERNUMBER(
+                     pi_bestell_dat      IN DATE
+                     , pi_hier_lfd_vl    IN NUMBER
+                     , pi_hier_lfd_ma    IN NUMBER
+                     , pi_eksg           IN NUMBER
+                     , pi_liefer_dat     IN DATE
+                     , pi_lief_nr        IN NUMBER
+                     , pi_split          IN NUMBER
+                     , pi_TYPE           IN VARCHAR2
+                     , pi_lager_lief_nr  IN NUMBER DEFAULT NULL
+                     , pi_projekt_xd_id  IN   NUMBER DEFAULT NULL
+                     ) RETURN NUMBER;
+FUNCTION GET_ORDER_FACTOR( pi_art_nr   IN NUMBER
+                          , pi_var      IN NUMBER
+                          , pi_gebi_nr  IN NUMBER
+                          , pi_hier_lfd IN NUMBER
+                          , pi_lief_nr  IN NUMBER
+                          , pi_stichtag IN DATE
+                          ) RETURN NUMBER;
+
+PROCEDURE VALIDATE_DC_DEL_DATE(PI_DC IN NUMBER, PI_STORE_ORD_DATE IN DATE, PI_DC_DEL_DATE IN DATE, PO_VALID_DATE OUT DATE);
+FUNCTION GET_DC_DEL_DATE(pi_dc IN NUMBER, pi_order_date IN DATE, pi_del_date IN DATE) RETURN DATE;
+FUNCTION GET_RUSH_LIEFDAT(PI_DATE IN DATE, PI_LIEF_NR IN NUMBER, PI_PROJEKT_XD_ID IN NUMBER DEFAULT NULL, pi_dc in number default null, pi_art_nr in number default null) return date;
+FUNCTION GET_LIEFDAT(PI_DATE IN DATE, PI_ART_NR IN NUMBER, PI_VAR IN NUMBER, PI_GEBI_NR IN NUMBER) return date;
+FUNCTION get_delivery_preorder(PI_DATE IN DATE, PI_ART_NR IN NUMBER, PI_VAR IN NUMBER, PI_GEBI_NR IN NUMBER) return date;
+FUNCTION GET_LIEFDATS_LIST(PI_START_DATE IN DATE,PI_END_DATE IN DATE, PI_ART_NR IN NUMBER, PI_VAR IN NUMBER, PI_GEBI_NR IN NUMBER) return varchar2;
+END; --  ZB020K01
+/

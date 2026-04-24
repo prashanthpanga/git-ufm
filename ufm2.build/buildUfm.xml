@@ -1,0 +1,258 @@
+<project  basedir="." name="UFM" default="start" > 
+
+<property file="./ufm.build.properties" />
+<property file="./${app}.build.properties" />	
+<property name="maven.executable" value="L:/apps/apache-maven-2.0.9/bin/mvn.bat" />
+<property name="maven.commoncmd" value="" />
+
+<property name="maven.line" value="${maven.commoncmd}" />	
+<presetdef name="maven">
+	<exec failonerror="true" executable="${maven.executable}">
+		<arg line="${maven.line}"/>		
+	</exec>
+</presetdef>	
+
+<path id="libs">
+	<pathelement path="${classpath}"/>
+	<fileset dir="${lib.dir}">
+		<include name="**/*.jar"/>
+	</fileset>
+</path>
+
+<import file="./lib/junit-pdf/build-junitpdfreport.xml"/>	
+		
+	
+<target name="start">
+</target>
+	
+
+<target name="mvnbuild">
+	<maven >
+		<arg value="-f ${mvn.base}"/>	
+		<arg value="clean"/>
+	</maven>
+	<maven >
+		<arg value="-f ${mvn.base}"/>	
+		<arg value="install"/>
+	</maven>
+</target>	
+
+<target name="extract" if="app" >
+	<loadproperties srcfile="version.properties" />
+	<delete dir="${tmp.build.dir}" />
+	<unzip src="${earfile}" dest="${tmp.build.dir}/ear" />
+	<unzip src="${tmp.build.dir}/ear/ufm2.presentation-2.0.0-SNAPSHOT.war" dest="${tmp.build.dir}/war" />
+	<unzip src="${tmp.build.dir}/war/WEB-INF/lib/ufm2.persistence-2.0.0-SNAPSHOT.jar" dest="${tmp.build.dir}/persist" />
+
+	<echo>Set JNDI to ${jndi} </echo>
+	<replaceregexp file="${tmp.build.dir}/persist/hibernate.cfg.xml" >
+		<regexp pattern="&lt;property name=&quot;connection.datasource&quot;>(.*)&lt;/property>"/>
+		<substitution expression="&lt;property name=&quot;connection.datasource&quot;>${jndi}&lt;/property>"/>
+	</replaceregexp>
+	
+	<echo>Set DEFAULT_LOCALE to ${transfer_locale} </echo>
+	<replaceregexp file="${tmp.build.dir}/war/WEB-INF/faces-config.xml" >
+		<regexp pattern="&lt;default-locale>(.*)&lt;/default-locale>"/>
+		<substitution expression="&lt;default-locale>${transfer_locale}&lt;/default-locale>"/>
+	</replaceregexp>
+	
+	<echo>Set ContextRoot to ${context_root} </echo>
+	<replaceregexp file="${tmp.build.dir}/ear/META-INF/application.xml" >
+		<regexp pattern="&lt;context-root>(.*)&lt;/context-root>"/>
+		<substitution expression="&lt;context-root>/${context_root}&lt;/context-root>"/>
+	</replaceregexp>
+	
+	<echo>Set datasource.xml to ${datasourcexml} </echo>
+	<replaceregexp file="${tmp.build.dir}/ear/META-INF/orion-application.xml" >
+				<regexp pattern="&lt;data-sources path=&quot;(.*)&quot;/>"/>
+				<substitution expression="&lt;data-sources path=&quot;${datasourcexml}&quot;/>" />
+	</replaceregexp>
+	
+	
+	<zip destfile="${tmp.build.dir}/war/WEB-INF/lib/ufm2.persistence-2.0.0-SNAPSHOT.jar" basedir="${tmp.build.dir}/persist">
+	</zip>
+	
+	<zip destfile="${tmp.build.dir}/ear/ufm2.presentation-2.0.0-SNAPSHOT.war" basedir="${tmp.build.dir}/war">
+	</zip>
+	
+	<zip destfile="${earfile}" basedir="${tmp.build.dir}/ear">
+	</zip>
+	
+	<delete dir="${tmp.build.dir}" />
+</target>
+
+
+<target name="transfer" if="app" >
+	<loadproperties srcfile="version.properties" />
+	<echo>Transfer ${earfile} nach ${filetarget}</echo>
+	<antcall target="extract" />
+	
+	<copy file="${earfile}" tofile="${filetarget}" verbose="yes"/>
+	<touch file="${filetarget}" />
+	
+	<echo message="${mailadr} ${system}" /> 
+	<mail mailhost="viruswall.mgi.de" mailport="25" subject="Neue UFM-Version: ${version_complete}" tolist="${mailadr}" messagemimetype="text/html">
+		<from address="ufm-build@mgi.de"/>
+		<message>
+			U F M 
+			&lt;hr />
+			UFM Version                  : ${version_complete} &lt;br />
+			Datei                        : &lt;a href="file://T:/CC_MSCS/Produkte/METRO_Merchandise_Systems_HO/MMS_UFM/Sonstiges/Ufm2 Ears/${filename}">${filename} &lt;/a> &lt;br />	
+			Location                     : T:\CC_MSCS\Produkte\METRO_Merchandise_Systems_HO\MMS_UFM\Sonstiges\Ufm2 Ears\${filename}  &lt;br />
+			Context-Root ist             : ${context_root}&lt;br />
+			Data-source.xml liegt unter  : ${datasourcexml}&lt;br />
+			JNDI-Name ist                : ${jndi} &lt;br />
+			&lt;hr />
+			&lt;br />
+			Don't reply!
+		</message>
+	</mail>
+</target>	
+	
+<target name="setSystemEnv" if="app" >
+	<echo>Prepare setting of Contextroot to ${system} and jndi to ${jndi}</echo>
+	<antcall target="setContextRoot"> <param name="ctx" value="${context_root}" /></antcall>
+	<antcall target="setJndiName"> <param name="jndi" value="${jndi}" /></antcall>
+	<antcall target="setDatasource"> <param name="ds" value="${datasourcexml}" /></antcall>
+</target>
+	
+
+	
+<target name="setContextRoot" if="app">
+	<echo>Set ContextRoot to ${ctx} </echo>
+	<replaceregexp file="../ufm2.ear/pom.xml" >
+			<regexp pattern="&lt;contextRoot>(.*)&lt;/contextRoot>"/>
+			<substitution expression="&lt;contextRoot>/${ctx}&lt;/contextRoot>"/>
+	</replaceregexp>
+</target>
+	
+	
+<target name="setDatasource" if="app">
+	<echo>Set Datasource XML to ${ds} </echo>
+	<replaceregexp file="../ufm2.ear/src/main/application/META-INF/orion-application.xml" >
+			<regexp pattern="&lt;data-sources path=&quot;(.*)&quot;/>"/>
+			<substitution expression="&lt;data-sources path=&quot;${ds}&quot;/>"/>
+	</replaceregexp>
+</target>	
+	
+	
+<target name="setJndiName" if="app">
+	<echo>Set JNDI to ${jndi} </echo>
+	<replaceregexp file="../ufm2.persistence/src/generated/resources/hibernate.cfg.xml" >
+			<regexp pattern="&lt;property name=&quot;connection.datasource&quot;>(.*)&lt;/property>"/>
+			<substitution expression="&lt;property name=&quot;connection.datasource&quot;>${jndi}&lt;/property>"/>
+	</replaceregexp>
+	
+	<replaceregexp file="../ufm2.persistence/src/main/resources/hibernate.cfg.xml" >
+				<regexp pattern="&lt;property name=&quot;connection.datasource&quot;>(.*)&lt;/property>"/>
+				<substitution expression="&lt;property name=&quot;connection.datasource&quot;>${jndi}&lt;/property>"/>
+	</replaceregexp>
+</target>	
+	
+	
+<target name="increment" if="app">
+	<propertyfile file="version.properties">
+		<entry key="version_build" operation="+" type="int" default="01" pattern="00"/>
+		<entry key="version_date" type="date" value="now" default="now" pattern="(dd.MM.yyyy)"/>
+	</propertyfile>
+	
+	<antcall target="replace" />
+</target>
+	
+<target name="replace" if="app">
+	<echo>Replacing version in common.properties</echo>	
+	<loadproperties srcfile="version.properties" />	
+	<replaceregexp file="../ufm2.presentation/src/main/resources/config/common.properties" >
+		<regexp pattern="version=(.*)"/>
+		<substitution expression="version=${version_complete}"/>
+	</replaceregexp>
+</target>	
+	
+<target name="compile">
+	
+	 <delete dir="${tmp.build.dir}" includeemptydirs="true"   /> 
+	 <mkdir dir="${tmp.build.dir}" />
+	
+	
+	 <javac destdir="${tmp.build.dir}"
+	         debug="on">
+	 	
+	 	<classpath refid="libs" />
+	 		
+	 	<src path="${fw.src.dir}"/>
+	 	
+	    <src path="${business.src.dir}"/>
+	 	<src path="${business.src.dir}_gen"/>
+    	<src path="${business.src.dir}_once"/>
+	 	<src path="${business.src.dir}_junit"/>
+	 	
+	    <src path="${presentation.src.dir}"/>
+	 	<src path="${presentation.src.dir}_gen"/>
+	 	
+	 	<src path="${persistence.src.dir}"/>
+	 	<src path="${persistence.src.dir}_gen"/>
+	 	<src path="${persistence.src.dir}_once"/>	
+	    
+	  </javac>
+	
+	  <copy file="${persistence.src.dir}/initializer.cfg.xml" todir="${tmp.build.dir}" /> 
+	
+		<copy file="${presentation.src.dir}/../WebContent/WEB-INF/config/services.xml" tofile="${tmp.build.dir}/config/services.xml" />	
+	
+	  <copy todir="${tmp.build.dir}">
+	  	<fileset dir="${persistence.src.dir}">
+	  		<include name="**/*.hbm.xml"/>
+	  	</fileset>		
+	  </copy>	
+
+</target>	
+	
+	
+<target name="junit" description="Execute Unit Tests">
+	
+		<delete dir="${junit.result.dir}" includeemptydirs="true" /> 
+		<mkdir dir="${junit.result.dir}" />
+		<mkdir dir="${junit.result.dir}/xml" />
+		<mkdir dir="${junit.result.dir}/pdf" />
+		<mkdir dir="${junit.result.dir}/html" />
+	
+	
+	    <junit haltonerror="false" haltonfailure="false" showoutput="true">
+	    	<classpath>
+	    		<path refid="libs"/>
+	    		<pathelement path="${tmp.build.dir}"/>
+	    	</classpath>	
+	     
+	      <formatter type="xml" />
+			
+	      <batchtest todir="${junit.result.dir}/xml" haltonerror="false" haltonfailure="false" >
+	        <fileset dir="${tmp.build.dir}">
+	          <include name="**/*Test.class" />
+	        </fileset>
+	      </batchtest>
+	    </junit>
+
+	    
+</target>	
+	
+<target name="htmlreport">
+	<junitreport>
+		      <fileset dir="${junit.result.dir}/xml">
+		        <include name="TEST-*.xml"/>
+		      </fileset>
+		      <report format="noframes" todir="${junit.result.dir}/html"/>
+		    </junitreport>
+</target>	
+	
+	
+<target name="testreport-pdf">
+	  <junitpdfreport todir="${junit.result.dir}/pdf/" styledir="default"> 
+	    <fileset dir="${junit.result.dir}/xml/"> 
+	      <include name="TEST-*.xml"/> 
+	    </fileset> 
+	  </junitpdfreport>
+
+</target>  	
+	
+
+</project>

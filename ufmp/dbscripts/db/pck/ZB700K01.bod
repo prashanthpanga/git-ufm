@@ -1,0 +1,689 @@
+create or replace
+PACKAGE BODY ZB700K01 AS
+  l_meld_type      zb001k01.t_meldungs_type;
+  --
+  FUNCTION calculate_stmt( pi_stmt        IN VARCHAR2,
+                           pi_job_plan_id IN NUMBER )
+  RETURN VARCHAR2
+ 	--*==============================================================================
+	--*    Name      : calculate_stmt
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : splits the recipients and sets them into the cc field 
+	--*    Parameter : pi_stmt IN VARCHAR2 (SQL statement as a string)
+	--*                pi_job_plan_id   IN NUMBER (ID of the job plan)
+	--*                
+	--*    Return    : VARCHAR2 (the final statement with the parameters replaced with the values from ZB_T_JOB_PLAN_PARAMS
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     04.02.2013  Michael Freyt    created
+	--*===================================================================================================================
+	--
+
+  IS
+    l_stmt    VARCHAR2(32000);
+  BEGIN 
+    l_stmt := pi_stmt;
+    FOR r_params IN ( SELECT *
+                        FROM zb_t_job_plan_params 
+                       WHERE job_plan_id = pi_job_plan_id )
+    LOOP
+      IF ( r_params.param_type = 'C' ) THEN
+        l_stmt := replace( l_stmt , ':' || r_params.param_name , '''' || r_params.param_value_c || '''' );
+      ELSIF ( r_params.param_type = 'N' ) THEN
+        l_stmt := replace( l_stmt , ':' || r_params.param_name , r_params.param_value_n );
+      ELSIF ( r_params.param_type = 'D' ) THEN
+        l_stmt := replace( l_stmt , 
+                           ':' || r_params.param_name ,
+                           'to_date( ''' || to_char( r_params.param_value_d, 'DD.MM.YYYY HH24:MI:SS' ) || ''', ''DD.MM.YYYY HH24:MI:SS'')' );
+      END IF;
+    END LOOP;
+    return l_stmt;
+  EXCEPTION
+    WHEN others THEN
+      zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Error in calculate_stmt at ' || to_char( sysdate, 'DD.MM.YYYY HH24:MI:SS' ), 'E', sqlerrm );
+      zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'pi_stmt := ' || pi_stmt, 'E', null );
+      zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'pi_job_plan_id := ' || pi_job_plan_id, 'E', null );
+  END;
+  --
+  PROCEDURE split_recipients( pi_recipients IN VARCHAR2, pio_Mail_Conn   IN OUT utl_smtp.Connection )
+  IS
+	--*==============================================================================
+	--*    Name      : split_recipients
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : splits the recipients and sets them into the cc field 
+	--*    Parameter : pi_recipients IN VARCHAR2 (all recipients divided by ; as a string) 
+	--*                pio_Mail_Conn   IN OUT utl_smtp.Connection (the mail connection)
+	--*                
+	--*    Return    : none
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     04.02.2013  Michael Freyt    created
+	--*===================================================================================================================
+	--
+    i NUMBER;
+    j NUMBER;
+    cc VARCHAR2(100);
+  BEGIN
+    i := 1;
+    j := 1;
+    WHILE instr(pi_recipients,';',i) != 0 
+    LOOP
+      cc := substr(pi_recipients,i,instr(pi_recipients,';',i)-j);
+      i := instr(pi_recipients,';',i)+1;
+      j := i;
+      utl_smtp.Rcpt(pio_Mail_Conn, cc);
+    END LOOP;
+    cc := substr(pi_recipients,i,length(pi_recipients));
+    utl_smtp.Rcpt(pio_Mail_Conn, cc);
+  END;
+  --
+  PROCEDURE run_job( pi_id   IN NUMBER )
+  IS
+	--*==============================================================================
+	--*    Name      : run_job
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : runs a certain job and sends a mail with the result 
+	--*    Parameter : pi_id           IN NUMBER (ID of the job plan)
+	--*    Return    : none
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     04.02.2013  Michael Freyt    created
+	--*   #2     10.06.2015  Manoj            IM21442970 - User defied exception (e_no_email) is created, if the eamil to is not configured in job control screen.
+    --*   #3     22.08.2015  Prem             QC31314 - User defined exception (e_no_day_run) is created, if the job is not configured in job control screen.
+	--*===================================================================================================================
+	--
+  
+    l_From        VARCHAR2(80) := 'donotreply@metrosystems.net';
+    l_Mail_Host   VARCHAR2(30);
+    l_Mail_Conn   utl_smtp.Connection;
+    crlf          VARCHAR2(2)  := chr(13)||chr(10);
+    lf						VARCHAR2(2)  := chr(10);
+    TYPE ZeileTyp IS REF CURSOR;
+    c_zeile       ZeileTyp;
+    r_zeile       VARCHAR2(4000);
+    l_stmt        VARCHAR2(32000);
+    TYPE output   IS TABLE OF RAW(4000) INDEX BY BINARY_INTEGER;
+    l_output      output;
+    i             NUMBER := 1;
+    l_db_sid      VARCHAR2(20) := '<DB_SID>';
+    l_debug				NUMBER := 0;
+	e_no_email       EXCEPTION;
+ 	e_no_day_run       EXCEPTION;
+  BEGIN
+  	
+  	l_debug := 10;
+  	BEGIN
+  		SELECT name INTO l_db_sid FROM v$containers; 
+  	EXCEPTION
+  		WHEN NO_DATA_FOUND THEN
+  			l_db_sid := '<DB_SID>';
+  	END;
+zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'START JOB_DEFINITION_ID: '||l_db_sid );
+  	l_debug := 20;
+    FOR r_job IN ( SELECT a.job_definition_id,
+                          a.name,
+                          b.job_plan_id,
+                          b.run_time,
+                          b.run_on_mon,
+                          b.run_on_tue,
+                          b.run_on_wed,
+                          b.run_on_thu,
+                          b.run_on_fri,
+                          b.run_on_sat,
+                          b.run_on_sun,
+                          b.email_to,
+                          b.email_cc,
+                          b.data_as_attachment,
+                          b.filename
+                     FROM zb_t_job_definition a,
+                          zb_t_job_plan b
+                    WHERE b.job_definition_id = a.job_definition_id
+                      AND b.job_plan_id       = pi_id )
+    LOOP
+    zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'START JOB_DEFINITION_ID: BSR' );
+    	l_debug := 30;
+    	-- check if it shall be an attachment. If so then one has to set the BOM mark for UTF8 
+    	IF ( r_job.data_as_attachment = 1 ) THEN
+				l_output( i ) := UTL_RAW.CONCAT(hextoraw('EF'), hextoraw('BB'),hextoraw('BF')) ; 
+				i := i + 1;
+			END IF;
+			
+			l_debug := 40;
+      FOR r_sql IN ( SELECT *
+                       FROM zb_t_job_definition_sql
+                      WHERE job_definition_id = r_job.job_definition_id
+                      ORDER BY exec_order )
+      LOOP
+      	l_debug := 50;
+        BEGIN
+          l_output( i ) := utl_raw.cast_to_raw(r_sql.export_header);
+          i := i + 1;
+          l_debug := 53;
+          l_stmt := calculate_stmt( r_sql.sql_stmt||r_sql.sql_stmt_1, r_job.job_plan_id );
+          l_debug := 55;
+          zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'START JOB_DEFINITION_ID: '||r_sql.job_definition_id||' / JOB_DEFINITION_SQL_ID: '||r_sql.job_definition_sql_id|| ' SQL '|| l_stmt, 'I', sqlerrm );
+        
+          IF NVL(r_sql.OPERATION,'SEL')='UPD' THEN
+          
+          EXECUTE IMMEDIATE l_stmt;
+          
+          ELSE
+          
+          OPEN c_zeile FOR l_stmt;
+          LOOP
+            FETCH c_zeile INTO r_zeile;
+            EXIT WHEN c_zeile%NOTFOUND;
+            l_debug := 57;
+            l_output( i ) := UTL_RAW.CONCAT (hextoraw('0D'),hextoraw('0A'), utl_raw.cast_to_raw(r_zeile) );
+            i := i + 1;
+            l_debug := 59;
+          END LOOP;
+             CLOSE c_zeile;    
+          END IF;
+        
+          zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'END JOB_DEFINITION_ID: '||r_sql.job_definition_id||' / JOB_DEFINITION_SQL_ID: '||r_sql.job_definition_sql_id, 'I', sqlerrm );
+        EXCEPTION
+          WHEN others THEN
+            zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Error in run_job for job_id ' || pi_id || ' for JOB_DEFINITION_SQL_ID: '|| r_sql.job_definition_sql_id ||' at ' || l_debug || ' / ' || to_char( sysdate, 'DD.MM.YYYY HH24:MI:SS' ), 'E', sqlerrm );
+            --zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'l_stmt => ' || l_stmt, 'E', sqlerrm ); 
+        END;
+     
+      END LOOP;
+      
+      --
+      l_debug := 60;
+      l_mail_host := c02k01.c02p01_get_par_c( 'ZB', 'SMTP_SRV' );
+         zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'step 1:  / JOB_DEFINITION_SQL_ID: ', 'I', sqlerrm );
+      l_Mail_Conn := utl_smtp.Open_Connection(l_Mail_Host, 25);
+       zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'step 2:  / JOB_DEFINITION_SQL_ID: ', 'I', sqlerrm );
+      utl_smtp.Helo(l_Mail_Conn, l_Mail_Host);
+             zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'step 3:  / JOB_DEFINITION_SQL_ID: ', 'I', sqlerrm );
+      utl_smtp.Mail(l_Mail_Conn, l_From);
+          zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'step 4:  / JOB_DEFINITION_SQL_ID: ', 'I', sqlerrm );
+         zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'before email_to:  / JOB_DEFINITION_SQL_ID: ', 'I', sqlerrm );
+      
+      IF ( r_job.email_to IS NOT NULL ) THEN
+        split_recipients( r_job.email_to, l_Mail_Conn );
+      ELSE
+	    RAISE e_no_email;	
+      END IF;
+      IF ( r_job.email_cc IS NOT NULL ) THEN
+        split_recipients( r_job.email_cc, l_Mail_Conn );
+      END IF;
+      if r_job.run_on_mon=0 and r_job.run_on_tue=0 and r_job.run_on_wed=0 and r_job.run_on_thu=0 and r_job.run_on_fri=0 and r_job.run_on_sat=0 and r_job.run_on_sun=0 then
+       raise e_no_day_run;
+
+      else
+         zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'writing data:  ', 'I', sqlerrm );
+      utl_smtp.open_data( l_Mail_Conn );
+      utl_smtp.write_data( l_Mail_Conn, 'Date: '   || to_char(sysdate, 'Dy, DD Mon YYYY hh24:mi:ss') || crlf ||
+                                        'From: '   || l_From || crlf ||
+                                        'Subject: '|| r_job.name || ' (' ||l_db_sid|| ')' || crlf ||
+                                        'To: '     || r_job.email_to || crlf ||
+                                        'Cc: '     || r_job.email_cc || crlf ||
+                                        'MIME-Version: 1.0'|| crlf );  -- Use MIME mail standard
+--                                        'Content-Type: multipart/mixed;'|| crlf ||
+--                                        ' boundary="-----UFMBOUND"'|| crlf );
+      IF ( r_job.data_as_attachment = 1 ) THEN
+/*        utl_smtp.write_data( l_Mail_Conn, '-------UFMBOUND'|| crlf ||
+                                          'Content-Type: text/plain; charset=utf-8'|| crlf ||
+--                                          'Content-Type: text/plain;'|| crlf ||                                          
+                                          'Content-Transfer_Encoding: binary'|| crlf ||
+--                                          crlf ||
+--                                          'find enclosed the report data'|| crlf ||	-- Message body
+--                                          crlf ||
+                                          '-------UFMBOUND'|| crlf ||
+                                          'Content-Type: text/plain; charset=utf-8'|| crlf ||
+                                          ' name="excel.txt"'|| crlf ||
+                                          'Content-Transfer_Encoding: binary'|| crlf ||
+                                          'Content-Disposition: attachment;'|| crlf ||
+                                          ' filename="' || r_job.filename || '"'|| crlf );
+  */                                        
+                                          
+        utl_smtp.write_data( l_Mail_Conn, 'Content-Type: text/plain; charset=utf-8'|| crlf ||
+                                          ' name="excel.txt"'|| crlf ||
+                                          'Content-Transfer-Encoding: binary'|| crlf ||
+                                          'Content-Disposition: attachment;'|| crlf ||
+                                          ' filename="' || r_job.filename || '"'|| crlf ); 
+                                          
+      ELSE
+        utl_smtp.write_data( l_Mail_Conn, 'Content-Type: text/plain; charset=utf-8'|| crlf ||
+                                          'Content-Transfer_Encoding: binary'|| crlf );
+      END IF;
+      --
+      l_debug := 70;
+	  utl_smtp.write_data( l_Mail_Conn, ''||crlf);
+      FOR i in l_output.FIRST .. l_output.LAST
+      LOOP
+        utl_smtp.write_raw_data( l_Mail_Conn, l_output(i) );
+      END LOOP;
+	    -- write the final boundary
+--      utl_smtp.write_data( l_Mail_Conn,crlf ||'-------UFMBOUND--');
+
+      l_debug := 80;
+      utl_smtp.close_data( l_Mail_Conn );
+			l_debug := 90;      
+      utl_smtp.Quit(l_mail_conn);
+      end if;
+    END LOOP;
+  EXCEPTION
+  WHEN e_no_email THEN
+   zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Job has not been configured with any Email address for job_plan_id ' || pi_id || ' at ' || to_char( sysdate, 'DD.MM.YYYY HH24:MI:SS' ), 'E', sqlerrm );
+ WHEN e_no_day_run THEN 
+  
+    zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Job has not been configured for any of the days  at ' || to_char( sysdate,'DD.MM.YYYY HH24:MI:SS') , 'E', sqlerrm );
+  
+    WHEN others THEN
+      zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Error in run_job for job_id ' || pi_id || ' at ' || l_debug || ' / ' || to_char( sysdate, 'DD.MM.YYYY HH24:MI:SS' ), 'E', sqlerrm );
+  END;
+  --
+  FUNCTION calculate_next_run( run_on_1   IN NUMBER,
+                               run_on_2   IN NUMBER,
+                               run_on_3   IN NUMBER,
+                               run_on_4   IN NUMBER,
+                               run_on_5   IN NUMBER,
+                               run_on_6   IN NUMBER,
+                               run_on_7   IN NUMBER )
+  RETURN NUMBER
+  IS
+ 	--*==============================================================================
+	--*    Name      : calculate_next_run
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : calculate when the next job run shall be 
+	--*    Parameter : run_on_1   IN NUMBER  
+  --*                run_on_2   IN NUMBER
+  --*                run_on_3   IN NUMBER
+  --*                run_on_4   IN NUMBER
+  --*                run_on_5   IN NUMBER
+  --*                run_on_6   IN NUMBER
+  --*                run_on_7   IN NUMBER
+	--*                
+	--*    Return    : NUMBER 
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     04.02.2013  Michael Freyt    created
+	--*   #2     10.06.2015  Manoj             IM21435479 - User defied exception is created, If the Job is not configured for any of the days (monday- sunday)
+	--*===================================================================================================================
+	--
+	e_no_day_run EXCEPTION;
+  BEGIN
+    IF ( run_on_1 = 1 ) THEN
+      RETURN 1;
+    ELSIF ( run_on_2 = 1 ) THEN
+      RETURN 2;
+    ELSIF ( run_on_3 = 1 ) THEN
+      RETURN 3;
+    ELSIF ( run_on_4 = 1 ) THEN
+      RETURN 4;
+    ELSIF ( run_on_5 = 1 ) THEN
+      RETURN 5;
+    ELSIF ( run_on_6 = 1 ) THEN
+      RETURN 6;
+    ELSIF ( run_on_7 = 1 ) THEN
+      RETURN 7;
+	ELSE
+     RAISE  e_no_day_run;
+    END IF;
+	
+	EXCEPTION
+    WHEN e_no_day_run THEN
+    zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Job has not been configured for any of the days at ' || to_char( sysdate, 'DD.MM.YYYY HH24:MI:SS' ), 'E', sqlerrm );
+   
+ RETURN 0;
+  END;
+  --
+  PROCEDURE schedule_next_job_run( pi_id in number ) 
+  --*==============================================================================
+	--*    Name      : schedule_next_job_run
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : setting the time for the jobruns 
+	--*    Parameter : pi_id           IN NUMBER (ID of the schedule)
+	--*    Return    : none
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     04.02.2013  Michael Freyt    created
+    --*   #1     22.08.2015  Prem             QC31314 If the job is not configured any of the day then next job schedule is tomorrow.
+	--*===================================================================================================================
+	--
+  IS
+    l_next_run    NUMBER;
+  BEGIN
+    FOR r_job IN ( SELECT a.job_schedule_id,
+                          b.run_time,
+                          b.run_on_mon,
+                          b.run_on_tue,
+                          b.run_on_wed,
+                          b.run_on_thu,
+                          b.run_on_fri,
+                          b.run_on_sat,
+                          b.run_on_sun,
+                          a.next_run
+                     FROM zb_t_job_schedule a,
+                          zb_t_job_plan b
+                    WHERE b.job_plan_id = a.job_plan_id
+                      AND a.job_schedule_id     = pi_id )
+    LOOP
+      --
+      IF ( to_char( r_job.next_run, 'D' ) = 2 ) THEN  --MON
+        l_next_run := calculate_next_run( r_job.run_on_tue, r_job.run_on_wed, r_job.run_on_thu, r_job.run_on_fri, r_job.run_on_sat, r_job.run_on_sun, r_job.run_on_mon );
+      ELSIF ( to_char( r_job.next_run, 'D' ) = 3 ) THEN --TUE
+        l_next_run := calculate_next_run( r_job.run_on_wed, r_job.run_on_thu, r_job.run_on_fri, r_job.run_on_sat, r_job.run_on_sun, r_job.run_on_mon, r_job.run_on_tue );
+      ELSIF ( to_char( r_job.next_run, 'D' ) = 4 ) THEN  --WED
+        l_next_run := calculate_next_run( r_job.run_on_thu, r_job.run_on_fri, r_job.run_on_sat, r_job.run_on_sun, r_job.run_on_mon, r_job.run_on_tue, r_job.run_on_wed );
+      ELSIF ( to_char( r_job.next_run, 'D' ) = 5 ) THEN  --THU
+        l_next_run := calculate_next_run( r_job.run_on_fri, r_job.run_on_sat, r_job.run_on_sun, r_job.run_on_mon, r_job.run_on_tue, r_job.run_on_wed, r_job.run_on_thu );
+      ELSIF ( to_char( r_job.next_run, 'D' ) = 6 ) THEN  --FRI
+        l_next_run := calculate_next_run( r_job.run_on_sat, r_job.run_on_sun, r_job.run_on_mon, r_job.run_on_tue, r_job.run_on_wed, r_job.run_on_thu, r_job.run_on_fri );
+      ELSIF ( to_char( r_job.next_run, 'D' ) = 7 ) THEN  --SAT
+        l_next_run := calculate_next_run( r_job.run_on_sun, r_job.run_on_mon, r_job.run_on_tue, r_job.run_on_wed, r_job.run_on_thu, r_job.run_on_fri, r_job.run_on_sat );
+      ELSIF ( to_char( r_job.next_run, 'D' ) = 1 ) THEN  --SUN
+        l_next_run := calculate_next_run( r_job.run_on_mon, r_job.run_on_tue, r_job.run_on_wed, r_job.run_on_thu, r_job.run_on_fri, r_job.run_on_sat, r_job.run_on_sun );
+      END IF;
+      --
+ IF l_next_run=0 then 
+      UPDATE zb_t_job_schedule
+  SET last_run          = sysdate,
+    next_run            = sysdate+1,
+    failure             = 1,
+    failure_text        = NULL
+  WHERE job_schedule_id = pi_id;
+  
+ ELSE
+ 
+   UPDATE zb_t_job_schedule
+         SET last_run     = r_job.next_run,
+             next_run     = r_job.next_run + l_next_run,
+             failure      = 0,
+             failure_text = null
+       WHERE job_schedule_id = pi_id;             
+END IF;
+    END LOOP;
+  EXCEPTION
+    WHEN others THEN
+      zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Error in schedule_next_job_run for job_id ' || pi_id || ' at ' || to_char( sysdate, 'DD.MM.YYYY HH24:MI:SS' ), 'E', sqlerrm );
+  END;
+  --
+  PROCEDURE set_job_active( pi_schedule_id IN NUMBER )
+  IS
+  --*==============================================================================
+	--*    Name      : set_job_active
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : setting the active code for a job
+	--*    Parameter : pi_id           IN NUMBER (Schedule_ID of job)
+	--*    Return    : none
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     04.02.2013  Michael Freyt    created
+	--*===================================================================================================================
+	--  
+  BEGIN
+    UPDATE zb_t_job_schedule
+       SET is_active = 1
+     WHERE job_schedule_id = pi_schedule_id;
+    --
+    COMMIT;
+  END;
+  
+  PROCEDURE set_job_inactive( pi_schedule_id IN NUMBER )
+  IS
+  --*==============================================================================
+	--*    Name      : set_job_active
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : setting the active code for a job back to inactive
+	--*    Parameter : pi_schedule_id           IN NUMBER (Schedule_ID of job)
+	--*    Return    : none
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     04.02.2013  Michael Freyt    created
+	--*===================================================================================================================
+	--  
+  BEGIN
+    UPDATE zb_t_job_schedule
+       SET is_active = 0
+     WHERE job_schedule_id = pi_schedule_id;
+    --
+    COMMIT;
+  END;
+  
+  --
+  PROCEDURE schedule_jobs AS
+	--*==============================================================================
+	--*    Name      : schedule_jobs
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : starts the job scheduling. This is the main procedure which is called from a tivoli job
+	--*    Parameter : none
+	--*    Return    : none
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     04.02.2013  Michael Freyt    created
+	--*===================================================================================================================
+	--
+  BEGIN
+    zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Start job scheduling at ' || to_char( sysdate, 'DD.MM.YYYY HH24:MI:SS' ) );
+    FOR r_jobs IN ( SELECT *
+                      FROM zb_t_job_schedule 
+                     WHERE next_run < sysdate
+                       AND is_active = 0 )
+    LOOP
+      schedule_job(r_jobs.job_plan_id, r_jobs.job_schedule_id);
+    END LOOP;
+    zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'End job scheduling at ' || to_char( sysdate, 'DD.MM.YYYY HH24:MI:SS' ) );
+  END schedule_jobs;
+
+  PROCEDURE schedule_job (pi_job_plan_id NUMBER, pi_job_schedule_id NUMBER, pi_update_next_run NUMBER DEFAULT 1) AS
+	--*==============================================================================
+	--*    Name      : schedule_job
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : starts the job scheduling for a specific job. This procedure will be called by schedule_jobs to start each job 
+  --*                or it can be called directly to just start a single job (e.g. as an extra run triggered by the job control screen).
+	--*    Parameter : pi_job_plan_id        - the id for the job planning
+  --*                pi_job_schedule_id    - the id for the job schedule
+	--*    Return    : none
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     27.02.2013  Michael Freyt    created
+	--*===================================================================================================================
+	--
+  BEGIN
+      zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Start job with schedule-id ' || pi_job_schedule_id|| ' at ' || to_char( sysdate, 'DD.MM.YYYY HH24:MI:SS' ) );
+      set_job_active( pi_job_schedule_id );
+      run_job( pi_job_plan_id );
+      set_job_inactive( pi_job_schedule_id );
+      IF pi_update_next_run = 1 THEN
+      	schedule_next_job_run( pi_job_schedule_id );
+      END IF;
+      COMMIT;
+      zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'End job with schedule-id ' || pi_job_schedule_id|| ' at ' || to_char( sysdate, 'DD.MM.YYYY HH24:MI:SS' ) );
+  END schedule_job;
+
+
+  FUNCTION create_rep_def(pi_name VARCHAR2, pi_sql_stmt VARCHAR2, pi_export_header VARCHAR2, pi_exec_order NUMBER)  
+  RETURN NUMBER
+ 	--*==============================================================================
+	--*    Name      : create_rep_def
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : creates a new report definition along with the SQLs used for it 
+	--*    Parameter : pi_name            IN VARCHAR2 - name of the new report
+  --*                pi_sql_stmt        IN VARCHAR2 - SQL statement as a string
+	--*                pi_export_header   IN NUMBER   - defines the header for the report
+  --*                pi_exec_order      IN NUMBER   - if report contains several SQLs they can be brought together via the execution order.
+	--*                
+	--*    Return    : new JOB_DEFINITION_ID = sucessful / -1 = Error
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     08.02.2013  Michael Freyt    created
+	--*===================================================================================================================
+	--
+
+  IS
+  l_job_definition_id   ZB_T_JOB_DEFINITION.JOB_DEFINITION_ID%TYPE := 0;
+  BEGIN 
+    -- check if the report definition already exists (maybe the case when one inserts a new sql statement with another exec_order number
+    BEGIN 
+      SELECT job_definition_id INTO l_job_definition_id FROM ZB_T_JOB_DEFINITION WHERE upper(name) = upper(pi_name);
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN
+        -- report does not exists therefore create it
+        l_job_definition_id := H9A_SEQ01.NEXTVAL;
+        INSERT INTO ZB_T_JOB_DEFINITION (JOB_DEFINITION_ID,NAME) VALUES (l_job_definition_id,pi_name);
+    END;
+    
+    -- from this point on, we have the job defintion created or got the existing one and continue to insert the SQL definition
+    INSERT INTO ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) 
+    VALUES(H9B_SEQ01.NEXTVAL, l_job_definition_id, pi_sql_stmt, pi_export_header, pi_exec_order);
+   
+    -- everything inserted successful
+    zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Job ' || pi_name || ' and exec_order ' || pi_exec_order ||' created successful!', 'I', sqlerrm );
+    RETURN l_job_definition_id; 
+  EXCEPTION 
+    WHEN OTHERS THEN
+      zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Error creating report with name' || pi_name || ' and exec_order ' || pi_exec_order, 'E', sqlerrm );
+      RETURN -1;
+  END;
+
+
+
+  FUNCTION create_job(
+   pi_job_definition_id   NUMBER
+  ,pi_run_time  					VARCHAR2
+  ,pi_run_on_mon          NUMBER
+  ,pi_run_on_tue          NUMBER
+  ,pi_run_on_wed          NUMBER
+  ,pi_run_on_thu          NUMBER
+  ,pi_run_on_fri          NUMBER
+  ,pi_run_on_sat          NUMBER
+  ,pi_run_on_sun          NUMBER
+  ,pi_email_to            VARCHAR2
+  ,pi_email_cc            VARCHAR2
+  ,pi_data_as_attachment  NUMBER
+  ,pi_filename            VARCHAR2
+  ,pi_next_run						TIMESTAMP
+  )
+  RETURN NUMBER
+ 	--*==============================================================================
+	--*    Name      : create_job
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : creates a new report definition along with the SQLs used for it 
+	--*    Parameter : pi_job_definition_id   NUMBER
+  --*                pi_run_time  					VARCHAR2
+  --*                pi_run_on_mon          NUMBER
+  --*                pi_run_on_tue          NUMBER
+  --*                pi_run_on_wed          NUMBER
+  --*                pi_run_on_thu          NUMBER
+  --*                pi_run_on_fri          NUMBER
+  --*                pi_run_on_sat          NUMBER
+  --*                pi_run_on_sun          NUMBER
+  --*                pi_email_to            VARCHAR2
+  --*                pi_email_cc            VARCHAR2
+  --*                pi_data_as_attachment  NUMBER
+  --*                pi_filename            VARCHAR2
+  --*                pi_next_run						TIMESTAMP
+	--*                
+	--*    Return    : if successful => JOB_PLAN_ID / if error => -1
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     08.02.2013  Michael Freyt    created
+	--*===================================================================================================================
+	--
+
+  IS
+  l_job_plan_id   ZB_T_JOB_PLAN.JOB_PLAN_ID%TYPE := 0;
+  l_job_schedule_id   ZB_T_JOB_SCHEDULE.JOB_SCHEDULE_ID%TYPE := 0;  
+  BEGIN 
+  
+    -- try creating the new job plan
+    l_job_plan_id := H9C_SEQ01.NEXTVAL;
+    
+    INSERT INTO ZB_T_JOB_PLAN (JOB_PLAN_ID,JOB_DEFINITION_ID,RUN_TIME,RUN_ON_MON,RUN_ON_TUE,RUN_ON_WED,RUN_ON_THU,RUN_ON_FRI,RUN_ON_SAT,RUN_ON_SUN,EMAIL_TO,EMAIL_CC,DATA_AS_ATTACHMENT,FILENAME) 
+    VALUES(l_job_plan_id, pi_job_definition_id, pi_run_time, pi_run_on_mon, pi_run_on_tue, pi_run_on_wed
+           , pi_run_on_thu, pi_run_on_fri, pi_run_on_sat, pi_run_on_sun, pi_email_to, pi_email_cc, pi_data_as_attachment, pi_filename);
+   
+   -- now trying to insert ZB_T_JOB_SCHEDULE
+   l_job_schedule_id := H9E_SEQ01.NEXTVAL;
+   
+   INSERT INTO ZB_T_JOB_SCHEDULE (JOB_SCHEDULE_ID,JOB_PLAN_ID,LAST_RUN,NEXT_RUN,FAILURE,FAILURE_TEXT,IS_ACTIVE) 
+   VALUES (l_job_schedule_id, l_job_plan_id, null, pi_next_run, 0, null, 0);
+    
+    -- everything inserted successful
+    zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Job ' || l_job_plan_id || ' and schedule ' || l_job_schedule_id ||' created successful! Next run will be at: ' || pi_next_run, 'I', sqlerrm );
+    RETURN l_job_plan_id;
+  EXCEPTION 
+    WHEN OTHERS THEN
+      zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Error creating job with id ' || l_job_plan_id || ' and schedule ' || l_job_schedule_id, 'E', sqlerrm );
+      RETURN -1;
+  END;
+
+
+  FUNCTION create_job_param(
+     pi_job_plan_id			NUMBER
+    ,pi_param_name       VARCHAR2
+    ,pi_param_type       VARCHAR2
+    ,pi_param_value_n    NUMBER
+    ,pi_param_value_c    VARCHAR2
+    ,pi_param_value_d    DATE
+  )
+  RETURN NUMBER
+ 	--*==============================================================================
+	--*    Name      : create_job_param
+	--*    Author    : Michael Freyt
+	--*    Version   : 13.1.200
+	--*    Task      : creates a new parameter for a job
+	--*    Parameter : pi_job_plan_id			NUMBER
+  --*                pi_param_name       VARCHAR2
+  --*                pi_param_type       VARCHAR2
+  --*                pi_param_value_n    NUMBER
+  --*                pi_param_value_c    VARCHAR2
+  --*                pi_param_value_d    DATE
+	--*                
+	--*    Return    : if successful => JOB_PLAN_PARAMS_ID/ if error => -1
+	--*
+	--*   Changeindex:
+	--*   Index  Date        Name             Description
+	--*   #1     11.02.2013  Michael Freyt    created
+	--*===================================================================================================================
+	--
+
+  IS
+  l_job_plan_params_id   ZB_T_JOB_PLAN_PARAMS.JOB_PLAN_PARAMS_ID%TYPE := 0;
+  BEGIN 
+  
+    -- try creating the job parameter
+    l_job_plan_params_id := H9D_SEQ01.NEXTVAL;
+    
+    INSERT INTO ZB_T_JOB_PLAN_PARAMS (JOB_PLAN_PARAMS_ID,JOB_PLAN_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) 
+    VALUES(l_job_plan_params_id, pi_job_plan_id, pi_param_name, pi_param_type, pi_param_value_n, pi_param_value_c, pi_param_value_d);
+   
+    -- everything inserted successful
+    zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Job Parameter ' || pi_param_name || ' with id ' || l_job_plan_params_id || ' created successful!', 'I', sqlerrm );
+    RETURN l_job_plan_params_id;
+  EXCEPTION 
+    WHEN OTHERS THEN
+      zb010k01.log_msg( l_meld_type.JOB_SCHEDULE, 'Error creating job parameter '|| pi_param_name || ' with id ' || l_job_plan_params_id, 'E', sqlerrm );
+      RETURN -1;
+  END;
+
+
+END ZB700K01;
+/

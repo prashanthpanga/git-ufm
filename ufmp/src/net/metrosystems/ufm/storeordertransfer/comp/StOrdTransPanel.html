@@ -1,0 +1,47 @@
+<wicket:panel>
+<form wicket:id="stOrdTransferForm">
+	<div wicket:id="mainwmc">
+    <table class="ufmTable" id="pageList" > 
+      <thead class="backgroundblue">
+	     <tr>
+ 	       <th><a href="" wicket:id="sidLnk" class="tableheaderlink"><span><wicket:message key="sidLnk"/></span></a></th>
+ 	       <th><a href="" wicket:id="storeNameLnk" class="tableheaderlink"><span><wicket:message key="storeNameLnk"/></span></a></th>
+ 	       <th class="rightAligned"><a href="" wicket:id="savedCutOffTime1Lnk" class="tableheaderlink"><span><wicket:message key="savedCutOffTime1Lnk"/></span></a></th>
+ 	       <th class="rightAligned"><a href="" wicket:id="cutOffTime1Lnk" class="tableheaderlink"><span><wicket:message key="cutOffTime1Lnk"/></span></a></th>
+	       <th><a href="" wicket:id="boxInfoLnk1" class="tableheaderlink"><span><wicket:message key="boxInfoLnk1"/></span></a></th>
+	       <th class="rightAligned"><a href="" wicket:id="savedCutOffTime2Lnk" class="tableheaderlink"><span><wicket:message key="savedCutOffTime2Lnk"/></span></a></th>
+ 		    <th class="rightAligned"><a href="" wicket:id="cutOffTime2Lnk" class="tableheaderlink"><span><wicket:message key="cutOffTime2Lnk"/></span></a></th>  		     	       
+	    	<th><a href="" wicket:id="boxInfoLnk2" class="tableheaderlink"><span><wicket:message key="boxInfoLnk2"/></span></a></th>
+	    	<th><a href="" wicket:id="storeImpCot1CheckLnk1" class="tableheaderlink"><span><wicket:message key="StoreImpCot1Check"/></span></a></th>
+	    	<th><a href="" wicket:id="storeImpCot2CheckLnk2" class="tableheaderlink"><span><wicket:message key="StoreImpCot2Check"/></span></a></th>
+	     </tr>
+	    </thead>
+	 
+			<tbody wicket:id="sotListDataView">	       
+				<tr wicket:id="wmc">
+					<td class="rightAligned sotColSpacing"><span wicket:id="sid" class="digitspan "/></td>					
+					<td class="sotColSpacing"><span wicket:id="storeName" class="digitspan " style="text-align:left" /></td>
+					<td class="width10em rightAligned  sotColSpacing"><span wicket:id="savedCutOffTime1" class="digitspan "/></td>
+					<td class="width19em rightAligned  sotColSpacing"><span wicket:id="cutOffTime1" class="digitspan "/></td>					
+					<td class="width2em rightAligned sotColSpacing"><span wicket:id="boxInfo1" class="digitspan "/></td>
+					<td class="width10em rightAligned  sotColSpacing"><span wicket:id="savedCutOffTime2" class="digitspan "/></td>
+					<td class="width19em rightAligned  sotColSpacing"><span wicket:id="cutOffTime2" class="digitspan "/></td>
+					<td class="width2em rightAligned sotColSpacing"><span wicket:id="boxInfo2" class="digitspan "/></td>
+					<td class="imgcell" style="width:8em;">
+             				<div wicket:id="taffLight" class="width10px height10px floatleft paddingleft3pt"/>
+          					  <div style="clear:left;"></div>                                                  
+         			</td>
+					<td class="imgcell" style="width:8em;">
+             				<div wicket:id="taffLight2" class="width10px height10px floatleft paddingleft3pt"/>
+          					  <div style="clear:left;"></div>                                                  
+         			</td>	</tr>
+		</tbody>
+
+			<tfoot>
+				<td colspan="18"><div wicket:id="pager"></div></td>      
+			</tfoot>
+			
+    </table>
+  </div>
+</form>
+</wicket:panel>

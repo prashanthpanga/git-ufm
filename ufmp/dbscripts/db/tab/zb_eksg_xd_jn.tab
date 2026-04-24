@@ -1,0 +1,338 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_eksg_xd_jn.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  zb_eksg_xd_jn
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 22.08.2017  17.3.000     kalyan	        1EGT225765 & 1EGT225827 : CZ_SK_GAP11_BBXD_Automatic_export & CZ_SK_GAP10_CS_Automatic_export
+REM 26.03.2020  20.3.003     Prem	        UFM-440 : As a buyer i need to have the possibility to push quantities based on a predefined ratio to increase  and decrease sales
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+REM 06.04.2020  22.1.002   Kalyan           UFM-828
+
+DECLARE
+    column_exists BOOLEAN := FALSE;  
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'EMAIL_NAME')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD EMAIL_NAME VARCHAR2(512 CHAR)';
+	 END IF;
+	
+	column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'SCREEN_EMAIL') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD SCREEN_EMAIL  NUMBER(1)';
+	END IF;
+	
+	column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'SCREEN_FAX') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD SCREEN_FAX  NUMBER(1)';
+	END IF;
+	
+	column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'SCREEN_PDF') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD SCREEN_PDF  NUMBER(1)';
+	END IF;
+	
+	column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'AUTOEXP_EMAIL') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD AUTOEXP_EMAIL  NUMBER(1)';
+	END IF;
+	
+	column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'AUTOEXP_FAX') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD AUTOEXP_FAX  NUMBER(1)';
+	END IF;
+	
+	column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'AUTOEXP_PDF') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD AUTOEXP_PDF  NUMBER(1)';
+	END IF;
+	column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'CONSIDER_ONLYGRE') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD CONSIDER_ONLYGRE  NUMBER(1) DEFAULT 0';
+	END IF;
+	column_exists := FALSE;
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'MDLS_PRICE')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD MDLS_PRICE NUMBER(1)';
+	 END IF;
+	column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'PRICE_TYPE')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD PRICE_TYPE VARCHAR(10)';
+	 END IF;
+	column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'PT_STATUS')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD PT_STATUS NUMBER(1) DEFAULT 0';
+	 END IF;
+	 column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'DIST_KEY')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD DIST_KEY NUMBER(1)';
+	 END IF;
+		
+	 column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'PERM_PREIS_KZ')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD PERM_PREIS_KZ NUMBER(1) DEFAULT 0';
+	 END IF;
+		
+	 column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'ARTEXCHANGE_SEARCH')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD ARTEXCHANGE_SEARCH VARCHAR2(12) DEFAULT ''DESC''';
+	 END IF;
+	 
+	column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'SPT_DIST_KZ')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD SPT_DIST_KZ NUMBER(1)';
+	 END IF;
+
+	  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'STORE_TOUR1')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD STORE_TOUR1 NUMBER(1)';
+	 END IF;
+
+	  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'STORE_TOUR2')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD STORE_TOUR2 NUMBER(1)';
+	 END IF;
+
+	  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'STORE_TOUR3')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD STORE_TOUR3 NUMBER(1)';
+	 END IF;
+
+	  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'STORE_TOUR4')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD STORE_TOUR4 NUMBER(1)';
+	 END IF;
+
+	  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'SQS_RELEASE')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD SQS_RELEASE NUMBER(1) DEFAULT 1';
+	 END IF;
+
+	  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'CFA_TO_SG')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD CFA_TO_SG NUMBER(1) DEFAULT 0';
+	 END IF;
+	 
+	  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'MAND_TYPE')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD MAND_TYPE VARCHAR2(10)';
+	 END IF;
+	 
+  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'MAND_ASS_CODE')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF column_exists THEN
+    
+    column_exists := FALSE;
+    
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'MAND_CODE')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN DROP column MAND_CODE';
+    
+        
+	 END IF;
+	
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN rename column MAND_ASS_CODE to MAND_CODE';
+     
+	 END IF;
+
+  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'MAND_CODE')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD MAND_CODE VARCHAR2(1000)';
+	 END IF;
+
+  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'AUTO_ARTEXCHANGE_SEARCH')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD AUTO_ARTEXCHANGE_SEARCH VARCHAR2(12)';
+	 END IF;
+
+  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'DSD_SUPP_WHITELIST')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD DSD_SUPP_WHITELIST NUMBER(1)  DEFAULT 1';
+	 END IF;
+
+	  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'UPD_PRICE')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD UPD_PRICE NUMBER(1) DEFAULT 1';
+	 END IF;
+	 
+	  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'SQS_BOX_CAP')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD SQS_BOX_CAP NUMBER(1) DEFAULT 0';
+	 END IF;
+	 
+	 	      column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'STOC_FULLTEXT')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD STOC_FULLTEXT VARCHAR2(50)';
+	 END IF;
+	 
+	 column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'SHRINKAGE_STOC_CORR_TYP')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD SHRINKAGE_STOC_CORR_TYP VARCHAR2(50)';
+	 END IF;
+	 
+	  column_exists := FALSE;
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_XD_JN' AND column_name = 'SHRINKAGE_PRICE_CORR_TYP')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_XD_JN ADD SHRINKAGE_PRICE_CORR_TYP VARCHAR2(50)';
+	 END IF;
+	
+END;	
+/

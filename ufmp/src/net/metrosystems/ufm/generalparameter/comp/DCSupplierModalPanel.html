@@ -1,0 +1,87 @@
+<html>
+<body>
+	<wicket:panel>
+		<div class="margin1em">
+			<form wicket:id="form" name="form">
+				<table class="alignleft width98per valigncenter ufmTable">
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message
+									key="masterData.generalParameter.dcTab.dcNumber"></wicket:message></span></td>
+						<td><input type="text" wicket:id="dcNumber" /><input
+							height="14" width="14"
+							style="position: relative; left: 3px; top: 5px;" type="image"
+							src="../../img/icons/searchbtn.png" wicket:id="searchSupplierButton" /></td><td></td><td></td><td></td><td></td><td></td>
+					</tr>
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message
+									key="masterData.generalParameter.dcTab.dcName"></wicket:message></span></td>
+						<td class=width98per><input wicket:id="dcName" class="width98per"></input></td><td></td><td></td><td></td><td></td><td></td>
+					</tr>
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message
+									key="masterData.generalParameter.dcTab.dcStoreNumber"></wicket:message></span></td>
+						<td class=width98per><input type="text" wicket:id="dcStoreNumber" /><input
+							height="14" width="14"
+							style="position: relative; left: 3px; top: 5px;" type="image"
+							src="../../img/icons/searchbtn.png" wicket:id="searchStoreButton" /></td><td></td><td></td><td></td><td></td><td></td>
+					</tr>
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message
+									key="masterData.generalParameter.dcTab.dcStoreName"></wicket:message></span></td>
+						<td><input wicket:id="dcStoreName" class="width98per"></input></td><td></td><td></td><td></td><td></td><td></td>
+					</tr>
+					
+					 <tr class="height35">
+					<td class="width35per">
+						<span class="b"><wicket:message key="aggregateStasPanel"></wicket:message></span>
+					</td>
+					<td class=width98per>
+						<input type="checkbox"  wicket:id="aggregateStasCheck"/>
+					</td><td></td><td></td><td></td><td></td><td></td>
+				   </tr>
+				   
+				   <tr class="height35">
+					<td class="width35per">
+						<span class="b"><wicket:message key="masterData.generalParameter.dcTab.StasBc"></wicket:message></span>
+					</td>
+					<td class=width98per>
+						<input type="checkbox"  wicket:id="stascheck"/>
+					</td><td></td><td></td><td></td><td></td><td></td>
+				   </tr>
+
+					<tr class="height35">
+					<td class="width35per"><span class="b"><wicket:message
+									key="DcClosedOn"></wicket:message></span></td>
+									
+									<td class="width100per"><span class="b"><wicket:message
+									key="DcCloseonSatday"></wicket:message></span> &nbsp;
+									<input type="checkbox" name=closesOnSatday wicket:id="closesOnSatday" ></input> &nbsp;
+									
+					<span class="b"><wicket:message
+									key="DcCloseonSunday"></wicket:message></span> &nbsp;
+									<input type="checkbox" name=closesOnSunday wicket:id="closesOnSunday" ></input> &nbsp;
+									
+					<span class="b"><wicket:message
+									key="DcCloseonHoliday"></wicket:message></span> &nbsp;
+									<input type="checkbox" name=closesOnHoliday wicket:id="closesOnHoliday" ></input></td>
+									
+					
+					</tr>
+			    
+
+				</table>
+				<br />
+				<table class="alignleft width98per valigncenter ufmTable">
+					<tr>
+						<td class="width49per rightAligned"><a href="#" wicket:id="ok"><img src="./img/icons/button_ok.png" /></a></td>
+						<td><a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a></td>
+					</tr>
+
+				</table>
+				<br/>
+				<br/>
+			</form>
+		</div>
+	</wicket:panel>
+</body>
+</html>

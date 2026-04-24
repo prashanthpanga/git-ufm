@@ -1,0 +1,54 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_TEMP_DSD_AVG.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_TEMP_DSD_AVG
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 02.04.2019  19.1   Kalyan          Create ZB_TEMP_DSD_AVG
+
+DECLARE
+  table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_TEMP_DSD_AVG' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+		CREATE TABLE ZB_TEMP_DSD_AVG
+		(
+		ART_NR       NUMBER(7),
+		VAR          NUMBER(3),
+		GEBI_NR      NUMBER(3),
+		HIER_LFD	 NUMBER(19),
+		LAGER_LIEF_NR	NUMBER(19),
+		LIEFER_DAT	 DATE,
+		PROJEKTARTIKEL_XD_ID NUMBER(19)
+		)
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+
+	column_exists := FALSE;
+     FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_TEMP_DSD_AVG' AND column_name = 'BESTELL_DAT')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'TRUNCATE TABLE ZB_TEMP_DSD_AVG';
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_TEMP_DSD_AVG ADD BESTELL_DAT DATE NOT NULL';
+	 END IF;
+	
+  END;
+
+/

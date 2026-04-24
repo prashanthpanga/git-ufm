@@ -1,0 +1,28 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script FIXED_PREORD_ID_FK.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating primary key  FIXED_PREORD_ID_FK
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 15.12.2015  18.1.0000   Kalyan          	PRIMARY KEY for ZB_FIXED_DELDAY
+
+DECLARE
+    primary_key_exists BOOLEAN ;
+BEGIN
+     primary_key_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_constraints WHERE  table_name='ZB_FIXED_DELDAY' and constraint_name = 'FIXED_PREORD_ID_FK' )   LOOP
+        primary_key_exists := TRUE;
+    END LOOP;
+    
+    IF primary_key_exists = FALSE THEN
+		EXECUTE IMMEDIATE ' ALTER TABLE ZB_FIXED_DELDAY ADD CONSTRAINT FIXED_PREORD_ID_FK FOREIGN KEY (PREORD_ID) REFERENCES ZB_PRE_ORDER(PREORD_ID)';
+    END IF;
+END;
+/
+

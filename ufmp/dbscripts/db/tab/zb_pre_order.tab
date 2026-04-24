@@ -1,0 +1,51 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_PRE_ORDER.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_PRE_ORDER
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 06.01.2020  20.1.000   Kalyan           create ZB_PRE_ORDER
+
+DECLARE
+  table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_PRE_ORDER' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+		CREATE TABLE ZB_PRE_ORDER 
+	(PREORD_ID	                  number(19,0)
+	,CURR_WEEK	                  number
+	,DEL_DAY_CALC_TYPE	          varchar(5)
+	,STORE_SALES_FROM	          date
+	,STORE_SALES_TO	              date
+	,STORE_CAPTURE_FROM	          date
+	,STORE_CAPTURE_TO	          date
+	,COT	                      varchar2 (10)
+	,SALES_DESC	                  varchar2(100)
+	,STATUS	                      varchar2(100)
+	,EKSG_XD_ID	                  number
+	,ERST_PERS_NR                 varchar2(12)  not null
+	,ERST_DAT                     date          not null
+	,AEND_PERS_NR                 varchar2(12)  not null
+	,LETZ_AEND_DAT                date          not null
+	,FIXED_DEL_DAYS               VARCHAR2 (4000)
+	,STORE_DELDAYS				  varchar2(4000)
+	,DC_DELDAYS					  varchar2(4000))
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+  END;
+
+/

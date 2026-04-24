@@ -1,0 +1,13 @@
+
+<project name="prepare" basedir="C:/Dokumente und Einstellungen/xgxthka/.m2/repository" default="run">
+	<target name="run">
+		<move todir="${basedir}" verbose="true">
+			<fileset dir="${basedir}">
+				<include name="**/maven-metadata-central.*" />
+			</fileset>
+			<regexpmapper 
+				from="(.*)maven-metadata-central.(.*)"
+				to="\1maven-metadata.\2" />
+		</move>
+	</target>
+</project>

@@ -1,0 +1,24 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_PROJEKTARTIKEL_IBC.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_PROJEKTARTIKEL_IDX
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 11.12.2020  20.2   Kalyan          Create index for ZB_PROJEKTARTIKEL_XD
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_PROJEKTARTIKEL_XD' and index_name='ZB_PROJEKTARTIKEL_IBC' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_PROJEKTARTIKEL_IBC';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE ' create index ZB_PROJEKTARTIKEL_IBC on ZB_PROJEKTARTIKEL_XD(IBC_KZ, LETZ_AEND_DAT_IBC)';
+		
+ END;
+/

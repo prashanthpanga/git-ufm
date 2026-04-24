@@ -1,0 +1,177 @@
+<wicket:panel>
+<div wicket:id="samodalWindow"></div>	
+	<form wicket:id="saDCForm">
+		<div wicket:id="dcwmc">
+			<table class="ufmTable width100per" id="dcList">
+				<thead class="backgroundblue">
+					<tr>
+						<th class="width4em"><a href="" wicket:id="dcnoLnk" class=""><span><wicket:message key="saDCNo"/></span></a></th>
+						<th class=""><a href="" wicket:id="dcLnk" class=""><span><wicket:message key="saDCName"/></span></a></th>
+						<th class=""><a href="" wicket:id="dcdeldateLnk" class=""><span><wicket:message key="ldeliveryDayDC"/></span></a></th>
+						<th colspan="3" style="text-align:right;" class="width20em"><a href="" wicket:id="sperrStatusLnk" class="tableheaderlink"><span><wicket:message key="blockingCodeLnk"/></span></a></th>
+						<th class="width8em"><a href="" wicket:id="dcMoqLnk" class=""><span><wicket:message key="saOrdFact"/></span></a></th>
+						<th class="width4em rightAligned"><a href="" wicket:id="supplierMoqLnk" class=""><span><wicket:message key="saMoqMult"/></span></a></th>
+						<th class="width6em"><a href="" wicket:id="storequantityLnk" class=""><span><wicket:message key="storeQuantity"/></span></a></th>
+						<th class="width5em"><a href="" wicket:id="orderNoLnk" class=""><span ><wicket:message key="saOrdNo"/></span></a></th>
+						<th class="width9em"><a href="" wicket:id="stockorderNoLnk" class=""><span><wicket:message key="saStOrdNo"/></span></a></th>
+						<th class="width6em"><a href="" wicket:id="suppNoLnk" class=""><span ><wicket:message key="saSupNo"/></span></a></th>
+						<th class="width5em rightAligned"><a href="" wicket:id="orderQuantityLnk" class=""><span><wicket:message key="saOrdQty"/></span></a></th>
+						<th class="width5em rightAligned"><a href="" wicket:id="quantitygapLnk" class=""><span ><wicket:message key="quantityGap"/></span></a></th>
+						<th class="width8em"><a href="" class=""><span></span></a></th>
+						<th></th>
+					</tr>
+					<tr>
+					<th></th>
+					<th></th>
+					<th></th>
+					<th><wicket:message key="palFac"/></th>
+					<th><wicket:message key="prevPal"/></th>
+					<th><wicket:message key="nextPal"/></th>
+					<th></th>
+					<th></th>
+					<th></th>
+					<th></th>
+					<th></th>
+					<th></th>
+					<th></th>
+					<th></th>
+					<th></th>
+					<th></th>
+					</tr>
+				</thead>
+				
+				 <tbody wicket:id="dcList" >	       
+				    <tr wicket:id="dcwmc" id="DCRow">
+				      <td class=" rightAligned"><span wicket:id="dcno" /></td>
+				      
+				      <td class=""><span wicket:id="dc" /></td>
+				      <td><input class="paddingleft3px" wicket:id="deliveryDayDC"></input></td>
+				      <td class="width4em centerAligned"></td>
+				      <td class="width4em centerAligned"></td>
+				      <td class="width4em centerAligned"><span wicket:id="sperrStatus"/></td>
+				      
+				      <td class="rightAligned "><span wicket:id="dcMoq" >1</span><input wicket:id="dcMoqchk" type="checkbox" disabled/></td>
+				      
+				     <!--  <td class="rightAligned width7em"></td> -->
+				      
+				      <td colspan="2" class="rightAligned "> <a class ="black " href="" wicket:id="callDCPanelLnk">
+				      <span wicket:id="storeQuantity" class="ul">1</span></a> </td>
+				      
+				      <!-- <td class="rightAligned width7em"></td>
+				      
+				      <td class="rightAligned minwidth9em"></td>
+				      
+				      <td class="rightAligned minwidth7em"></td> -->
+				      
+				      <td colspan="4" class="rightAligned minwidth8em"></td>
+				      
+				      <td class=" rightAligned imgcell no_wrap">
+				      		<span wicket:id="quantityGap" >1</span>
+				      		<a href="#" wicket:id="img_green_circle"><img src="./img/icons/green-traff.png" /></a>
+							<a href="#" wicket:id="img_red_circle"><img src="./img/icons/red-traff.png" /></a>  
+				      </td>
+				      
+				      <td> 	
+						      	   <a href="#" wicket:id="addSup" onclick="this.parentNode.parentNode.click();"><img src="./img/icons/add_supplier.png"  width=25 height=25 /></a>
+						      	   <a href="#" wicket:id="addSupDisable"><img src="./img/icons/add_supplier_disabled.png"  width=25 height=25 /></a>
+						      	   <a href="#" wicket:id="addStockDisable"><img src="./img/icons/edit_add_disabled.png"  width=20 height=20 /></a>
+						      	   <a href="#" wicket:id="addStock" onclick="this.parentNode.parentNode.click();"><img src="./img/icons/edit_add.png" width=20 height=20/></a>
+					  </td>
+					  <td></td>
+				   </tr>
+				   
+				   <tr wicket:id="supplierList" id="noSelAndHighlight">
+				   <div wicket:id = "supWmc">
+				   
+					 <!--  <td class="width4em"></td>
+					 
+				      <td class="width21em"></td>
+				      
+				      <td class="rightAligned width9em"></td> -->
+				      <td class="rightAligned "></td>
+				      <td class="rightAligned "></td>
+				      <td class="rightAligned "></td>
+				      <td class=" rightAligned" ><span wicket:id="palFacNr1"  /></td>
+		              <td class=" rightAligned" ><span wicket:id="prePalNr1"  /></td>
+		              <td class=" rightAligned" ><span wicket:id="nextPalNr1"  /></td>
+				      
+				      <td colspan="2" class="rightAligned "><span wicket:id="supplierMoq" class="">1</span> <input wicket:id="supplierMoqChk" type="checkbox" disabled/></td>
+				      
+				      <!-- <td class="rightAligned width7em"> </td> -->
+				      
+				      <td colspan="2" class="rightAligned "><span wicket:id="orderNo">1</span></td>
+				      
+				      <!-- <td class="rightAligned width9em"></td> -->
+				      
+				      <td colspan="2" class="rightAligned"><span wicket:id="supNoWmc" class=""><input wicket:id="supplierNo" class="inputdefault digitspan width5em floatleft" style="cursor:default;" disabled /></span></td>
+				      
+				      <td class="rightAligned"><input wicket:id="dcOrderQuantityTxt" class="findParents inputdefault width90px" onkeydown="if (shouldBeBlocked){return false;}"/></td>
+				      
+				      <!-- <td class=" rightAligned imgcell">
+				      		<span wicket:id="quantityGap" >1</span>
+				     	 	<span wicket:id="taffLight" ></span>
+				      </td> -->
+				      <td></td>
+				      
+				      <td class="">
+				      	<a href="#" wicket:id="delSup" onclick="this.parentNode.parentNode.click();"><img src="./img/icons/rec_delete.png" width=20 height=20/></a>
+				      	<a href="#" wicket:id="delSupDisable"><img src="./img/icons/rec_delete_disabled.png" width=20 height=20/></a>
+				      </td>
+				      <td></td>
+				    </div> 
+				   	</tr>
+				   
+				   <tr wicket:id="stockList" id="noSelAndHighlight">
+				   
+				   <div wicket:id = "stockWmc">
+				   
+					  <!-- <td class="width4em"></td>
+					  
+				      <td class="width21em"></td>
+				      
+				      <td class="rightAligned width9em"></td>
+				      
+				      <td class="rightAligned width7em"></td>
+				      
+				      <td class="rightAligned width7em"></td>
+				      
+				      <td class="rightAligned width7em"></td> -->
+				      <td class="rightAligned " colspan="4"></td>
+				     
+				      
+				      
+				      <td class="rightAligned "></td>
+				      <td class="rightAligned "></td>
+				      <td class="rightAligned "></td>
+				      <td class=" rightAligned" ><span wicket:id="palFacNr"  /></td>
+		              <td class=" rightAligned" ><span wicket:id="prePalNr"  /></td>
+		              <td class=" rightAligned" ><span wicket:id="nextPalNr"  /></td>
+				      <td class="rightAligned "><span wicket:id="stockorderNo" class="">1</span></td>
+				      
+				       <td class="rightAligned "></td>
+				      
+				      <td class="rightAligned"><span><input wicket:id="dcOrderQuantityTxt" class="findParents inputdefault width90px" /></span> - <span wicket:id="goodsRecved" />
+				       -<span wicket:id="remainingQuantity" /></td>
+				       
+				      <!-- <td class=" rightAligned imgcell">
+				      		<span wicket:id="quantityGap"  class="">1</span>
+				      		<span wicket:id="taffLight" ></span>
+				      </td> -->
+				      <td></td>
+				      
+				      
+				      
+				      <td class=""><a href="#" wicket:id="delStock"><img src="./img/icons/rec_delete.png" width=20 height=20/></a>
+				      <a href="#" wicket:id="delStockDisable"><img src="./img/icons/rec_delete_disabled.png" width=20 height=20/></a></td>
+				      <td></td>
+				      
+				   </div>
+				   </tr>
+				   
+				</tbody>
+				
+			</table>
+		</div>
+	</form>		
+	
+</wicket:panel>	

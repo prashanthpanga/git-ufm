@@ -1,0 +1,82 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_user_preferences.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  zb_user_preferences
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 28.07.2016  16.3.000     Krishna          1EGT218081 - MRP & taxes (buying VAT) printed on order report     
+REM 22.08.2017  17.3.000     Ashok            1EGT225828 - CZ_SK_GAP24_enhance_store_quantity_screen_by_filter_criteria_and persist_filter_selection
+REM 21.05.2018  18.1.002     Uday                        - User_ACCESS_ROLES
+
+DECLARE
+ table_exists   BOOLEAN := FALSE;
+ column_exists BOOLEAN := FALSE;
+BEGIN
+
+ FOR i IN (SELECT 1
+             FROM user_tables
+            WHERE table_name = 'ZB_USER_PREFERENCES')
+ LOOP
+  table_exists := TRUE;
+ END LOOP;
+
+ IF table_exists = FALSE
+ THEN
+  EXECUTE IMMEDIATE ' create table zb_user_preferences( 
+                          user_id                        VARCHAR2(30)           
+                         ,user_data                      CLOB          
+                         ,letz_aend_dat                   DATE          
+                          )';
+
+  EXECUTE IMMEDIATE 'ALTER TABLE zb_user_preferences
+                    ADD CONSTRAINT user_pk PRIMARY KEY (user_id)';
+ ELSE
+	 BEGIN
+		FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_USER_PREFERENCES' AND column_name = 'USER_DATA_FILTER')
+		LOOP
+			column_exists := TRUE;
+		END LOOP;
+		
+		IF NOT column_exists THEN
+			EXECUTE IMMEDIATE 'ALTER TABLE ZB_USER_PREFERENCES ADD USER_DATA_FILTER CLOB';
+		 END IF;	
+		 
+		column_exists := false;	
+		FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_USER_PREFERENCES' AND column_name = 'ERST_AEND_DAT') 
+		LOOP
+			column_exists := TRUE;
+		END LOOP;
+		
+		IF NOT column_exists THEN
+			EXECUTE IMMEDIATE 'ALTER TABLE ZB_USER_PREFERENCES ADD ERST_AEND_DAT DATE';
+		END IF;
+		column_exists := false;	
+		FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_USER_PREFERENCES' AND column_name = 'USER_DATA_ROLES')
+		LOOP
+			column_exists := TRUE;
+		END LOOP;
+		
+		IF NOT column_exists THEN
+			EXECUTE IMMEDIATE 'ALTER TABLE ZB_USER_PREFERENCES ADD USER_DATA_ROLES CLOB';
+		END IF;
+		
+		column_exists := false;	
+		FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_USER_PREFERENCES' AND column_name = 'USER_DATA_ROWS')
+		LOOP
+			column_exists := TRUE;
+		END LOOP;
+		
+		IF NOT column_exists THEN
+			EXECUTE IMMEDIATE 'ALTER TABLE ZB_USER_PREFERENCES ADD USER_DATA_ROWS CLOB';
+		END IF;
+		
+	  END;
+ END IF;
+END;
+/
+

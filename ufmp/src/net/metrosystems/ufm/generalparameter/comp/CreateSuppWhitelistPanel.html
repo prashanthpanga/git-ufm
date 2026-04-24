@@ -1,0 +1,49 @@
+<html>
+<body>
+<wicket:panel>
+  <div style="margin: 1em" align="center">
+    <form wicket:id="AddVTOSupplierForm" name="form">
+      <table class="ufmTable" width="90%" align="center"  >
+      <tr class="height30">
+								<td class="width35per"><span class="b"><wicket:message key="lStOSPuar"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="puar" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>
+      
+        <tr>
+          		<td><span class="b"><wicket:message key="supplierNo"></wicket:message></span></td>
+						<td><input size="7"  wicket:id="vtoSuppNo" /></td>
+          
+			<td>
+				<a href="#" wicket:id="supSrchBtn"><img src="./img/icons/searchbtn.png" /></a>
+			</td> </tr>
+			<tr><td><span class="b"><wicket:message key="suppName"></wicket:message></span></td>
+			<td><input  size="44" wicket:id="supName" /></td>
+			</tr>
+			
+        <tr><td colspan="6">
+              	<div wicket:id="supBlockWmc">
+					<wicket:container wicket:id="supRsltPanel"></wicket:container>
+				</div>
+		</td></tr> 
+
+        <tr>
+          <td align="right" class="width40per">
+          <a href="#" wicket:id="ok"><img src="./img/icons/button_ok.png" ></a>&nbsp;&nbsp; 
+          </td> 
+          <td>
+          	 <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" ></a>
+          </td>
+        </tr>
+        
+      </table>
+    </form>
+  </div>
+</wicket:panel>
+</body>
+</html>

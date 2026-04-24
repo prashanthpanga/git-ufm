@@ -1,0 +1,42 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_T_INIT_BEST_SUB.tab
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_T_INIT_BEST_SUB
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 01.11.2018  18.3.000     prem	        holiday consideration at OS level
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+
+
+DECLARE
+    column_exists BOOLEAN := FALSE;  
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_INIT_BEST_SUB' AND column_name = 'BESTELL_DAT')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'TRUNCATE TABLE ZB_T_INIT_BEST_SUB';
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_INIT_BEST_SUB ADD BESTELL_DAT DATE NOT NULL';
+	 END IF;
+	 
+	column_exists := FALSE;	 
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_INIT_BEST_SUB' AND column_name = 'VK_GEBI_NR')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'TRUNCATE TABLE ZB_T_INIT_BEST_SUB';
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_INIT_BEST_SUB ADD VK_GEBI_NR  NUMBER(3)';
+	 END IF;
+	
+END;	
+/

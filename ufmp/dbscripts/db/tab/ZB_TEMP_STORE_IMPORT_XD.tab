@@ -1,0 +1,36 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_TEMP_STORE_IMPORT_XD.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_TEMP_STORE_IMPORT_XD
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 05.09.2019  19.2   pREM          Create ZB_TEMP_STORE_IMPORT_XD
+
+
+DECLARE
+  table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_TEMP_STORE_IMPORT_XD' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+		CREATE GLOBAL TEMPORARY TABLE ZB_TEMP_STORE_IMPORT_XD
+		(STORE_TEMP_ID  NUMBER(19))
+        ON COMMIT DELETE ROWS';
+  
+  END IF;
+  END;
+
+/
+

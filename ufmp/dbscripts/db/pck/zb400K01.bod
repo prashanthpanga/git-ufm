@@ -1,0 +1,2791 @@
+
+create or replace PACKAGE BODY ZB400K01
+IS
+---- create a new procedure for store additional information
+
+PROCEDURE get_markt_ufo_orders_info(pi_hier_lfd_vl NUMBER , pi_trans_dat  DATE DEFAULT NULL )
+AS
+--*==============================================================================
+--*    Name      : get_markt_orders_info
+--*    Version   : 1.0.001
+--*    Parameter : pi_hier_lfd_vl sales line
+--*                pi_trans_dat   order date
+--*                pi_sales_flag  sales flag
+--*   Index  Date        Name             Description
+--*   #1     30.06.2017  Prem             get store additional information
+--*==============================================================================
+ k_trans_dat                  DATE;
+ k_sales_date                 NUMBER;
+ k_prio                        zb001k01.t_meldungs_prio;
+ k_mld_typ                     zb001k01.t_meldungs_type;
+ l_mld_typ                    VARCHAR2(20) := 'UFO_ATTRIBUTES';
+ l_meldung_type                zb001k01.t_meldungs_type;
+ l_meldung_prio                zb001k01.t_meldungs_prio;
+ l_hier_lfd_vl             NUMBER;
+ c_days                    NUMBER:=14;
+ c_next_overnext_days      NUMBER:=3;
+ c_week_days               NUMBER:=8;
+ l_select                  VARCHAR2 (512);
+ l_kz_ufo_attribute        VARCHAR2(1);
+ ------------------------------------------------------------------------------------------------------------------
+ -- get the last 15 days SG_NR for store articles
+
+PROCEDURE get_sgnr4_markt_articles
+AS
+
+   CURSOR c_art_sgnr
+  IS
+   SELECT
+    sg_nr,
+    hier_lfd,
+    eksg_xd_id,
+    art_nr,
+    var,
+    gebi_nr,
+    vk_gebi_nr
+FROM
+    (
+        SELECT DISTINCT
+            nvl(sc.sgnr, 0)  sg_nr,
+            a.hier_lfd,
+            a.eksg_xd_id,
+            b.art_nr,
+            b.var,
+            b.gebi_nr,
+            b.vk_sku_gebi_nr vk_gebi_nr,
+            ROW_NUMBER()
+            OVER(PARTITION BY a.hier_lfd, a.eksg_xd_id, b.art_nr, b.var,
+                              b.gebi_nr
+                 ORDER BY
+                     b.erst_dat DESC
+            )                r
+        FROM
+            zb_bestellung     a,
+            zb_bkz_verteilung b,
+            zb_sortgroup_cfa  sc
+        WHERE
+                a.tid = b.tid
+            AND sc.projektartikel_xd_id = b.projektartikel_xd_id
+            AND trunc(a.bestell_dat) >= trunc(sysdate - 15)
+            AND a.eksg_xd_id IS NOT NULL
+            AND b.vk_sku_gebi_nr IS NOT NULL
+    )
+WHERE
+    r = 1
+UNION
+SELECT
+    sg_nr,
+    hier_lfd,
+    eksg_xd_id,
+    art_nr,
+    var,
+    gebi_nr,
+    vk_gebi_nr
+FROM
+    (
+        SELECT DISTINCT
+            nvl(sc.sgnr, 0)  sg_nr,
+            a.hier_lfd,
+            a.eksg_xd_id,
+            b.art_nr,
+            b.var,
+            b.gebi_nr,
+            b.vk_sku_gebi_nr vk_gebi_nr,
+            ROW_NUMBER()
+            OVER(PARTITION BY sc.sgnr, a.hier_lfd, a.eksg_xd_id, b.art_nr, b.var,
+                              b.gebi_nr
+                 ORDER BY
+                     b.erst_dat DESC
+            )                r
+        FROM
+            zb_bestellung      a,
+            zb_lief_bestellung b,
+            zb_sortgroup_cfa   sc
+        WHERE
+                a.tid = b.tid
+            AND b.projektartikel_xd_id = sc.projektartikel_xd_id
+            AND trunc(a.bestell_dat) >= trunc(sysdate - 15)
+            AND a.bestell_typ = 'DSD'
+            AND a.projekt_xd_id IS NOT NULL
+            AND a.eksg_xd_id IS NOT NULL
+            AND b.vk_sku_gebi_nr IS NOT NULL
+    )
+WHERE
+    r = 1;
+TYPE tab_sgnr_art IS TABLE OF c_art_sgnr%ROWTYPE INDEX BY BINARY_INTEGER;
+l_art_sgnr tab_sgnr_art;
+
+l_limit NUMBER:=1000;
+errors NUMBER;
+dml_errors EXCEPTION;
+l_cnt number := 0;
+PRAGMA exception_init(dml_errors, -24381);
+lvk_gebi_nr NUMBER;
+l_CONSIDER_SKU_GEBI_NR      varchar2(30) := c02k01.c02p01_get_par_c ('ZB','CONSIDER_SKU_GEBI_NR','N');
+l_pack_typ      varchar2(30) := c02k01.c02p01_get_par_c ('ZB','DISPLAYHANDLING4PT',c_pack_typ);
+l_pkg_typ_count NUMBER:=0;
+lbas_gebi_nr NUMBER:=0;
+BEGIN
+
+BEGIN
+  OPEN c_art_sgnr;
+  LOOP
+    FETCH c_art_sgnr BULK COLLECT INTO l_art_sgnr LIMIT l_limit;
+    begin
+	   FORALL i IN 1 .. l_art_sgnr.COUNT SAVE EXCEPTIONS
+
+  insert into ZB_T_TEMP_MARKT_SG_INFO (SG_NR,HIER_LFD,ART_NR,VAR,GEBI_NR,EKSG_XD_ID,vk_gebi_nr) values (l_art_sgnr(i).sg_nr,l_art_sgnr(i).hier_lfd,l_art_sgnr(i).art_nr,l_art_sgnr(i).var,l_art_sgnr(i).gebi_nr,l_art_sgnr(i).EKSG_XD_ID,l_art_sgnr(i).vk_gebi_nr);
+EXCEPTION
+ WHEN dml_errors THEN
+ errors := SQL%BULK_EXCEPTIONS.COUNT;
+ l_cnt := l_cnt + errors;
+ FOR i IN 1..errors LOOP
+ ZB010K01.log_msg(l_mld_typ ,'Error occurred ZB_T_TEMP_MARKT_SG_INFO during iteration ' || SQL%BULK_EXCEPTIONS(i).ERROR_INDEX || ' Oracle error is ' || SQL%BULK_EXCEPTIONS(i).ERROR_CODE,k_prio.ERROR);
+ end loop;
+ end;
+
+EXIT WHEN c_art_sgnr%NOTFOUND;
+  END LOOP;
+    CLOSE c_art_sgnr;
+
+ COMMIT;
+ EXCEPTION
+ WHEN OTHERS THEN
+ ZB010K01.log_msg(l_mld_typ ,'Error insert data in zb_t_markt_sg_info:',k_prio.ERROR);
+
+END;
+
+ BEGIN	  
+ -- New parameter for first 15 days
+ 
+IF l_CONSIDER_SKU_GEBI_NR='J' then
+
+ FOR lrec IN (SELECT *
+                FROM zb_t_temp_markt_sg_info where VK_GEBI_NR is null)
+				
+ LOOP
+ 
+  BEGIN
+  
+   lbas_gebi_nr:=0;	
+ 
+   lvk_gebi_nr:=0;
+  
+  --- update vk_gebi_nr in ZB_T_TEMP_MARKT_SG_INFO table
+  
+ SELECT c.vk_gebi_nr
+     INTO lvk_gebi_nr
+     FROM zb_ma_nww_aufl_dat c
+    WHERE 1 = 1
+      AND c.art_nr = lrec.art_nr
+      AND c.var = lrec.var
+      AND c.ek_gebi_nr = lrec.gebi_nr
+      AND c.hier_lfd = lrec.hier_lfd
+--      AND trunc(lrec.bestell_dat) between c.gueltig_ab and c.gueltig_bis
+      AND ROWNUM = 1;
+      
+select COUNT(uc4_verp_art) into l_pkg_typ_count from ma_gebi_log_dat pkg
+WHERE 1=1
+  AND pkg.art_nr     = lrec.art_nr
+  AND pkg.gebi_nr    = lrec.gebi_nr
+  AND TRUNC(SYSDATE) BETWEEN pkg.gueltig_ab AND pkg.gueltig_bis
+  AND pkg.uc4_verp_art IN
+    (SELECT REGEXP_SUBSTR(l_pack_typ,'[^,]+',1,LEVEL)
+    FROM DUAL
+      CONNECT BY REGEXP_SUBSTR(l_pack_typ,'[^,]+',1,LEVEL) IS NOT NULL
+    )
+  ;
+
+IF
+    l_pkg_typ_count > 0
+THEN
+    SELECT
+        COUNT(c.bas_gebi_nr)
+    INTO
+        lbas_gebi_nr
+    FROM
+        ma_nww_zusfue_dat c
+    WHERE
+        1 = 1
+        AND   trunc(SYSDATE) BETWEEN c.gueltig_ab AND c.gueltig_bis
+        AND   menge_bas_art IS NOT NULL
+        AND   c.art_nr = lrec.art_nr
+        AND   c.var = lrec.var
+        AND   c.gebi_nr = lvk_gebi_nr
+        AND   ROWNUM < 2;
+
+END IF; 
+
+IF
+    lbas_gebi_nr > 0
+THEN
+
+   UPDATE zb_t_temp_markt_sg_info e
+      SET vk_gebi_nr = lbas_gebi_nr
+    WHERE 1 = 1
+      AND e.art_nr = lrec.art_nr
+      AND e.var = lrec.var
+      AND e.gebi_nr = lrec.gebi_nr
+      AND hier_lfd = lrec.hier_lfd;
+
+
+	  ELSE
+
+   UPDATE zb_t_temp_markt_sg_info e
+      SET vk_gebi_nr = lvk_gebi_nr
+    WHERE 1 = 1
+      AND e.art_nr = lrec.art_nr
+      AND e.var = lrec.var
+      AND e.gebi_nr = lrec.gebi_nr
+      AND hier_lfd = lrec.hier_lfd;
+
+
+
+      
+END IF;
+
+ EXCEPTION
+   WHEN OTHERS
+   THEN
+    NULL;
+  END;
+ END LOOP;
+
+ COMMIT;
+
+END IF;   
+END; 
+
+ EXCEPTION
+ WHEN OTHERS THEN
+ 
+ ZB010K01.log_msg(l_mld_typ ,'Error insert vk_gebi_nr in zb_t_markt_sg_info:',k_prio.ERROR);
+
+END;
+
+----------------------------------------------------------------------------------------------------------
+-- get the all stores order_dates and delivery dates based on all oraderable order schema list
+
+PROCEDURE get_order_os_list ( pi_hier_lfd_vl NUMBER, pi_trans_dat DATE DEFAULT NULL )
+AS
+
+ l_vl_id                       zb_vl.vl_id%TYPE;
+ --
+ l_siebel_store                NUMBER;
+ --
+ l_lieferdat_1                 DATE;
+ l_lieferdat_2                 DATE;
+ l_lieferdat_naechst           DATE;
+ l_lieferdat_naechst_zaehler   NUMBER;
+ --
+ l_select                      VARCHAR2 (512);
+ l_rc                          VARCHAR2 (512);
+ l_sqlerrm                     VARCHAR2 (512);
+ --
+ --
+ e_error                       EXCEPTION;
+ --
+ l_wo_xd_id_list               zb450k01.tbl_scheduleid;
+ l_kz_dispoday_sa              NUMBER;
+ l_kz_dispoday_so              NUMBER;
+ l_consider_sat4oplshifting    NUMBER;
+ ind                           NUMBER                   DEFAULT 1;
+ l_isfromnr                    boolean                  default true;
+ l_runnabledays                zb450k01.tbl_runtype;
+ l_trans_dat  DATE;
+ --
+ TYPE r_store IS RECORD (
+  hier_lfd   rt_bkz2.hier_lfd%TYPE,
+  bkz_lfd    rt_bkz2.bkz_lfd%TYPE
+ );
+
+ TYPE tab_store IS TABLE OF r_store
+  INDEX BY BINARY_INTEGER;
+
+ t_store                       tab_store;
+ t_ix                          BINARY_INTEGER;
+
+ --
+ --
+ CURSOR c_stores (cp_siebel NUMBER, cp_trans_dat DATE)
+ IS
+ SELECT DISTINCT
+             bkz.hier_lfd
+           , bkz.bkz_lfd
+        FROM rt_bkz2 bkz
+           , rt_vl2  vl
+       WHERE vl.hier_lfd in (select distinct hier_lfd from zb_vl where kz_aktiv=1)-- cp_hier_lfd
+         AND (   TRUNC(cp_trans_dat) BETWEEN vl.gueltig_ab
+                                         AND vl.gueltig_bis
+              OR vl.gueltig_ab            >= TRUNC(cp_trans_dat)
+             )
+         AND vl.vl                      = bkz.vl
+         AND NVL(bkz.kz_bkz_art,0)      = 0
+         AND NVL(bkz.kz_schliessung,0)  = 0
+         AND bkz.kz_wws                != 899
+         AND bkz.bkz                   != cp_siebel
+         AND (   TRUNC(cp_trans_dat) BETWEEN bkz.gueltig_ab
+                                         AND bkz.gueltig_bis
+              OR bkz.gueltig_ab           >= TRUNC(cp_trans_dat)
+             )
+             AND bkz.hier_lfd NOT IN
+    (SELECT zbm.hier_lfd FROM zb_bkz_maintenance zbm WHERE is_closed=1 and TRUNC(cp_trans_dat) BETWEEN zbm.gueltig_ab
+                                         AND zbm.gueltig_bis
+    )
+     AND NOT EXISTS
+    (SELECT 1
+    FROM rt_bkz_sonderprozesse
+    WHERE hier_lfd        = bkz.hier_lfd
+    AND sonderprozess_id IN (3,9,10)
+    AND TRUNC (cp_trans_dat) BETWEEN gueltig_ab AND gueltig_bis
+    )
+   ORDER BY bkz.hier_lfd;
+
+ --
+ --
+ CURSOR c_schema (cp_hier_lfd NUMBER)
+ IS
+  SELECT *
+    FROM zb_best_schema_hier_lief_wo_xd
+   WHERE hier_lfd = cp_hier_lfd;
+--
+--
+BEGIN
+ l_kz_dispoday_sa := zb010k01.get_n_value ('DISPODAY_SATURDAY', NULL, NULL);
+ l_kz_dispoday_so := zb010k01.get_n_value ('DISPODAY_SUNDAY', NULL, NULL);
+ l_consider_sat4oplshifting :=zb010k01.get_n_value ('CONSIDER_SATURDAY_FOR_OPL_SHIFTING', NULL, NULL);
+
+
+ l_trans_dat := pi_trans_dat;
+-- start 15 days order_days loop
+ FOR i IN 0 .. c_days
+ LOOP
+   l_trans_dat := l_trans_dat+1;
+
+  BEGIN
+   SELECT vl_id
+     INTO l_vl_id
+     FROM zb_vl
+    WHERE 1 = 1
+      AND hier_lfd = pi_hier_lfd_vl
+      AND sub_in_hier_lfd IS NULL
+      AND kz_aktiv = 1;
+  EXCEPTION
+   WHEN OTHERS
+   THEN
+    l_rc := 'VL is not legal : ' || pi_hier_lfd_vl;
+    zb010k01.log_msg (l_mld_typ,
+                      l_rc,
+                      l_meldung_prio.info
+                     );
+
+  END;
+
+  --
+  l_siebel_store := c02k01.c02p02_get_par_n ('ZB', 'SIEBEL_STORE', 555);
+
+  t_ix := 0;
+ t_store.delete;
+  --
+  FOR r_in IN c_stores (l_siebel_store, l_trans_dat)
+  LOOP
+   t_ix := t_ix + 1;
+   t_store (t_ix).hier_lfd := r_in.hier_lfd;
+   t_store (t_ix).bkz_lfd := r_in.bkz_lfd;
+  END LOOP;
+
+  IF t_ix = 0
+  THEN
+   l_rc := 'No Stores found for VL : ' || pi_hier_lfd_vl;
+   zb010k01.log_msg (l_mld_typ,
+                     l_rc,
+                     l_meldung_prio.info
+                    );
+
+  END IF;
+-- start store loop
+  FOR t_ix IN t_store.FIRST .. t_store.LAST
+  LOOP
+   l_wo_xd_id_list.DELETE;
+   /*get the all the orderable schedule ids for the given store  */
+   l_wo_xd_id_list :=
+    zb450k01.get_orderable_os_list (t_store (t_ix).hier_lfd,
+                                    l_trans_dat,
+                                    l_kz_dispoday_sa,
+                                    l_kz_dispoday_so,
+                                    l_consider_sat4oplshifting,
+                                    l_runnabledays,
+                                    NULL
+                                   );
+   ind := 1;
+-- get the delivery dates for all stores
+   WHILE ind <= l_wo_xd_id_list.COUNT
+   LOOP
+
+    zb450k01.get_delivery_dates (l_trans_dat,
+                                 t_store (t_ix).hier_lfd,
+                                 l_wo_xd_id_list (ind).wo_xd_id,
+                                 l_lieferdat_1,
+                                 l_lieferdat_2,
+                                 l_lieferdat_naechst,
+                                 l_rc,
+                                 l_isfromnr,
+                                 l_runnabledays
+                                );
+
+    IF l_rc IS NOT NULL
+    THEN
+     zb010k01.log_msg (l_mld_typ,
+                       'get_delivery_dates st:'||t_store (t_ix).hier_lfd||'l_wo_xd_id_list (ind).wo_xd_id: '||l_wo_xd_id_list (ind).wo_xd_id||'l_lieferdat_1: '||l_lieferdat_1,l_meldung_prio.error);
+
+    END IF;
+
+    BEGIN
+     INSERT INTO zb_t_temp_liefertag
+          VALUES (pi_hier_lfd_vl, t_store (t_ix).hier_lfd,
+                  l_wo_xd_id_list (ind).wo_xd_id,
+                  l_wo_xd_id_list (ind).best_schema_xd_id, l_trans_dat,
+                  l_lieferdat_1, l_lieferdat_2);
+      COMMIT;
+    END;
+
+    ind := ind + 1;
+   END LOOP;-- end of while
+
+  END LOOP; -- end of store
+-- get os list for sales line level
+-- start store loop
+  FOR t_ix IN t_store.FIRST .. t_store.LAST
+  LOOP
+   /*get the all the orderable schedual ids for the given store  */
+   l_wo_xd_id_list.delete;
+   l_wo_xd_id_list := zb450k01.get_orderable_os_list (t_store (t_ix).hier_lfd,
+                                    l_trans_dat,
+                                    l_kz_dispoday_sa,
+                                    l_kz_dispoday_so,
+                                    l_consider_sat4oplshifting,
+                                    l_runnabledays,
+                                    pi_hier_lfd_vl
+                                   );
+   ind := 1;
+
+   WHILE ind <= l_wo_xd_id_list.COUNT
+   loop
+    zb450k01.get_delivery_dates (l_trans_dat,
+                                 t_store (t_ix).hier_lfd,
+                                 l_wo_xd_id_list (ind).wo_xd_id,
+                                 l_lieferdat_1,
+                                 l_lieferdat_2,
+                                 l_lieferdat_naechst,
+                                 l_rc,
+                                 l_isfromnr,
+                                 l_runnabledays
+                                );
+
+    IF l_rc IS NOT NULL
+    THEN
+     zb010k01.log_msg (l_mld_typ,
+                       'get_delivery_dates vl:'||t_store (t_ix).hier_lfd||'l_wo_xd_id_list (ind).wo_xd_id: '||l_wo_xd_id_list (ind).wo_xd_id||'l_lieferdat_1: '||l_lieferdat_1,
+                       l_meldung_prio.error
+                      );
+      END IF;
+
+    BEGIN
+     BEGIN
+      INSERT INTO zb_t_temp_liefertag
+           VALUES (pi_hier_lfd_vl, t_store (t_ix).hier_lfd,
+                   l_wo_xd_id_list (ind).wo_xd_id,
+                   l_wo_xd_id_list (ind).best_schema_xd_id, l_trans_dat,
+                   l_lieferdat_1, l_lieferdat_2);
+      COMMIT;
+     END;
+    EXCEPTION
+     WHEN OTHERS
+     THEN
+      l_rc := 'INS  VL LEVEL : ' || SQLERRM;
+      COMMIT;
+      zb010k01.log_msg (l_mld_typ,
+                        l_rc,
+                        l_meldung_prio.info
+                       );
+     END;
+
+    ind := ind + 1;
+   END LOOP;                                              -- end of while loop
+  END LOOP; -- end of store
+
+--
+  ind := ind + 1;
+ END LOOP;  -- end 15 days loop
+
+ COMMIT;
+EXCEPTION
+ --
+ WHEN OTHERS
+ THEN
+  l_sqlerrm := SQLERRM;
+  zb010k01.log_msg (l_mld_typ,
+                    'Fehler: ' || l_sqlerrm,
+                    l_meldung_prio.error
+                   );
+
+--
+END;
+
+----------------------------------------------------------------------------------------------------------
+-- get next two order days and delivery days
+
+PROCEDURE get_next2_order_article(pi_hier_lfd_vl NUMBER,pi_trans_dat DATE DEFAULT NULL)
+AS
+  CURSOR c_stores(cp_siebel NUMBER , cp_trans_dat DATE )
+  IS
+  SELECT DISTINCT
+             bkz.hier_lfd
+           , bkz.bkz_lfd
+        FROM rt_bkz2 bkz
+           , rt_vl2  vl
+       WHERE vl.hier_lfd in (select distinct hier_lfd from zb_vl where kz_aktiv=1)-- cp_hier_lfd
+         AND (   TRUNC(cp_trans_dat) BETWEEN vl.gueltig_ab
+                                         AND vl.gueltig_bis
+              OR vl.gueltig_ab            >= TRUNC(cp_trans_dat)
+             )
+         AND vl.vl                      = bkz.vl
+         AND NVL(bkz.kz_bkz_art,0)      = 0
+         AND NVL(bkz.kz_schliessung,0)  = 0
+         AND bkz.kz_wws                != 899
+         AND bkz.bkz                   != cp_siebel
+         AND (   TRUNC(cp_trans_dat) BETWEEN bkz.gueltig_ab
+                                         AND bkz.gueltig_bis
+              OR bkz.gueltig_ab           >= TRUNC(cp_trans_dat)
+             )
+             AND bkz.hier_lfd NOT IN
+    (SELECT zbm.hier_lfd FROM zb_bkz_maintenance zbm WHERE is_closed=1 and TRUNC(cp_trans_dat) BETWEEN zbm.gueltig_ab
+                                         AND zbm.gueltig_bis
+    )
+     AND NOT EXISTS
+    (SELECT 1
+    FROM rt_bkz_sonderprozesse
+    WHERE hier_lfd        = bkz.hier_lfd
+    AND sonderprozess_id IN (3,9,10)
+    AND TRUNC (cp_trans_dat) BETWEEN gueltig_ab AND gueltig_bis
+    )
+   ORDER BY bkz.hier_lfd;
+
+
+  CURSOR c_liefdat( cp_hier_lfd NUMBER , cp_best_schema NUMBER, cp_stichtag DATE)
+  IS
+    SELECT get_rec.hier_lfd_vl,
+      get_rec.hier_lfd,
+      get_rec.best_schema_xd_id,
+      get_rec.order_dat1,
+      get_rec.liefertag_1,
+      get_rec.liefertag_2,
+      get_rec.best_schema_hier_lief_wo_xd_id
+    FROM
+      (SELECT hier_lfd_vl,
+        hier_lfd,
+        best_schema_xd_id,
+        order_dat1,
+        liefertag_1,
+        liefertag_2,
+        best_schema_hier_lief_wo_xd_id,
+        ROW_NUMBER() OVER (PARTITION BY hier_lfd,best_schema_xd_id,best_schema_hier_lief_wo_xd_id ORDER BY order_dat1) AS rn
+      FROM zb_t_temp_liefertag
+      ) get_rec
+  WHERE hier_lfd_vl IN
+    (SELECT hier_lfd FROM zb_vl WHERE kz_aktiv=1 )
+  AND hier_lfd                       = cp_hier_lfd
+ AND order_dat1                     = cp_stichtag
+  AND best_schema_hier_lief_wo_xd_id = cp_best_schema
+  AND rn                    <c_week_days; -- next and over next, order and delivery days
+
+   r_liefdat c_liefdat%ROWTYPE;
+
+
+  CURSOR c_proj
+  IS
+    SELECT DISTINCT art_nr,var,gebi_nr FROM ZB_T_TEMP_MARKT_SG_INFO;
+
+  CURSOR c_hier_schema( cp_hier_lfd NUMBER , cp_best_schema NUMBER )
+  IS
+    SELECT *
+    FROM ZB_BEST_SCHEMA_HIER_LIEF_WO_XD
+    WHERE hier_lfd        = cp_hier_lfd
+    AND best_schema_xd_id = cp_best_schema ;
+  --
+  r_vl_schema c_hier_schema%ROWTYPE;
+  r_bkz_schema c_hier_schema%ROWTYPE;
+  wo_xd_id NUMBER;
+
+  l_vl_id zb_vl.vl_id%TYPE;
+  l_lief_dat_1 DATE;
+  l_lief_dat_2 DATE;
+  l_order_dat_1 DATE;
+  l_hier_lfd NUMBER;
+  l_orders  varchar2(20);
+  l_delivery varchar2(20);
+  l_rc      VARCHAR2(512);
+  l_sqlerrm VARCHAR2(512);
+  l_best_schema zb_best_schema_xd.best_schema_xd_id%TYPE;
+  l_found_schema     BOOLEAN;
+  l_found_schema_vl  BOOLEAN;
+  l_found_schema_bkz BOOLEAN;
+  l_found_liefdat    BOOLEAN;
+  l_create_best BOOLEAN;
+  l_ins_data BOOLEAN;
+
+  l_markt_best_dat_status_xd_id NUMBER;
+  l_markt_bestell_xd_id         NUMBER;
+  l_markt_bestell_art_xd_id     NUMBER;
+  l_sales_tid                   NUMBER;
+  l_projekt_xd_id NUMBER DEFAULT NULL;
+  l_baseOrderNumber NUMBER;
+  l_siebel_store NUMBER;
+  l_best_schema_grp zb_best_schema_xd.best_schema_xd_id%TYPE;
+  l_projekt_vl_xd_id_grp zb_projekte_vl_xd.projekt_vl_xd_id%TYPE;
+  l_lief_dat_grp DATE;
+  l_lager_lief_grp NUMBER;
+  l_liefer_kz VARCHAR2(1);
+  l_choice NUMBER;
+  lead_time1 NUMBER;
+  l_trans_dat DATE;
+TYPE r_store
+IS
+  RECORD
+  (
+    hier_lfd RT_BKZ2.hier_lfd%TYPE ,
+    bkz_lfd RT_BKZ2.bkz_lfd%TYPE );
+TYPE tab_store
+IS
+  TABLE OF r_store INDEX BY BINARY_INTEGER;
+  t_store tab_store;
+  t_ix BINARY_INTEGER;
+  E_ERROR EXCEPTION;
+  --
+  t_pod_ix BINARY_INTEGER;
+  inx NUMBER:=0;
+
+BEGIN
+
+
+  l_siebel_store := c02k01.C02P02_GET_PAR_N('ZB', 'SIEBEL_STORE', 555 );
+    BEGIN
+      SELECT vl_id
+      INTO l_vl_id
+      FROM ZB_VL
+      WHERE hier_lfd       = pi_hier_lfd_vl
+      AND sub_in_hier_lfd IS NULL
+      AND kz_aktiv         = 1;
+    EXCEPTION
+    WHEN OTHERS THEN
+      l_rc := 'VL is not legal : ' || pi_hier_lfd_vl;
+      ZB010K01.log_msg( l_mld_typ , l_rc, l_meldung_prio.INFO );
+
+    END;
+  -- start next and over next order and delivery days loop
+  for rec_date in ( SELECT distinct get_rec.order_dat1 order_date
+         FROM
+      (SELECT hier_lfd_vl,
+        hier_lfd,
+        best_schema_xd_id,
+        order_dat1,
+        liefertag_1,
+        liefertag_2,
+        best_schema_hier_lief_wo_xd_id,
+        ROW_NUMBER() OVER (PARTITION BY hier_lfd,best_schema_xd_id,best_schema_hier_lief_wo_xd_id ORDER BY order_dat1) AS rn
+      FROM zb_t_temp_liefertag
+      ) get_rec
+  WHERE 1=1
+  AND rn                             <c_week_days)
+  loop
+  l_trans_dat    := rec_date.order_date;
+
+
+    t_ix := 0;
+    t_store.delete;
+    FOR r_in IN c_stores(l_siebel_store , l_trans_dat )
+    LOOP
+      t_ix                   := t_ix + 1;
+      t_store(t_ix).hier_lfd := r_in.hier_lfd;
+      t_store(t_ix).bkz_lfd  := r_in.bkz_lfd;
+    END LOOP;
+    IF t_ix = 0 THEN
+      l_rc := 'No Stores found for VL : ' || pi_hier_lfd_vl;
+      ZB010K01.log_msg( l_mld_typ , l_rc, l_meldung_prio.INFO );
+
+    END IF;
+    -- start proj article loop
+    FOR r_proj IN c_proj
+
+  LOOP
+      BEGIN
+        SELECT c.best_schema_xd_id
+        INTO l_best_schema
+        FROM zb_best_schema_grp_vl_xd a ,
+          zb_best_schema_xd b ,
+          zb_best_schema_artikel_xd c
+        WHERE a.vl_id               = l_vl_id
+        AND a.best_schema_grp_xd_id = b.best_schema_grp_xd_id
+        AND l_trans_dat BETWEEN b.gueltig_ab AND b.gueltig_bis
+        AND l_trans_dat BETWEEN c.gueltig_ab AND c.gueltig_bis
+        AND b.best_schema_xd_id = c.best_schema_xd_id
+        AND c.art_nr            = r_proj.art_nr
+        AND c.var               = r_proj.var
+        AND c.gebi_nr           = r_proj.gebi_nr;
+        l_found_schema         := TRUE;
+      EXCEPTION
+      WHEN OTHERS THEN
+        l_found_schema := FALSE;
+      END;
+
+      IF l_found_schema THEN
+        OPEN c_hier_schema( pi_hier_lfd_vl , l_best_schema );
+        FETCH c_hier_schema INTO r_vl_schema;
+        l_found_schema_vl := c_hier_schema%FOUND;
+
+        CLOSE c_hier_schema;
+        <<stores_loop>> --
+
+        FOR t_ix IN t_store.FIRST..t_store.LAST
+        LOOP
+          l_lief_dat_1 := NULL;
+          l_lief_dat_2 := NULL;
+          OPEN c_hier_schema( t_store(t_ix).hier_lfd , l_best_schema );
+          FETCH c_hier_schema INTO r_bkz_schema;
+          l_found_schema_bkz := c_hier_schema%FOUND;
+          CLOSE c_hier_schema;
+
+          IF l_found_schema_bkz THEN
+            wo_xd_id := r_bkz_schema.best_schema_hier_lief_wo_xd_id;
+            lead_time1:=r_bkz_schema.LIEFERZEIT1;
+           ELSIF l_found_schema_vl THEN
+            wo_xd_id := r_vl_schema.best_schema_hier_lief_wo_xd_id;
+                lead_time1:=r_vl_schema.LIEFERZEIT1;
+                     ELSE
+            CONTINUE stores_loop;
+          END IF;
+
+          OPEN c_liefdat( t_store(t_ix).hier_lfd , wo_xd_id ,l_trans_dat);
+          FETCH c_liefdat INTO r_liefdat;
+          l_found_liefdat := c_liefdat%FOUND;
+          CLOSE c_liefdat;
+
+
+
+          IF l_found_liefdat THEN
+            l_lief_dat_1    := r_liefdat.liefertag_1;
+            l_lief_dat_2    := r_liefdat.liefertag_2;
+            l_order_dat_1   := r_liefdat.order_dat1;
+            l_hier_lfd      := r_liefdat.hier_lfd ;
+--
+             IF l_lief_dat_1 IS NOT NULL THEN
+              BEGIN
+			  -- insert next and over_next order_days and delivery days data into below tab.
+                insert INTO ZB_T_TEMP_MARKT_ORDER_ARTICLES
+                  (
+                    HIER_LFD,
+                    ART_NR,
+                    VAR,
+                    GEBI_NR,
+                    ORDER_DAT1,
+                    DEL_DAT1,
+                    DEL_DAT2,
+                    HIER_LFD_VL,
+                    LEAD_TIME
+                  )
+                  VALUES
+                   (l_hier_lfd ,
+                    r_proj.art_nr ,
+                    r_proj.var ,
+                    r_proj.gebi_nr ,
+                    l_order_dat_1 ,
+                    l_lief_dat_1 ,
+                    l_lief_dat_2,
+                    pi_hier_lfd_vl,
+                    lead_time1
+                    );
+
+
+              EXCEPTION
+              WHEN OTHERS THEN
+              null;
+
+              END;
+            END IF;
+
+          END IF;
+          inx:=inx+1;
+        END LOOP stores_loop; --end of store loop
+      END IF;
+    END LOOP;--end of proj loop
+ END LOOP; -- end of next two order_days loop
+    COMMIT;
+EXCEPTION
+
+   WHEN OTHERS THEN
+ ZB010K01.log_msg(l_mld_typ ,'Error insert data in ZB_T_TEMP_MARKT_ORDER_ARTICLES:',k_prio.ERROR);
+END;
+----------------------------------------------------------------------------------------------------------
+-- convert order days and delivery days to flags(0,1)
+
+PROCEDURE get_order_del_dat_flags
+AS
+
+   CURSOR c_art_flag
+  IS
+    SELECT distinct
+  HIER_LFD,
+art_nr,
+  var,
+gebi_nr,
+  (ORD1
+  ||ORD2
+  ||ORD3
+  ||ORD4
+  ||ORD5
+  ||ORD6
+  ||ORD7) ORDERS,
+  (CASE WHEN (DEL1+DEL8)=0 then 0 else 1 end ||
+   CASE WHEN (DEL2+DEL9)=0   then 0 else 1 end||
+   CASE WHEN (DEL3+DEL10)=0  then 0 else 1 end||
+   CASE WHEN (DEL4+DEL11)=0  then 0 else 1 end||
+   CASE WHEN (DEL5+DEL12)=0  then 0 else 1 end||
+   CASE WHEN (DEL6+DEL13)=0  then 0 else 1 end||
+   CASE WHEN (DEL7+DEL14)=0  then 0 else 1 end) DELIVERY
+FROM
+   (SELECT
+    get_rec.hier_lfd,
+    get_rec.art_nr,
+    get_rec.var,
+    get_rec.gebi_nr,
+    MAX(CASE WHEN (TO_CHAR(get_rec.order_dat1,'DY')='MON') AND (get_rec.del_dat1 is not null and get_rec.del_dat2 is not null)  then 2 else DECODE(TO_CHAR(get_rec.order_dat1,'DY'),'MON',1,0) end) ORD1,
+    MAX(CASE WHEN (TO_CHAR(get_rec.order_dat1,'DY')='TUE') AND (get_rec.del_dat1 is not null and get_rec.del_dat2 is not null)  then 2 else DECODE(TO_CHAR(get_rec.order_dat1,'DY'),'TUE',1,0) end) ORD2,
+    MAX(CASE WHEN (TO_CHAR(get_rec.order_dat1,'DY')='WED') AND (get_rec.del_dat1 is not null and get_rec.del_dat2 is not null)  then 2 else DECODE(TO_CHAR(get_rec.order_dat1,'DY'),'WED',1,0) end) ORD3,
+    MAX(CASE WHEN (TO_CHAR(get_rec.order_dat1,'DY')='THU') AND (get_rec.del_dat1 is not null and get_rec.del_dat2 is not null)  then 2 else DECODE(TO_CHAR(get_rec.order_dat1,'DY'),'THU',1,0) end) ORD4,
+    MAX(CASE WHEN (TO_CHAR(get_rec.order_dat1,'DY')='FRI') AND (get_rec.del_dat1 is not null and get_rec.del_dat2 is not null)  then 2 else DECODE(TO_CHAR(get_rec.order_dat1,'DY'),'FRI',1,0) end) ORD5,
+    MAX(CASE WHEN (TO_CHAR(get_rec.order_dat1,'DY')='SAT') AND (get_rec.del_dat1 is not null and get_rec.del_dat2 is not null)  then 2 else DECODE(TO_CHAR(get_rec.order_dat1,'DY'),'SAT',1,0) end) ORD6,
+    MAX(CASE WHEN (TO_CHAR(get_rec.order_dat1,'DY')='SUN') AND (get_rec.del_dat1 is not null and get_rec.del_dat2 is not null)  then 2 else DECODE(TO_CHAR(get_rec.order_dat1,'DY'),'SUN',1,0) end) ORD7,
+    MAX(DECODE(TO_CHAR(get_rec.del_dat1,'DY'),'MON','1','0')) DEL1,
+    MAX(DECODE(TO_CHAR(get_rec.del_dat1,'DY'),'TUE','1','0')) DEL2,
+    MAX(DECODE(TO_CHAR(get_rec.del_dat1,'DY'),'WED','1','0')) DEL3,
+    MAX(DECODE(TO_CHAR(get_rec.del_dat1,'DY'),'THU','1','0')) DEL4,
+    MAX(DECODE(TO_CHAR(get_rec.del_dat1,'DY'),'FRI','1','0')) DEL5,
+    MAX(DECODE(TO_CHAR(get_rec.del_dat1,'DY'),'SAT','1','0')) DEL6,
+    MAX(DECODE(TO_CHAR(get_rec.del_dat1,'DY'),'SUN','1','0')) DEL7,
+    MAX(DECODE(TO_CHAR((get_rec.del_dat2),'DY'),'MON','1','0')) DEL8,
+    MAX(DECODE(TO_CHAR((get_rec.del_dat2),'DY'),'TUE','1','0')) DEL9,
+    MAX(DECODE(TO_CHAR((get_rec.del_dat2),'DY'),'WED','1','0')) DEL10,
+    MAX(DECODE(TO_CHAR((get_rec.del_dat2),'DY'),'THU','1','0')) DEL11,
+    MAX(DECODE(TO_CHAR((get_rec.del_dat2),'DY'),'FRI','1','0')) DEL12,
+    MAX(DECODE(TO_CHAR(get_rec.del_dat2,'DY'),'SAT','1','0')) DEL13,
+    MAX(DECODE(TO_CHAR(get_rec.del_dat2,'DY'),'SUN','1','0')) DEL14
+  FROM
+    (SELECT
+      hier_lfd,
+      art_nr,
+      var,
+      gebi_nr,
+      order_dat1,
+      LEAD_TIME,
+      del_dat1,
+      del_dat2,
+            ROW_NUMBER() OVER (PARTITION BY hier_lfd,art_nr,var,gebi_nr ORDER BY order_dat1) AS rn
+    FROM ZB_T_TEMP_MARKT_ORDER_ARTICLES
+    ) get_rec
+  WHERE 1               =1
+  AND rn                <c_week_days
+  AND TRUNC(ORDER_DAT1)<=TRUNC(SYSDATE+7)
+  GROUP BY  hier_lfd,
+   art_nr,
+   var,
+    gebi_nr
+   );
+
+ TYPE tab_flag_art IS TABLE OF c_art_flag%ROWTYPE INDEX BY BINARY_INTEGER;
+l_art_flag tab_flag_art;
+
+l_limit NUMBER:=1000;
+errors NUMBER;
+dml_errors EXCEPTION;
+l_cnt number := 0;
+PRAGMA exception_init(dml_errors, -24381);
+
+BEGIN
+
+  OPEN c_art_flag;
+  LOOP
+    FETCH c_art_flag BULK COLLECT INTO l_art_flag LIMIT l_limit;
+    begin
+	   FORALL i IN 1 .. l_art_flag.COUNT SAVE EXCEPTIONS
+
+ insert into ZB_T_TEMP_ORDER_DEL_DAT_FLAG (HIER_LFD,ART_NR,VAR,GEBI_NR,ORDER_DAYS,DELIVERY_DAYS) values (l_art_flag(i).hier_lfd,l_art_flag(i).art_nr,l_art_flag(i).var,l_art_flag(i).gebi_nr,l_art_flag(i).orders,l_art_flag(i).DELIVERY);
+              EXCEPTION
+ WHEN dml_errors THEN
+ errors := SQL%BULK_EXCEPTIONS.COUNT;
+ l_cnt := l_cnt + errors;
+ FOR i IN 1..errors LOOP
+
+ ZB010K01.log_msg(l_mld_typ ,'Error occurred ZB_T_TEMP_ORDER_DEL_DAT_FLAG during iteration ' || SQL%BULK_EXCEPTIONS(i).ERROR_INDEX || ' Oracle error is ' || SQL%BULK_EXCEPTIONS(i).ERROR_CODE,k_prio.ERROR);
+ end loop;
+ end;
+
+EXIT WHEN c_art_flag%NOTFOUND;
+  END LOOP;
+    CLOSE c_art_flag;
+
+    COMMIT;
+
+EXCEPTION
+   WHEN OTHERS THEN
+ ZB010K01.log_msg(l_mld_typ ,'Error insert data in ZB_T_TEMP_ORDER_DEL_DAT_FLAG:',k_prio.ERROR);
+
+ END;
+
+ ---------------------------------------------------------------------------------------------------------
+   -- get next and over next order days and delivery days
+PROCEDURE get_next_overnext_orders(pi_zeit_id NUMBER DEFAULT NULL)
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+k_mld_typ                     zb001k01.t_meldungs_type;
+l_mld_typ                 VARCHAR2(20) := 'UFO_ATTRIBUTES';
+lbestell_dat              DATE:=TO_DATE(pi_zeit_id,'YYYYMMDD');
+BEGIN
+
+  begin
+  MERGE INTO zb_t_markt_sales ztms
+     USING (SELECT DISTINCT a.hier_lfd,
+                   a.art_nr, a.var, a.gebi_nr, ord.ord1, ord.del1, ord.ord2,
+                   ord.del_next1,ord.del2,ord.del_next2
+              FROM ZB_T_TEMP_MARKT_SG_INFO a,
+                   (SELECT ord_art.hier_lfd,  ord_art.art_nr,  ord_art.var,  ord_art.gebi_nr,  MIN(ord_art.ord1) ord1,  MAX(ord_art.ord1) ord2,
+  MIN(ord_art.del1) del1,
+  MAX(ord_art.del1) del_next1,
+max(case when rn=1 then del2 else null end) del2,max(case when rn=2 then del2 else null end) del_next2
+FROM
+  (SELECT a.hier_lfd,
+    a.art_nr,
+    a.var,
+    a.gebi_nr,
+    a.ORDER_DAT1 ord1,
+    a.DEL_DAT1 del1,
+    a.DEL_DAT2 del2,
+    row_number() over (partition by hier_lfd,art_nr,var,gebi_nr order by a.ORDER_DAT1) AS rn
+  FROM ZB_T_TEMP_MARKT_ORDER_ARTICLES a
+  ) ord_art
+ WHERE rn<c_next_overnext_days
+   group by hier_lfd,art_nr,var,gebi_nr) ord
+             WHERE a.art_nr = ord.art_nr
+               AND a.var = ord.var
+               AND a.gebi_nr = ord.gebi_nr
+               AND a.hier_lfd = ord.hier_lfd
+               ) b
+        ON (    ztms.art_nr = b.art_nr
+            AND ztms.var = b.var
+            AND ztms.gebi_nr = b.gebi_nr
+            AND ztms.hier_lfd = b.hier_lfd
+            AND ztms.trans_dat=lbestell_dat)
+ WHEN MATCHED THEN
+  UPDATE
+     SET ztms.NEXT_ORD_DAT = b.ord1, ztms.OVER_NEXT_ORD_DAT = b.ord2,
+         ztms.NEXT_DEL_DAT_1 = b.del1, ztms.OVER_NEXT_DEL_DAT_1 = b.del_next1,
+         ztms.NEXT_DEL_DAT_2 = b.del2, ztms.OVER_NEXT_DEL_DAT_2 = b.del_next2
+ WHEN NOT MATCHED THEN
+  INSERT (trans_dat, art_nr, var, gebi_nr, hier_lfd, NEXT_ORD_DAT, OVER_NEXT_ORD_DAT,
+          NEXT_DEL_DAT_1,OVER_NEXT_DEL_DAT_1,NEXT_DEL_DAT_2,OVER_NEXT_DEL_DAT_2)
+  VALUES (lbestell_dat, b.art_nr, b.var, b.gebi_nr, b.hier_lfd, b.ord1,
+          b.ord2, b.del1, b.del_next1,b.del2,b.del_next2);
+
+   commit;
+  EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler ZB_T_TEMP_MARKT_ORDER_ARTICLES : ' || sqlerrm, k_prio.ERROR);
+  END;
+
+ begin
+MERGE INTO zb_t_markt_sales ztms
+     USING (SELECT DISTINCT a.hier_lfd,
+                   a.art_nr, a.var, a.gebi_nr,nvl(a.sg_nr,0) sg_nr,a.eksg_xd_id
+                   FROM ZB_T_TEMP_MARKT_SG_INFO a
+        ) b
+        ON (    ztms.art_nr = b.art_nr
+            AND ztms.var = b.var
+            AND ztms.gebi_nr = b.gebi_nr
+            AND ztms.hier_lfd = b.hier_lfd
+            AND ztms.trans_dat=lbestell_dat)
+ WHEN MATCHED THEN
+  UPDATE
+     SET ztms.sg_nr=b.sg_nr,ztms.eksg_xd_id=b.eksg_xd_id
+
+ WHEN NOT MATCHED THEN
+  INSERT (trans_dat,art_nr, var, gebi_nr, hier_lfd,sg_nr,eksg_xd_id)
+  VALUES (lbestell_dat,b.art_nr, b.var, b.gebi_nr, b.hier_lfd,b.sg_nr,b.eksg_xd_id);
+
+   commit;
+  EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler sg_nr and eksg_xd_id update : ' || sqlerrm, k_prio.ERROR);
+  END;
+
+EXCEPTION
+ WHEN OTHERS
+ THEN
+  zb010k01.log_msg (l_mld_typ,
+                    'Fehler get_next_overnext_orders info main : ' || SQLERRM,
+                    k_prio.error
+                   );
+END;
+----------------------------------------------------------------------------------------------------------
+PROCEDURE get_weekdays_flags(pi_zeit_id NUMBER DEFAULT NULL)
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+k_mld_typ                     zb001k01.t_meldungs_type;
+l_mld_typ                 VARCHAR2(20) := 'UFO_ATTRIBUTES';
+lbestell_dat              DATE:=TO_DATE(pi_zeit_id,'YYYYMMDD');
+BEGIN
+
+
+  begin
+MERGE INTO zb_t_markt_sales ztms
+     USING (SELECT DISTINCT a.hier_lfd,
+                   a.art_nr, a.var, a.gebi_nr,ztow.order_days,ztow.DELIVERY_DAYS,ztow.lead_time
+              FROM ZB_T_TEMP_MARKT_SG_INFO a,
+                    ZB_T_TEMP_ORDER_DEL_DAT_FLAG ztow
+             WHERE 1=1
+                AND a.art_nr=ztow.art_nr
+                AND a.var=ztow.var
+                AND a.gebi_nr=ztow.gebi_nr
+                AND a.hier_lfd=ztow.hier_lfd) b
+        ON (    ztms.art_nr = b.art_nr
+            AND ztms.var = b.var
+            AND ztms.gebi_nr = b.gebi_nr
+            AND ztms.hier_lfd = b.hier_lfd
+            AND ztms.trans_dat=lbestell_dat)
+ WHEN MATCHED THEN
+  UPDATE
+     SET ztms.order_days_flag=b.order_days,ztms.del_days_flag=b.DELIVERY_DAYS
+ WHEN NOT MATCHED THEN
+  INSERT (trans_dat,art_nr, var, gebi_nr, hier_lfd, order_days_flag,del_days_flag)
+  VALUES (lbestell_dat,b.art_nr, b.var, b.gebi_nr, b.hier_lfd, b.order_days,b.DELIVERY_DAYS);
+  COMMIT;
+
+  MERGE INTO zb_t_markt_sales ztms
+     USING (SELECT DISTINCT a.hier_lfd,
+                   a.art_nr, a.var, a.gebi_nr,ztow.lead_time
+              FROM ZB_T_TEMP_MARKT_SG_INFO a,
+                 (SELECT hier_lfd, art_nr, var, gebi_nr, lead_time
+  FROM (SELECT hier_lfd, art_nr, var, gebi_nr, order_dat1, lead_time,
+               ROW_NUMBER () OVER (PARTITION BY hier_lfd, art_nr, var, gebi_nr ORDER BY order_dat1)
+                                                                        AS rn
+          FROM zb_t_temp_markt_order_articles) get_rec
+ WHERE 1 = 1 AND rn < 2) ztow
+             WHERE 1=1
+                AND a.art_nr=ztow.art_nr
+                AND a.var=ztow.var
+                AND a.gebi_nr=ztow.gebi_nr
+                AND a.hier_lfd=ztow.hier_lfd) b
+        ON (    ztms.art_nr = b.art_nr
+            AND ztms.var = b.var
+            AND ztms.gebi_nr = b.gebi_nr
+            AND ztms.hier_lfd = b.hier_lfd
+            AND ztms.trans_dat=lbestell_dat)
+ WHEN MATCHED THEN
+  UPDATE
+     SET ztms.lead_time=b.lead_time
+ WHEN NOT MATCHED THEN
+  INSERT (trans_dat,art_nr, var, gebi_nr, hier_lfd,lead_time)
+  VALUES (lbestell_dat,b.art_nr, b.var, b.gebi_nr, b.hier_lfd,b.lead_time);
+
+   commit;
+  EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler ZB_T_TEMP_ORDER_DEL_DAT_FLAG : ' || sqlerrm, k_prio.ERROR);
+  END;
+
+
+EXCEPTION
+ WHEN OTHERS
+ THEN
+  zb010k01.log_msg (l_mld_typ,
+                    'Fehler get_weekdays_flags info main : ' || SQLERRM,
+                    k_prio.error
+                   );
+END;
+---------------------------------------------------------------------------------------------------------
+-- GET the suppliers from NT, if no supplier found then get the supplier from   ma_hier_var_gebi_lief_dat table.
+PROCEDURE get_supplier_info(pi_zeit_id NUMBER DEFAULT NULL)
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+k_mld_typ                     zb001k01.t_meldungs_type;
+l_mld_typ                 VARCHAR2(20) := 'UFO_ATTRIBUTES';
+l_lief_nr         NUMBER;
+lbestell_dat      DATE:=TO_DATE(pi_zeit_id,'YYYYMMDD');
+BEGIN
+    begin
+    MERGE INTO zb_t_markt_sales ztms
+     USING ( SELECT DISTINCT s.hier_lfd,sa.art_nr,sa.var,sa.gebi_nr,min(case when nvl(o.lief_nr,0)=0 then (SELECT lief_nr FROM ma_hier_var_gebi_lief_dat
+     where art_Nr = sa.art_nr
+and var=sa.var
+and gebi_nr=sa.gebi_nr
+AND trunc(SYSDATE) BETWEEN gueltig_ab AND gueltig_bis
+AND sperr_stat = 0
+AND lief_Nr NOT IN (SELECT lief_nr FROM zb_laeger)) else o.lief_nr end) lief_nr
+  FROM zb_bestellung o, zb_bestellung s ,zb_bkz_verteilung sa,ZB_T_TEMP_MARKT_SG_INFO mrkt
+   WHERE s.tid = sa.tid
+         AND o.bestell_typ = 'BBSU'
+     AND s.bestell_typ = 'BBST'
+        AND o.bestell_dat = s.bestell_dat
+        AND o.liefer_dat = s.liefer_dat
+        AND o.erste_zweite_lief_kz = s.erste_zweite_lief_kz
+        AND o.projekt_xd_id = s.projekt_xd_id
+        AND O.LAGER_LIEF_NR = S.LAGER_LIEF_NR
+        AND TRUNC(S.BESTELL_DAT)=TRUNC(SYSDATE)
+        and mrkt.art_nr=sa.art_nr
+        and mrkt.var=sa.var
+        and mrkt.gebi_nr=sa.gebi_nr
+        and s.hier_lfd=mrkt.hier_lfd
+      GROUP BY sa.art_nr, sa.var, sa.gebi_nr, s.hier_lfd) lief
+   ON (ztms.art_nr=lief.art_nr
+      AND ztms.var=lief.var
+      AND ztms.gebi_nr=lief.gebi_nr
+      AND ztms.hier_lfd=lief.hier_lfd
+      AND ztms.trans_dat=lbestell_dat)
+WHEN MATCHED THEN
+  UPDATE SET ztms.lief_nr =lief.lief_nr
+  WHEN NOT MATCHED THEN
+  INSERT (trans_dat, art_nr, var, gebi_nr, hier_lfd,lief_nr)
+  VALUES (lbestell_dat, lief.art_nr, lief.var, lief.gebi_nr, lief.hier_lfd, lief.lief_nr);
+    MERGE INTO zb_t_markt_sales ztms
+    USING (SELECT DISTINCT o.hier_lfd, oa.art_nr, oa.var, oa.gebi_nr,
+                  min(case when nvl(o.lief_nr,0)=0 then (SELECT lief_nr 
+                                                           FROM ma_hier_var_gebi_lief_dat
+                                                          where art_Nr = oa.art_nr
+                                                            and var=oa.var
+                                                            and gebi_nr=oa.gebi_nr
+                                                            AND trunc(SYSDATE) BETWEEN gueltig_ab AND gueltig_bis
+                                                            AND sperr_stat = 0
+                                                            AND lief_Nr NOT IN (SELECT lief_nr FROM zb_laeger)) 
+                           else o.lief_nr end) lief_nr
+             from zb_bestellung o,zb_lief_bestellung oa
+            where o.tid = oa.tid
+              and o.bestell_typ = 'DSD'
+              and trunc(o.bestell_dat) = trunc(sysdate)
+              and o.hier_lfd_vl is null
+            group by o.hier_lfd, oa.art_nr, oa.var, oa.gebi_nr) lief
+       ON (ztms.art_nr=lief.art_nr
+      AND ztms.var=lief.var
+      AND ztms.gebi_nr=lief.gebi_nr
+      AND ztms.hier_lfd=lief.hier_lfd
+      AND ztms.trans_dat=lbestell_dat)
+     WHEN MATCHED THEN
+          UPDATE SET ztms.lief_nr =lief.lief_nr
+     WHEN NOT MATCHED THEN
+          INSERT (trans_dat, art_nr, var, gebi_nr, hier_lfd,lief_nr)
+          VALUES (lbestell_dat, lief.art_nr, lief.var, lief.gebi_nr, lief.hier_lfd, lief.lief_nr);
+        commit;
+        EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler supplier : ' || sqlerrm, k_prio.ERROR);
+  END;
+   commit;
+
+begin
+
+MERGE INTO zb_t_markt_sales ztms
+     USING (  select distinct art_nr,var,gebi_nr,lief_nr from
+  (select art_nr,var,gebi_nr,lief_nr , row_number() over(partition by art_nr,var,gebi_nr order by bestell_dat desc) rn
+  from 
+  (select distinct  oa.art_nr art_nr,
+  oa.var var,
+  oa.gebi_nr gebi_nr,lief_nr,
+  o.bestell_dat
+  FROM zb_bestellung o,
+  zb_lief_bestellung oa
+WHERE o.tid        = oa.tid
+--AND o.bestell_dat  = TRUNC(sysdate)
+AND o.bestell_typ IN ('BBSU'/*,'DSD'*/)
+order by o.bestell_dat desc))
+where 1=1
+and rn=1
+ORDER BY art_nr) b
+        ON (ztms.art_nr = b.art_nr
+            AND ztms.var = b.var
+            AND ztms.gebi_nr = b.gebi_nr
+            AND ztms.trans_dat=lbestell_dat)
+             WHEN MATCHED THEN
+  UPDATE
+     SET ztms.lief_nr= b.lief_nr;
+
+ EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler NT prepared suppliers : ' || sqlerrm, k_prio.ERROR);
+  END;
+
+
+     commit;
+
+EXCEPTION
+ WHEN OTHERS
+ THEN
+  zb010k01.log_msg (l_mld_typ,
+                    'Fehler get_supplier_info main : ' || SQLERRM,
+                    k_prio.error
+                   );
+END;
+----------------------------------------------------------------------------------------------------------
+
+-- initilize the PORT1 and PORT2 status to 1
+PROCEDURE PORT_INIT(PI_TRANS_DAT DATE DEFAULT NULL)
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+K_MLD_TYP                     ZB001K01.T_MELDUNGS_TYPE;
+l_mld_typ                     VARCHAR2(20) := 'UFO_PORT_INIT';
+L_LIEF_NR                     NUMBER;
+BEGIN
+
+UPDATE ZB_PROJEKTE_XD
+   SET AUTOEXP_PORT1_STATUS = 1,
+      AUTOEXP_PORT2_STATUS = 1;
+
+UPDATE ZB_PRICE_DETAILS SET status=NULL,nsp=0;  
+COMMIT;
+
+update c02_parameters set n_value=1 where structure='ZB' AND NAME='MADO_SALES_FLG_STATUS';
+COMMIT;
+
+EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler port_init for projekts : ' || sqlerrm, k_prio.ERROR);
+END;
+
+----------------------------------------------------------------------------------------------------------
+
+-- Insert sales price information in temp table to get AVBP in sales price maintenance screen
+procedure GET_NNEK4SP
+AS
+k_prio                        zb001k01.t_meldungs_prio;
+K_MLD_TYP                     ZB001K01.T_MELDUNGS_TYPE;
+l_mld_typ                     VARCHAR2(20) := 'GET_NNEK4SP';
+BEGIN
+ZB010K01.LOG_MSG (l_mld_typ,'Start','I');
+execute immediate  'truncate table zb_temp_artvargebi_xd';
+ insert into zb_temp_artvargebi_xd ( art_nr ,var, gebi_nr,vk_gebi_nr, eksg_xd_id, projekt_xd_id, projektartikel_xd_id, bestell_typ, bestell_dat, lief_nr, nnek, stgrp_eur )
+ SELECT a.art_nr, a.var, a.gebi_nr, zb300k01.get_vk_gebi_nr(a.art_nr,a.var,a.gebi_nr),eksg_xd_id, projekt_xd_id, projektartikel_xd_id, a.bestell_typ, a.bestell_dat, ma.lief_nr,
+        zb150k01.get_zb_nnek(a.art_nr,a.var,gebi_nr,zb300k01.get_vk_gebi_nr(a.art_nr,a.var,a.gebi_nr),a.lief_nr,bestell_dat)/ stgrp_eur nnek, stgrp_eur
+   FROM  ( SELECT DISTINCT zlb.art_nr,
+                   zlb.var,
+                   zlb.gebi_nr,
+                   stoc.eksg_xd_id,
+                   stoc.projekt_xd_id,
+                   zlb.projektartikel_xd_id,
+                   stoc.lief_nr,
+                   stoc.bestell_typ,
+                   stoc.bestell_dat
+              FROM zb_bestellung stoc,
+                   zb_lief_bestellung zlb
+             WHERE 1 = 1
+               AND stoc.tid = zlb.tid --- price link
+               AND trunc(stoc.liefer_dat) <= TRUNC (sysdate)
+               AND stoc.bestell_typ = 'STOC'
+               AND zlb.artikel_status IN ('EXP','GRE')
+               AND NVL (liefer_menge, bestell_menge) > 0
+          UNION
+            SELECT zbv.art_nr,
+                   zbv.var,
+                   zbv.gebi_nr,
+                   stoc.eksg_xd_id,
+                   stoc.projekt_xd_id,
+                   zbv.projektartikel_xd_id,
+                   stoc.lief_nr,
+                   stoc.bestell_typ,
+                   stoc.bestell_dat
+              FROM zb_bestellung stoc,
+                   zb_bestellung dist,
+                   zb_bkz_verteilung zbv
+             WHERE 1 = 1
+               AND stoc.eksg_xd_id = dist.eksg_xd_id
+               AND dist.tid        = zbv.tid
+               AND stoc.tid        = zbv.tid_lief
+               AND trunc(dist.liefer_dat) = TRUNC (sysdate)
+               AND NVL (wa_menge, akt_menge_1) > 0
+               AND stoc.bestell_typ           IN ('BBSU', 'RUSU')
+               AND zbv.status_export_mdls     = 'EXP'
+         ) a, 
+        ma_var_lief_dat ma
+  WHERE 1 = 1
+    AND ma.art_nr  = a.art_nr
+    AND ma.var     = a.var
+    AND MA.LIEF_NR = A.LIEF_NR
+    AND TRUNC (a.bestell_dat) BETWEEN TRUNC (ma.gueltig_ab) AND TRUNC (ma.gueltig_bis);
+COMMIT;
+ZB010K01.LOG_MSG (l_mld_typ,'End','I');
+exception
+WHEN OTHERS THEN
+    ZB010K01.LOG_MSG (l_mld_typ,'Error in GET_NNEK4SP : ' || SQLCODE ||'--'||SQLERRM,'E');
+END GET_NNEK4SP;
+----------------------------------------------------------------------------------------------------------
+-- delete data from BBD Tables
+
+PROCEDURE delete_bbd_data
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+K_MLD_TYP                     ZB001K01.T_MELDUNGS_TYPE;
+l_mld_typ                     VARCHAR2(20) := 'UFO_DEL_BBD_DATA';
+L_LIEF_NR                     NUMBER;
+l_delete                       VARCHAR2(100);
+
+BEGIN
+
+l_delete:='TRUNCATE TABLE ZB_TEMP_BBD_DATA';
+
+EXECUTE IMMEDIATE l_delete;
+
+l_delete:='TRUNCATE TABLE ZB_BBD_AUTOAVG_EXCHANGE';
+
+EXECUTE IMMEDIATE l_delete;
+
+EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler delete_bbd_data : ' || sqlerrm, k_prio.ERROR);
+END;
+----------------------------------------------------------------------------------------------------------
+
+-- delete data from ZB_AVG_SUPPLIER_PRICE Tables
+
+PROCEDURE delete_avg_supp_price
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+K_MLD_TYP                     ZB001K01.T_MELDUNGS_TYPE;
+l_mld_typ                     VARCHAR2(20) := 'UFO_AVG_SUPP_PRICE';
+L_LIEF_NR                     NUMBER;
+l_delete                       VARCHAR2(100);
+
+BEGIN
+
+l_delete:='TRUNCATE TABLE ZB_AVG_SUPPLIER_PRICE';
+
+EXECUTE IMMEDIATE l_delete;
+
+EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler delete_avg_supp_price : ' || sqlerrm, k_prio.ERROR);
+END;
+--***************************************************************************************
+--** Delete SUPPLIER MOQ duplicate data
+--***************************************************************************************
+PROCEDURE delete_supplier_moq_data
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+K_MLD_TYP                     ZB001K01.T_MELDUNGS_TYPE;
+l_mld_typ                     VARCHAR2(20) := 'UFO_DEL_SUPP_MOQ';
+l_hier_lfd                     NUMBER;
+
+BEGIN
+
+  SELECT
+    hier_lfd
+INTO
+    l_hier_lfd
+FROM
+    zb_vl
+WHERE
+    kz_aktiv = 1
+    AND   sub_in_hier_lfd IS NULL;
+
+DELETE FROM zb_avg_supplier_moq a
+WHERE
+    a.moq =
+        zb020k01.get_miab_menge(
+            a.art_nr,
+            a.var,
+            a.gebi_nr,
+            l_hier_lfd,
+            a.lief_nr,
+            trunc(SYSDATE)
+        )
+    ;
+    
+   COMMIT; 
+
+EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler delete_supplier_moq_data : ' || sqlerrm, k_prio.ERROR);
+END;
+-------------------------------------------------------------------
+PROCEDURE preorder_sales_history(pi_date DATE)
+AS
+
+k_prio                         zb001k01.t_meldungs_prio;
+K_MLD_TYP                     ZB001K01.T_MELDUNGS_TYPE;
+l_mld_typ                     VARCHAR2(20) := 'SALES_HISTORY';
+L_LIEF_NR                     NUMBER;
+l_delete                       VARCHAR2(100);
+
+BEGIN
+
+IF TO_CHAR(pi_date, 'DY')='SUN' THEN
+
+merge into zb_avg_dc_sales zads
+ USING (SELECT To_char(sales.trans_dat, 'yyyy') AS YR,
+       To_char(sales.trans_dat, 'iw')   AS WEEK,
+       SALES.art_nr,
+       SALES.var,
+       SALES.gebi_nr,
+       ma.lief_nr                       AS DC,
+       SUM(SALES.tot_sales)             sales
+FROM  zb_t_markt_sales sales,
+       ( select distinct art_nr,var,ek_gebi_nr ,hier_lfd,lief_nr,min(vk_gebi_nr) from zb_ma_nww_aufl_dat where  Trunc(SYSDATE) BETWEEN Trunc(gueltig_ab) AND Trunc(gueltig_bis) group by art_nr,var,ek_gebi_nr ,hier_lfd,lief_nr ) ma
+WHERE  Trunc(sales.trans_dat) >= Trunc(SYSDATE) - 7
+       AND sales.tot_sales > 0
+       AND sales.art_nr = ma.art_nr
+       AND sales.var = ma.var
+       AND sales.gebi_nr = ma.ek_gebi_nr
+       AND sales.hier_lfd = ma.hier_lfd
+            AND ma.lief_nr IN (SELECT lief_nr
+                          FROM   zb_laeger)
+GROUP  BY To_char(sales.trans_dat, 'yyyy'),
+          To_char(sales.trans_dat, 'iw'),
+          SALES.art_nr,
+          SALES.var,
+          SALES.gebi_nr,
+          ma.lief_nr) b
+ ON (zads.art_nr = b.art_nr and zads.var=b.var and zads.gebi_nr=b.gebi_nr and zads.dc=b.dc)
+  WHEN MATCHED THEN
+    UPDATE SET zads.sales = b.sales,zads.yr=b.yr,zads.week=b.week,zads.aend_pers_nr='AUTO',zads.letz_aend_dat=sysdate
+  WHEN NOT MATCHED THEN
+    INSERT (yr,week,art_nr, var, gebi_nr,dc,sales,erst_pers_nr,erst_dat,aend_pers_nr,letz_aend_dat)
+    VALUES (b.yr,b.week,b.art_nr,b.var,b.gebi_nr,b.dc,b.sales,'AUTO',SYSDATE,'AUTO',SYSDATE);
+    
+    END IF;
+
+
+EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler preorder_sales_history : ' || sqlerrm, k_prio.ERROR);
+END;
+
+----------------------------------------------------------------------------------------------------------
+BEGIN
+  ZB010K01.log_msg(l_mld_typ ,' START UFO ORDERS',k_prio.INFO);
+  BEGIN
+	  GET_NNEK4SP;
+  EXCEPTION
+	WHEN OTHERS THEN
+	 ZB010K01.log_msg(l_mld_typ ,'Error GET_NNEK4SP',k_prio.ERROR);
+  END;
+
+ l_kz_ufo_attribute := zb010k01.get_c_value('CONSIDER_UFO_ATTRIBUTES','ALL','ZB');
+
+-- Daily truncate the sg_info
+  l_select := 'TRUNCATE TABLE ZB_T_TEMP_MARKT_SG_INFO';
+
+  EXECUTE IMMEDIATE l_select;
+
+  -- Daily truncate the os list and order and delivery day list
+
+  l_select := 'TRUNCATE TABLE zb_t_temp_liefertag';
+
+  EXECUTE IMMEDIATE l_select;
+
+  --Daily truncate the next two order and delivery days list
+
+  l_select := 'TRUNCATE TABLE ZB_T_TEMP_MARKT_ORDER_ARTICLES';
+
+  -- Daily truncate the one week order days and delivery days flags
+
+  EXECUTE IMMEDIATE l_select;
+
+  l_select := 'TRUNCATE TABLE ZB_T_TEMP_ORDER_DEL_DAT_FLAG';
+
+  EXECUTE IMMEDIATE l_select;
+
+   IF pi_trans_dat is null
+   THEN
+  k_trans_dat := TRUNC (SYSDATE);
+
+  SELECT TO_NUMBER (TO_CHAR (TRUNC (k_trans_dat-1), 'YYYYMMDD'))
+    INTO k_sales_date
+    FROM DUAL;
+
+    ELSE
+
+     IF pi_trans_dat is not null
+     THEN
+     k_trans_dat :=pi_trans_dat ;
+
+  SELECT TO_NUMBER (TO_CHAR (TRUNC (k_trans_dat-1), 'YYYYMMDD'))
+    INTO k_sales_date
+    FROM DUAL;
+    END IF;
+ END IF;
+  IF l_kz_ufo_attribute='J' then
+  -- get the last 15 days SG_NR for store articles
+ ZB010K01.log_msg(l_mld_typ ,'START SGNR',k_prio.INFO);
+ get_sgnr4_markt_articles();
+ ZB010K01.log_msg(l_mld_typ ,' END SGNR',k_prio.INFO);
+
+  -- get the all stores order_dates and delivery dates based on all orderable order schema list
+  ZB010K01.log_msg(l_mld_typ ,'START OS',k_prio.INFO);
+ get_order_os_list( pi_hier_lfd_vl, k_trans_dat);
+ ZB010K01.log_msg(l_mld_typ ,'END OS',k_prio.INFO);
+
+  -- get next two order days and delivery days
+  ZB010K01.log_msg(l_mld_typ ,'START ORDER ART',k_prio.INFO);
+  get_next2_order_article( pi_hier_lfd_vl, k_trans_dat);
+  ZB010K01.log_msg(l_mld_typ ,'END ORDR ART',k_prio.INFO);
+
+  -- convert order days and delivery days to flags(0,1)
+  ZB010K01.log_msg(l_mld_typ ,'START FLAGS',k_prio.INFO);
+  get_order_del_dat_flags();
+  ZB010K01.log_msg(l_mld_typ ,'END FLAGS',k_prio.INFO);
+
+  -- merge next two orders into zb_t_markt_sales table.
+     ZB010K01.log_msg(l_mld_typ ,'START ORDERS MERGE',k_prio.INFO);
+    get_next_overnext_orders(k_sales_date);
+    ZB010K01.log_msg(l_mld_typ ,'END ORDERS MERGE',k_prio.INFO);
+   -- merge supplier into zb_t_markt_sales table
+    ZB010K01.log_msg(l_mld_typ ,'START MERGE FLAGS',k_prio.INFO);
+    get_weekdays_flags(k_sales_date);
+   ZB010K01.log_msg(l_mld_typ ,'END MERGE FLAGS',k_prio.INFO);
+  -- merge supplier into zb_t_markt_sales table
+    ZB010K01.log_msg(l_mld_typ ,'START SUPPLIER',k_prio.INFO);
+    get_supplier_info(k_sales_date);
+    ZB010K01.log_msg(l_mld_typ ,'END SUPPLIER',k_prio.INFO);
+
+  END IF;
+
+  ZB010K01.LOG_MSG(L_MLD_TYP ,' START port_init',K_PRIO.INFO);
+  port_init(trunc(sysdate));
+  ZB010K01.log_msg(l_mld_typ ,'END port_init',k_prio.INFO);
+  
+   ZB010K01.LOG_MSG(L_MLD_TYP ,' START delete_bbd_data',K_PRIO.INFO);
+  delete_bbd_data;
+  ZB010K01.log_msg(l_mld_typ ,' END delete_bbd_data',k_prio.INFO);
+
+   ZB010K01.LOG_MSG(L_MLD_TYP ,' START delete_ZB_AVG_SUPPLIER_PRICE',K_PRIO.INFO);
+  delete_avg_supp_price;
+  ZB010K01.log_msg(l_mld_typ ,' END delete_ZB_AVG_SUPPLIER_PRICE',k_prio.INFO);
+  
+   ZB010K01.LOG_MSG(L_MLD_TYP ,' START delete_delete_supplier_moq_data',K_PRIO.INFO);
+  delete_supplier_moq_data;
+  ZB010K01.log_msg(l_mld_typ ,' END delete_supplier_moq_data ',k_prio.INFO);
+
+ IF TO_CHAR(k_trans_dat, 'DY') ='SUN' THEN
+  ZB010K01.LOG_MSG(L_MLD_TYP ,' START preorder_sales_history',K_PRIO.INFO);
+  preorder_sales_history(k_trans_dat);
+  ZB010K01.log_msg(l_mld_typ ,' END preorder_sales_history',k_prio.INFO);
+  END IF;
+
+ ZB010K01.log_msg(l_mld_typ ,'END UFO ORDERS',k_prio.INFO);
+
+EXCEPTION
+WHEN OTHERS THEN
+ ZB010K01.LOG_MSG(L_MLD_TYP ,' START port_init',K_PRIO.INFO);
+  port_init(trunc(sysdate));
+ ZB010K01.log_msg(l_mld_typ ,'END port_init',k_prio.INFO);
+
+ ZB010K01.log_msg(l_mld_typ, 'Fehler create store sales main: ' || sqlerrm, k_prio.ERROR);
+END get_markt_ufo_orders_info;
+
+----------------------------------------------------------------------
+
+PROCEDURE get_markt_sales_info(pi_hier_lfd_vl NUMBER , pi_trans_dat  DATE DEFAULT NULL,pi_sales_flag NUMBER DEFAULT NULL)
+AS
+--*==============================================================================
+--*    Name      : get_markt_sales_info
+--*    Version   : 1.0.001
+--*    Parameter : pi_hier_lfd_vl sales line
+--*                pi_trans_dat   order date
+--*                pi_sales_flag  sales flag
+--*   Index  Date        Name             Description
+--*   #1     21.04.2017  Prem             get store additional information
+--*==============================================================================
+ k_trans_dat    DATE;
+ k_sales_date   NUMBER;
+ k_prio                        zb001k01.t_meldungs_prio;
+ k_mld_typ                     zb001k01.t_meldungs_type;
+ l_mld_typ                 VARCHAR2(20) := 'UFO_ATTRIBUTES';
+ l_meldung_type                zb001k01.t_meldungs_type;
+ l_meldung_prio                zb001k01.t_meldungs_prio;
+ l_hier_lfd_vl     NUMBER;
+ l_kz_ufo_attribute VARCHAR2(1);
+ l_nr_valid_status number (1) := 1;
+ l_CONSIDER_GMS_SALES_DATA VARCHAR2(1):=c02k01.c02p01_get_par_c('ZB','CONSIDER_GMS_SALES_DATA','N');
+
+----------------------------------------------------------------------------------------------------------
+-- get the total_sales,promo_sales and standard sales
+
+PROCEDURE get_sales_info(pi_trans_dat DATE DEFAULT NULL,pi_zeit_id NUMBER DEFAULT NULL)
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+k_mld_typ                     zb001k01.t_meldungs_type;
+l_mld_typ                 VARCHAR2(20) := 'UFO_ATTRIBUTES';
+l_lief_nr                 NUMBER;
+lbestell_dat      DATE:=TO_DATE(pi_zeit_id,'YYYYMMDD');
+lv_sales VARCHAR2(4000);
+BEGIN
+
+--  Get the total_sales,promo_sales , standard sales  and insert into zb_t_markt_sales
+	  IF l_CONSIDER_GMS_SALES_DATA='J'
+THEN
+
+begin
+
+  merge into zb_t_markt_sales ztms
+ USING (SELECT DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,sum(store_sales.tot_sales) tot_sales,sum(store_sales.promo_sales) promo_sales
+                FROM ZB_T_TEMP_MARKT_SG_INFO a,
+              (SELECT art_nr,var,vk_gebi_nr,hier_lfd,
+  sum(case WHEN bewegungs_sl =1 THEN menge_stk ELSE NULL
+END ) tot_sales ,sum(case
+WHEN bewegungs_sl =2 THEN
+  menge_stk
+ELSE
+  NULL
+END ) promo_sales FROM nw_bewegung_art a
+WHERE 1=1
+AND a.bewegungs_sl IN (1,2)
+AND a.zeit_id= pi_zeit_id
+group by a.art_nr,a.var,vk_gebi_nr,a.hier_lfd) store_sales
+                 WHERE a.art_nr = store_sales.art_nr
+               AND a.var = store_sales.var
+			   --AND a.vk_gebi_nr=store_sales.vk_gebi_nr
+               AND a.hier_lfd =store_sales.hier_lfd
+               AND NOT EXISTS ( SELECT
+    1
+FROM
+    ma_nww_hier_var_vk_geb_info so
+WHERE
+        1 = 1
+    AND sell_out_ind = 1
+    AND so.art_nr = store_sales.art_nr
+    AND so.var = store_sales.var
+    AND so.vk_gebi_nr = store_sales.vk_gebi_nr
+    and trunc(sysdate) between so.gueltig_ab and so.gueltig_bis
+)
+   group by a.hier_lfd, a.art_nr, a.var, a.gebi_nr
+                    ) b
+ ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = b.art_nr and ztms.var=b.var and ztms.gebi_nr=b.gebi_nr and ztms.hier_lfd=b.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.tot_sales = b.tot_sales,ztms.promo_sales=b.promo_sales,ztms.std_sales=(nvl(b.tot_sales,0)-nvl(b.promo_sales,0))
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,tot_sales,promo_sales,std_sales)
+    VALUES (lbestell_dat, b.art_nr,b.var,b.gebi_nr,b.hier_lfd,b.tot_sales,b.promo_sales,(nvl(b.tot_sales,0)-nvl(b.promo_sales,0)));
+
+COMMIT;
+
+  merge into zb_t_markt_sales ztms
+ USING (SELECT DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,sum(store_sales.tot_sales) sellout_stock_sales
+                FROM ZB_T_TEMP_MARKT_SG_INFO a,
+              (SELECT art_nr,var,vk_gebi_nr,hier_lfd,
+  sum(case WHEN bewegungs_sl =1 THEN menge_stk ELSE NULL
+END ) tot_sales ,sum(case
+WHEN bewegungs_sl =2 THEN
+  menge_stk
+ELSE
+  NULL
+END ) promo_sales FROM nw_bewegung_art a
+WHERE 1=1
+AND a.bewegungs_sl IN (1,2)
+AND a.zeit_id= pi_zeit_id
+group by a.art_nr,a.var,vk_gebi_nr,a.hier_lfd) store_sales
+                 WHERE a.art_nr = store_sales.art_nr
+               AND a.var = store_sales.var
+			   --AND a.vk_gebi_nr=store_sales.vk_gebi_nr
+               AND a.hier_lfd =store_sales.hier_lfd
+               AND EXISTS ( SELECT
+    1
+FROM
+    ma_nww_hier_var_vk_geb_info so
+WHERE
+        1 = 1
+    AND sell_out_ind = 1
+    AND so.art_nr = store_sales.art_nr
+    AND so.var = store_sales.var
+    AND so.vk_gebi_nr = store_sales.vk_gebi_nr
+    and trunc(sysdate) between so.gueltig_ab and so.gueltig_bis
+)
+   group by a.hier_lfd, a.art_nr, a.var, a.gebi_nr
+                    ) b
+ ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = b.art_nr and ztms.var=b.var and ztms.gebi_nr=b.gebi_nr and ztms.hier_lfd=b.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.sellout_stock_sales=b.sellout_stock_sales
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,sellout_stock_sales)
+    VALUES (lbestell_dat, b.art_nr,b.var,b.gebi_nr,b.hier_lfd,b.sellout_stock_sales);
+    
+   COMMIT; 
+   
+ --------------------------------------------------------------------------------------------------
+
+
+-----------------------------------------------------------------------------------------------------------    
+   
+-- GMS sales
+
+lv_sales:='merge into zb_t_markt_sales ztms
+ USING (SELECT DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,store_sales.tot_sales,store_sales.promo_sales,store_sales.STD_SALES
+                FROM (select distinct art.hier_lfd, art.art_nr, art.var, art.gebi_nr from zb_rt_bkz2_view BKZ,ZB_T_TEMP_MARKT_SG_INFO art
+where 1=1
+and art.hier_lfd=bkz.hier_lfd
+and trunc(sysdate) between gueltig_ab and gueltig_bis
+and kz_wws=814) a,
+              (SELECT TRUNC(TRANS_DAT),ART_NR,VAR,GEBI,HIER_LFD,TOT_SALES,PROMO_SALES,STD_SALES FROM ZB_T_MARKT_SALES_GMS where trunc(trans_dat)=:lbestell_dat ) store_sales
+                 WHERE a.art_nr = store_sales.art_nr
+               AND (a.var = store_sales.var or store_sales.var is null)
+			   AND (a.gebi_nr=store_sales.gebi or  store_sales.gebi is null)
+               AND a.hier_lfd =store_sales.hier_lfd
+                                  ) b
+ ON (ztms.trans_dat=:lbestell_dat and ztms.art_nr = b.art_nr and ztms.var=b.var and ztms.gebi_nr=b.gebi_nr and ztms.hier_lfd=b.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.tot_sales = b.tot_sales,ztms.promo_sales=b.promo_sales,ztms.std_sales=b.std_sales
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,tot_sales,promo_sales,std_sales)
+    VALUES (:lbestell_dat, b.art_nr,b.var,b.gebi_nr,b.hier_lfd,b.tot_sales,b.promo_sales,b.std_sales)';
+
+	EXECUTE IMMEDIATE lv_sales USING lbestell_dat,lbestell_dat,lbestell_dat;
+
+      COMMIT;
+	  
+	   EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler gms sales : ' || sqlerrm, k_prio.ERROR);
+  END;
+  
+ELSE 
+
+     merge into zb_t_markt_sales ztms
+ USING (SELECT DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,sum(store_sales.tot_sales) tot_sales,sum(store_sales.promo_sales) promo_sales
+                FROM ZB_T_TEMP_MARKT_SG_INFO a,
+              (SELECT art_nr,var,vk_gebi_nr,hier_lfd,
+  sum(case WHEN bewegungs_sl =1 THEN menge_stk ELSE NULL
+END ) tot_sales ,sum(case
+WHEN bewegungs_sl =2 THEN
+  menge_stk
+ELSE
+  NULL
+END ) promo_sales FROM nw_bewegung_art a
+WHERE 1=1
+AND a.bewegungs_sl IN (1,2)
+AND a.zeit_id= pi_zeit_id
+group by a.art_nr,a.var,vk_gebi_nr,a.hier_lfd) store_sales
+                 WHERE a.art_nr = store_sales.art_nr
+               AND a.var = store_sales.var
+			   --AND a.vk_gebi_nr=store_sales.vk_gebi_nr
+               AND a.hier_lfd =store_sales.hier_lfd
+			   group by a.hier_lfd, a.art_nr, a.var, a.gebi_nr
+                    ) b
+ ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = b.art_nr and ztms.var=b.var and ztms.gebi_nr=b.gebi_nr and ztms.hier_lfd=b.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.tot_sales = b.tot_sales,ztms.promo_sales=b.promo_sales,ztms.std_sales=(nvl(b.tot_sales,0)-nvl(b.promo_sales,0))
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,tot_sales,promo_sales,std_sales)
+    VALUES (lbestell_dat, b.art_nr,b.var,b.gebi_nr,b.hier_lfd,b.tot_sales,b.promo_sales,(nvl(b.tot_sales,0)-nvl(b.promo_sales,0)));
+
+      COMMIT;
+
+END IF;
+
+  EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler nw_bewegung_art for sales : ' || sqlerrm, k_prio.ERROR);
+  END;
+
+----------------------------------------------------------------------------------------------------------
+-- Get store gr,gr_without corr,depot transfer, and stock information
+
+PROCEDURE get_gr_stock_info(pi_trans_dat DATE DEFAULT NULL,pi_zeit_id NUMBER DEFAULT NULL)
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+k_mld_typ                     zb001k01.t_meldungs_type;
+l_mld_typ                 VARCHAR2(20) := 'UFO_ATTRIBUTES';
+lbestell_dat      DATE:=TO_DATE(pi_zeit_id,'YYYYMMDD');
+lv_gr_stock VARCHAR2(4000);
+BEGIN
+
+ --  Get the last receipt and last receipt correction and insert into zb_t_markt_sales
+ BEGIN
+  ZB010K01.log_msg(l_mld_typ ,'START SUB GR',k_prio.INFO);
+ MERGE INTO zb_t_markt_sales ztms
+    USING (SELECT  DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,last_rcpt.last_gr,last_rcpt.last_gr_corr,last_rcpt.last_rec gr_dat
+                FROM ZB_T_TEMP_MARKT_SG_INFO a, (SELECT gr.art_nr,gr.var,gr.ek_gebi_nr,gr.hier_lfd,gr.we_dat,gr.last_rec,gr.last_gr,gr.last_gr_corr from (SELECT c.art_nr, c.var, c.ek_gebi_nr, c.hier_lfd, c.we_dat,
+               MAX (we_dat) OVER (PARTITION BY c.art_nr, c.var,c.ek_gebi_nr, c.hier_lfd) last_rec,
+               SUM(c.we_menge_kolli) AS last_gr,
+               SUM(CASE
+                WHEN c.we_typ IN (1, 2)
+                 THEN NVL (c.we_menge_kolli, 0)
+               ELSE NULL
+               END) AS last_gr_corr
+          FROM nw_we_pos c
+    group by c.art_nr,c.var,c.ek_gebi_nr,c.hier_lfd,c.we_dat) gr
+ WHERE we_dat = gr.last_rec) last_rcpt
+ WHERE   a.art_nr = last_rcpt.art_nr
+               AND a.var = last_rcpt.var
+               AND a.gebi_nr=last_rcpt.ek_gebi_nr
+               AND a.hier_lfd =last_rcpt.hier_lfd) b
+    ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = b.art_nr and ztms.var=b.var and ztms.gebi_nr=b.gebi_nr and ztms.hier_lfd=b.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.last_recpt = b.last_gr,ztms.last_recpt_corr=b.last_gr_corr,ztms.LAST_RECPT_DAT=b.gr_dat,ztms.last_recpt_corr_dat=b.gr_dat
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,last_recpt,last_recpt_corr,last_recpt_dat,last_recpt_corr_dat)
+    VALUES (lbestell_dat, b.art_nr,b.var,b.gebi_nr,b.hier_lfd,b.last_gr,b.last_gr_corr,b.gr_dat,b.gr_dat);
+     COMMIT;
+	 
+	   IF l_CONSIDER_GMS_SALES_DATA='J' 
+THEN
+
+BEGIN
+lv_gr_stock:='
+MERGE INTO zb_t_markt_sales ztms
+    USING (SELECT  DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,last_recpt,last_recpt_corr,LAST_RECPT_DAT,last_recpt_corr_dat
+                FROM (select distinct art.hier_lfd, art.art_nr, art.var, art.gebi_nr from zb_rt_bkz2_view BKZ,ZB_T_TEMP_MARKT_SG_INFO art
+where 1=1
+and art.hier_lfd=bkz.hier_lfd
+and trunc(sysdate) between gueltig_ab and gueltig_bis
+and kz_wws=814) a, (SELECT TRUNC(TRANS_DAT),ART_NR,VAR,GEBI,HIER_LFD,last_recpt,last_recpt_corr,
+                LAST_RECPT_DAT,last_recpt_corr_dat FROM ZB_T_MARKT_SALES_GMS WHERE TRUNC(TRANS_DAT)=:lbestell_dat) GR
+                WHERE   a.art_nr = GR.art_nr
+               AND a.var = GR.var
+               AND a.gebi_nr=GR.gebi
+               AND a.hier_lfd =GR.hier_lfd) b
+    ON (ztms.trans_dat=:lbestell_dat and ztms.art_nr = b.art_nr and ztms.var=b.var and ztms.gebi_nr=b.gebi_nr and ztms.hier_lfd=b.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.last_recpt = b.last_recpt,ztms.last_recpt_corr=b.last_recpt_corr,ztms.LAST_RECPT_DAT=b.LAST_RECPT_DAT,ztms.last_recpt_corr_dat=b.last_recpt_corr_dat
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,last_recpt,last_recpt_corr,last_recpt_dat,last_recpt_corr_dat)
+    VALUES (:lbestell_dat, b.art_nr,b.var,b.gebi_nr,b.hier_lfd,b.last_recpt,b.last_recpt_corr,b.last_recpt_dat,b.last_recpt_corr_dat)';
+	
+		EXECUTE IMMEDIATE lv_gr_stock USING lbestell_dat,lbestell_dat,lbestell_dat;  
+     COMMIT;
+	 
+	 EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler GMS gr and gr_corr : ' || sqlerrm, k_prio.ERROR);
+  END;
+
+END IF;
+
+
+EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler nw_we_pos for gr and gr_corr : ' || sqlerrm, k_prio.ERROR);
+  END;
+     ZB010K01.log_msg(l_mld_typ ,'END SUB GR',k_prio.INFO);
+    -- Get the last stock correction and insert into zb_t_markt_sales
+       BEGIN
+        ZB010K01.log_msg(l_mld_typ ,'START STOCK',k_prio.INFO);
+  
+ IF l_CONSIDER_GMS_SALES_DATA='J'
+THEN
+BEGIN
+
+      MERGE INTO zb_t_markt_sales ztms
+    USING   (select * from  (
+SELECT art_nr, var,gebi_nr,vk_gebi_nr, hier_lfd, zeit_id, SUM(menge_kolli) menge_kolli,
+               MAX (x.zeit_id) OVER (PARTITION BY art_nr, var,vk_gebi_nr, hier_lfd) last_stk_rec
+               from (
+select c.art_nr, c.var,a.gebi_nr,c.vk_gebi_nr, c.hier_lfd, c.zeit_id, c.menge_kolli menge_kolli
+from ZB_T_TEMP_MARKT_SG_INFO    a ,nw_bewegung_korr_art_bv c
+where 1=1
+and  a.art_nr = c.art_nr
+AND a.var = c.var
+AND c.vk_gebi_nr= a.vk_gebi_nr
+AND a.hier_lfd =c.hier_lfd
+AND EXISTS ( SELECT
+    1
+FROM
+    ma_nww_hier_var_vk_geb_info so
+WHERE
+        1 = 1
+    AND sell_out_ind = 1
+    AND so.art_nr = c.art_nr
+    AND so.var = c.var
+    AND so.vk_gebi_nr = a.vk_gebi_nr
+    and trunc(sysdate) between so.gueltig_ab and so.gueltig_bis
+             ))  x
+ group by x.art_nr, x.var,x.gebi_nr,x.vk_gebi_nr, x.hier_lfd, x.zeit_id
+
+ ) where 1=1
+and zeit_id = last_stk_rec) last_stk
+     ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = last_stk.art_nr and ztms.var=last_stk.var and ztms.gebi_nr=last_stk.gebi_nr and ztms.hier_lfd=last_stk.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.sellout_stock = last_stk.menge_kolli
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,sellout_stock)
+    VALUES (lbestell_dat, last_stk.art_nr,last_stk.var,last_stk.gebi_nr,last_stk.hier_lfd,last_stk.menge_kolli );
+
+
+commit;
+
+   MERGE INTO zb_t_markt_sales ztms
+    USING   (select * from  (
+SELECT art_nr, var,gebi_nr,vk_gebi_nr, hier_lfd, zeit_id, SUM(menge_kolli) menge_kolli,
+               MAX (x.zeit_id) OVER (PARTITION BY art_nr, var,vk_gebi_nr, hier_lfd) last_stk_rec
+               from (
+select c.art_nr, c.var,a.gebi_nr,c.vk_gebi_nr, c.hier_lfd, c.zeit_id, c.menge_kolli menge_kolli
+from ZB_T_TEMP_MARKT_SG_INFO    a ,nw_bewegung_korr_art_bv c
+where 1=1
+and  a.art_nr = c.art_nr
+AND a.var = c.var
+AND c.vk_gebi_nr= a.vk_gebi_nr
+AND a.hier_lfd =c.hier_lfd
+AND NOT EXISTS ( SELECT
+    1
+FROM
+    ma_nww_hier_var_vk_geb_info so
+WHERE
+        1 = 1
+    AND sell_out_ind = 1
+    AND so.art_nr = c.art_nr
+    AND so.var = c.var
+    AND so.vk_gebi_nr = a.vk_gebi_nr
+    and trunc(sysdate) between so.gueltig_ab and so.gueltig_bis
+             ))  x
+ group by x.art_nr, x.var,x.gebi_nr,x.vk_gebi_nr, x.hier_lfd, x.zeit_id
+
+ ) where 1=1
+and zeit_id = last_stk_rec) last_stk
+     ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = last_stk.art_nr and ztms.var=last_stk.var and ztms.gebi_nr=last_stk.gebi_nr and ztms.hier_lfd=last_stk.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.last_stk_corr = last_stk.menge_kolli,ztms.last_stk_dat=TO_DATE(last_stk.zeit_id,'YYYYMMDD')
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,last_stk_corr,last_stk_dat)
+    VALUES (lbestell_dat, last_stk.art_nr,last_stk.var,last_stk.gebi_nr,last_stk.hier_lfd,last_stk.menge_kolli,TO_DATE(last_stk.zeit_id,'YYYYMMDD') );
+ 
+ COMMIT;
+
+
+
+ lv_gr_stock :='MERGE INTO zb_t_markt_sales ztms
+    USING  (
+SELECT a.art_nr, a.var,a.gebi_nr,a.hier_lfd,last_stk_corr,last_stk_dat from (select distinct art.hier_lfd, art.art_nr, art.var,art.gebi_nr from zb_rt_bkz2_view BKZ,ZB_T_TEMP_MARKT_SG_INFO art
+where 1=1
+and art.hier_lfd=bkz.hier_lfd
+and trunc(sysdate) between gueltig_ab and gueltig_bis
+and kz_wws=814) a ,
+(SELECT TRUNC(TRANS_DAT),ART_NR,VAR,GEBI,HIER_LFD,last_stk_corr,last_stk_dat FROM ZB_T_MARKT_SALES_GMS WHERE TRUNC(TRANS_DAT)=:lbestell_dat) c
+
+where 1=1
+and  a.art_nr = c.art_nr
+AND a.var = c.var
+AND c.gebi= a.gebi_nr
+AND a.hier_lfd =c.hier_lfd
+             )  x
+
+     ON (ztms.trans_dat=:lbestell_dat and ztms.art_nr = x.art_nr and ztms.var=x.var and ztms.gebi_nr=x.gebi_nr and ztms.hier_lfd=x.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.last_stk_corr = x.last_stk_corr,ztms.last_stk_dat=x.last_stk_dat
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,last_stk_corr,last_stk_dat)
+    VALUES (:lbestell_dat, x.art_nr,x.var,x.gebi_nr,x.hier_lfd,x.last_stk_corr,x.last_stk_dat)';
+
+
+  EXECUTE IMMEDIATE lv_gr_stock USING lbestell_dat,lbestell_dat,lbestell_dat;
+
+  COMMIT;
+ 
+  EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler nw_bewegung_korr_art_bv for stock: ' || sqlerrm, k_prio.ERROR);
+  END;
+
+ELSE
+
+  MERGE INTO zb_t_markt_sales ztms
+    USING   (select * from  (
+SELECT art_nr, var,gebi_nr,vk_gebi_nr, hier_lfd, zeit_id, SUM(menge_kolli) menge_kolli,
+               MAX (x.zeit_id) OVER (PARTITION BY art_nr, var,vk_gebi_nr, hier_lfd) last_stk_rec
+               from (
+select c.art_nr, c.var,a.gebi_nr,c.vk_gebi_nr, c.hier_lfd, c.zeit_id, c.menge_kolli menge_kolli
+from ZB_T_TEMP_MARKT_SG_INFO    a ,nw_bewegung_korr_art_bv c
+where 1=1
+and  a.art_nr = c.art_nr
+AND a.var = c.var
+AND c.vk_gebi_nr= a.vk_gebi_nr
+AND a.hier_lfd =c.hier_lfd
+             )  x
+ group by x.art_nr, x.var,x.gebi_nr,x.vk_gebi_nr, x.hier_lfd, x.zeit_id
+
+ ) where 1=1
+and zeit_id = last_stk_rec) last_stk
+     ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = last_stk.art_nr and ztms.var=last_stk.var and ztms.gebi_nr=last_stk.gebi_nr and ztms.hier_lfd=last_stk.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.last_stk_corr = last_stk.menge_kolli,ztms.last_stk_dat=TO_DATE(last_stk.zeit_id,'YYYYMMDD')
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,last_stk_corr,last_stk_dat)
+    VALUES (lbestell_dat, last_stk.art_nr,last_stk.var,last_stk.gebi_nr,last_stk.hier_lfd,last_stk.menge_kolli,TO_DATE(last_stk.zeit_id,'YYYYMMDD') );
+ COMMIT;
+
+ end if;
+
+
+    EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler nw_bewegung_korr_art_bv for stock: ' || sqlerrm, k_prio.ERROR);
+  END;
+    ZB010K01.log_msg(l_mld_typ ,'END STOCK',k_prio.INFO);
+
+  -- get depot transfter
+      BEGIN
+      ZB010K01.log_msg(l_mld_typ ,'START DEPOT',k_prio.INFO);
+     MERGE INTO zb_t_markt_sales ztms
+    USING (SELECT DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,depot.menge_kolli depot_transfer
+                FROM ZB_T_TEMP_MARKT_SG_INFO a, (SELECT stk.art_nr, stk.var,stk.vk_gebi_nr, stk.hier_lfd, stk.menge_kolli  FROM
+                (SELECT c.art_nr, c.var,c.vk_gebi_nr, c.hier_lfd, SUM(c.menge_kolli) menge_kolli
+              FROM nw_bewegung_korr_art_bv c
+                where c.bv_art=34
+          and zeit_id=pi_zeit_id
+          group by c.art_nr, c.var,c.vk_gebi_nr, c.hier_lfd) stk) depot
+          WHERE   a.art_nr = depot.art_nr
+               AND a.var = depot.var
+                     AND a.vk_gebi_nr=depot.vk_gebi_nr
+               AND a.hier_lfd =depot.hier_lfd) c
+    ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = c.art_nr and ztms.var=c.var and ztms.gebi_nr=c.gebi_nr and ztms.hier_lfd=c.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.depot_transfer = c.depot_transfer
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,depot_transfer)
+    VALUES (lbestell_dat, c.art_nr,c.var,c.gebi_nr,c.hier_lfd,c.depot_transfer);
+     COMMIT;
+
+	       IF l_CONSIDER_GMS_SALES_DATA='J' 
+      THEN
+BEGIN
+lv_gr_stock:='
+ MERGE INTO zb_t_markt_sales ztms
+    USING (SELECT DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,depot_transfer
+                FROM (select distinct art.hier_lfd, art.art_nr, art.var, art.gebi_nr from zb_rt_bkz2_view BKZ,ZB_T_TEMP_MARKT_SG_INFO art
+where 1=1
+and art.hier_lfd=bkz.hier_lfd
+and trunc(sysdate) between gueltig_ab and gueltig_bis
+and kz_wws=814) a, (SELECT TRUNC(TRANS_DAT),ART_NR,VAR,GEBI,HIER_LFD,depot_transfer FROM ZB_T_MARKT_SALES_GMS
+                WHERE TRUNC(TRANS_DAT)=:lbestell_dat) depot
+          WHERE   a.art_nr = depot.art_nr
+               AND a.var = depot.var
+                     AND a.gebi_nr=depot.gebi
+               AND a.hier_lfd =depot.hier_lfd) c
+    ON (ztms.trans_dat=:lbestell_dat and ztms.art_nr = c.art_nr and ztms.var=c.var and ztms.gebi_nr=c.gebi_nr and ztms.hier_lfd=c.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.depot_transfer = c.depot_transfer
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,depot_transfer)
+    VALUES (:lbestell_dat, c.art_nr,c.var,c.gebi_nr,c.hier_lfd,c.depot_transfer)';
+
+
+
+		EXECUTE IMMEDIATE lv_gr_stock USING lbestell_dat,lbestell_dat,lbestell_dat;
+
+     COMMIT;
+
+EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler GMS depot: ' || sqlerrm, k_prio.ERROR);
+  END;
+END IF;
+eXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler nw_bewegung_korr_art_bv for depot: ' || sqlerrm, k_prio.ERROR);
+  END;
+      ZB010K01.log_msg(l_mld_typ ,'END DEPOT',k_prio.INFO);
+
+EXCEPTION
+ WHEN OTHERS
+ THEN
+  zb010k01.log_msg (l_mld_typ,
+                    'Fehler get_gr_stock_info main : ' || SQLERRM,
+                    k_prio.error
+                   );
+END;
+
+------------------------------------------------------------------
+-- get the store stock
+------------------------------------------------------------------
+
+PROCEDURE get_store_stock(pi_trans_dat DATE DEFAULT NULL,pi_zeit_id NUMBER DEFAULT NULL)
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+k_mld_typ                     zb001k01.t_meldungs_type;
+l_mld_typ                 VARCHAR2(20) := 'UFO_ATTRIBUTES';
+l_lief_nr                 NUMBER;
+lbestell_dat      DATE:=TO_DATE(pi_zeit_id,'YYYYMMDD');
+lv_store_stock VARCHAR2(4000);
+BEGIN
+
+--  Get the store stock  and insert into zb_t_markt_sales
+
+     merge into zb_t_markt_sales ztms
+ USING (SELECT SUM(storeStock) AS storeStock ,storeHierLfd,art_nr,var,gebi_nr
+    FROM
+   ( SELECT distinct
+      NVL(naba.menge_stk, 0) AS storeStock ,
+      naba.hier_lfd AS storeHierLfd,
+      naba.art_nr as art_nr,
+      naba.var as var,
+      naba.ek_gebi_nr gebi_nr
+      FROM
+      NW_ART_BESTAND_AKT naba ,
+      ma_nww_aufl_dat mnad,
+	  ZB_T_TEMP_MARKT_SG_INFO a
+      
+    WHERE 1 = 1
+      AND naba.bkz_grp = (
+        SELECT bkz_grp
+          FROM nw_t_hier_gruppe
+        WHERE 1    =1
+          AND whoami = (
+            SELECT inhalt_number
+            FROM nw_t_param_wert
+            WHERE name = 'WHOAMI' AND id = 1
+          )
+          AND hier_lfd = naba.hier_lfd
+          AND TRUNC(sysdate) BETWEEN TRUNC(gueltig_ab) AND TRUNC(gueltig_bis)
+          AND rownum =1
+        )
+	  AND a.art_nr=mnad.art_nr
+      AND a.var=mnad.var
+      AND a.gebi_nr=mnad.ek_gebi_nr
+      AND a.hier_lfd=mnad.hier_lfd
+      AND naba.bestand_art_sl =1
+      AND naba.art_nr         = mnad.art_nr
+      AND naba.var            = mnad.var
+      AND naba.ek_gebi_nr     = mnad.ek_gebi_nr
+      AND naba.hier_lfd       = mnad.hier_lfd
+      AND naba.vk_gebi_nr     = mnad.vk_gebi_nr
+      AND mnad.sperr_stat     <= 2
+      AND TRUNC(sysdate) BETWEEN TRUNC(mnad.gueltig_ab) AND TRUNC(mnad.gueltig_bis)
+   )
+      GROUP BY storeHierLfd,art_nr,var,gebi_nr) b
+
+ ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = b.art_nr and ztms.var=b.var and ztms.gebi_nr=b.gebi_nr and ztms.hier_lfd=b.storeHierLfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms. menge_stk = b.storeStock
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd, menge_stk)
+    VALUES (lbestell_dat, b.art_nr,b.var,b.gebi_nr,b.storeHierLfd,b.storeStock);
+
+      COMMIT;
+
+  IF l_CONSIDER_GMS_SALES_DATA='J'
+   THEN
+begin
+
+ lv_store_stock:=
+'merge into zb_t_markt_sales ztms
+ USING (SELECT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,stk.menge_stk
+      FROM 
+
+	  (select distinct art.hier_lfd, art.art_nr, art.var, art.gebi_nr from zb_rt_bkz2_view BKZ,ZB_T_TEMP_MARKT_SG_INFO art
+where 1=1
+and art.hier_lfd=bkz.hier_lfd
+and trunc(sysdate) between gueltig_ab and gueltig_bis
+and kz_wws=814) a,(SELECT TRUNC(TRANS_DAT),ART_NR,VAR,GEBI,HIER_LFD,menge_stk FROM ZB_T_MARKT_SALES_GMS WHERE TRUNC(TRANS_DAT)=:lbestell_dat) STK
+
+    WHERE 1 = 1
+    and  a.art_nr=stk.art_nr
+      and a.var=stk.var
+      and a.gebi_nr=stk.gebi
+      and a.hier_lfd=stk.hier_lfd) b
+
+ ON (ztms.trans_dat=:lbestell_dat and ztms.art_nr = b.art_nr and ztms.var=b.var and ztms.gebi_nr=b.gebi_nr and ztms.hier_lfd=b.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms. menge_stk = b.menge_stk
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd, menge_stk)
+    VALUES (:lbestell_dat, b.art_nr,b.var,b.gebi_nr,b.hier_lfd,b.menge_stk)';
+
+EXECUTE IMMEDIATE lv_store_stock USING lbestell_dat,lbestell_dat,lbestell_dat;  
+      
+ COMMIT;
+EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler GMS store stock : ' || sqlerrm, k_prio.ERROR);
+  END;
+
+ end if;
+
+  EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler store stock : ' || sqlerrm, k_prio.ERROR);
+  END;
+
+---------------------------------------------------------------	
+-- get valid stores for store percentage distribution
+---------------------------------------------------------------
+PROCEDURE init_stores4storedistpct(
+pi_trans_dat DATE DEFAULT NULL)
+AS
+  CURSOR c_stores (
+    cp_siebel    NUMBER,
+    cp_trans_dat DATE) IS
+    SELECT DISTINCT bkz.hier_lfd,
+                    bkz.bname
+    FROM   rt_bkz2 bkz,
+           rt_vl2 vl
+    WHERE  vl.hier_lfd IN (SELECT DISTINCT hier_lfd
+                           FROM   zb_vl
+                           WHERE  kz_aktiv = 1)
+           -- cp_hier_lfd
+           AND ( Trunc (cp_trans_dat) BETWEEN vl.gueltig_ab AND vl.gueltig_bis
+                  OR vl.gueltig_ab >= Trunc (cp_trans_dat) )
+           AND vl.vl = bkz.vl
+           AND Nvl (bkz.kz_bkz_art, 0) = 0
+           AND Nvl (bkz.kz_schliessung, 0) = 0
+           AND bkz.kz_wws != 899
+           AND bkz.bkz != cp_siebel
+           AND ( Trunc (cp_trans_dat) BETWEEN bkz.gueltig_ab AND bkz.gueltig_bis
+                  OR bkz.gueltig_ab >= Trunc (cp_trans_dat) )
+           AND bkz.hier_lfd NOT IN (SELECT zbm.hier_lfd
+                                    FROM   zb_bkz_maintenance zbm
+                                    WHERE  is_closed = 1
+                                           AND Trunc (cp_trans_dat) BETWEEN
+                                               zbm.gueltig_ab AND
+                                               zbm.gueltig_bis)
+           AND NOT EXISTS (SELECT 1
+                           FROM   rt_bkz_sonderprozesse
+                           WHERE  hier_lfd = bkz.hier_lfd
+                                  AND sonderprozess_id IN ( 3, 9, 10 )
+                                  AND Trunc (cp_trans_dat) BETWEEN
+                                      gueltig_ab AND gueltig_bis)
+    ORDER  BY bkz.hier_lfd;
+  l_siebel_store NUMBER;
+  TYPE r_store IS RECORD (
+    hier_lfd rt_bkz2.hier_lfd%TYPE,
+    bname rt_bkz2.bname%TYPE );
+  TYPE tab_store
+    IS TABLE OF R_STORE INDEX BY BINARY_INTEGER;
+  t_store        TAB_STORE;
+  t_ix           BINARY_INTEGER;
+  lcount         NUMBER;
+  l_trans_dat    DATE ;
+  l_rc           VARCHAR2(512);
+  e_error EXCEPTION;
+  k_prio         zb001k01.t_meldungs_prio;
+  k_mld_typ      zb001k01.t_meldungs_type;
+  l_mld_typ      VARCHAR2(20) := 'UFO_ATTRIBUTES';
+BEGIN
+    l_siebel_store := c02k01.C02p02_get_par_n ('ZB', 'SIEBEL_STORE', 555);
+    l_trans_dat:=pi_trans_dat;
+
+    t_ix := 0;
+
+    FOR r_in IN c_stores (l_siebel_store, l_trans_dat) LOOP
+        t_ix := t_ix + 1;
+
+        T_store (t_ix).hier_lfd := r_in.hier_lfd;
+
+        T_store (t_ix).bname := r_in.bname;
+    END LOOP;
+
+    IF t_ix = 0 THEN
+      l_rc := 'No Stores found ';
+
+      zb010k01.Log_msg(l_mld_typ, l_rc
+                                  || SQLERRM, k_prio.error);
+
+      RAISE e_error;
+    END IF;
+
+    FOR t_ix IN t_store.first .. t_store.last LOOP
+        BEGIN
+            FOR lrec IN (SELECT eksg
+                         FROM   zb_eksg_xd
+                         ORDER  BY eksg) LOOP
+                SELECT Count (1)
+                INTO   lcount
+                FROM   zb_store_pct_dist st
+                WHERE  st.eksg = lrec.eksg
+                       AND st.hier_lfd = T_store (t_ix).hier_lfd;
+
+                IF lcount = 0 THEN	  
+-- insert valid stores for store distributions
+                  INSERT INTO zb_store_pct_dist
+                  VALUES      (zb_store_pct_dist_seq.NEXTVAL,
+                               lrec.eksg,
+                               T_store (t_ix).hier_lfd,
+                               1,
+                               'AUTO',
+                               pi_trans_dat ,
+                               'AUTO',
+                               pi_trans_dat );
+                END IF;
+            END LOOP;
+        EXCEPTION
+            WHEN OTHERS THEN
+              zb010k01.Log_msg(l_mld_typ, 'error while inserting valid stores '
+                                          || SQLERRM, k_prio.error);
+        END;
+    END LOOP;
+
+    COMMIT;
+    BEGIN	  
+-- delete invalid stores from zb_store_pct_dist table 
+  DELETE
+  FROM zb_store_pct_dist st
+  WHERE NOT EXISTS
+    (SELECT 1
+    FROM zb_rt_bkz2_view bkz
+    WHERE bkz.hier_lfd=st.hier_lfd
+    AND TRUNC(pi_trans_dat) BETWEEN bkz.gueltig_ab AND bkz.gueltig_bis
+    );
+EXCEPTION
+WHEN OTHERS THEN
+  zb010k01.Log_msg(l_mld_typ, 'error while deleting invalid stores' || SQLERRM, k_prio.error);
+END; 
+    COMMIT;
+
+EXCEPTION
+  WHEN OTHERS THEN
+             zb010k01.Log_msg(l_mld_typ,
+             'error in main block of get valid stores'
+             || SQLERRM, k_prio.error);
+END init_stores4storedistpct;
+-------------------------------------------------------------------
+
+--GET PROMO_ID, PROMO_BUDGET AND GMS_STO_NO 
+
+PROCEDURE get_gms_promo_info(pi_trans_dat DATE DEFAULT NULL)
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+k_mld_typ                     zb001k01.t_meldungs_type;
+l_mld_typ                 VARCHAR2(20) := 'UFO_ATTRIBUTES';
+l_trans_dat date;
+lv_promo VARCHAR2(4000);
+
+BEGIN
+l_trans_dat :=pi_trans_dat-1;
+IF l_CONSIDER_GMS_SALES_DATA='J' 
+THEN
+
+lv_promo :=
+
+  'merge into zb_t_markt_sales ztms
+ USING (SELECT DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,promo.GMS_ST_NO,promo.PROMO_ID,promo.PROMO_BUDGET,promo.SELLOUT_STOCK,promo.SELLOUT_STOCK_SALES,promo.SELLOUT_DMS
+                FROM (select distinct art.hier_lfd, art.art_nr, art.var, art.gebi_nr from zb_rt_bkz2_view BKZ,ZB_T_TEMP_MARKT_SG_INFO art
+where 1=1
+and art.hier_lfd=bkz.hier_lfd
+and trunc(sysdate) between gueltig_ab and gueltig_bis
+and kz_wws=814) a,
+              (SELECT TRUNC(TRANS_DAT),ART_NR,VAR,GEBI,HIER_LFD,PROMO_ID,PROMO_BUDGET,GMS_ST_NO,SELLOUT_STOCK,SELLOUT_STOCK_SALES,SELLOUT_DMS 
+              FROM ZB_T_MARKT_SALES_GMS where trunc(trans_dat)=:l_trans_dat) promo
+                 WHERE a.art_nr = promo.art_nr
+				 and a.var=promo.var
+			   AND a.gebi_nr=promo.gebi
+               AND a.hier_lfd =promo.hier_lfd
+                                  ) b
+ ON (ztms.trans_dat=:l_trans_dat and ztms.art_nr = b.art_nr and ztms.var=b.var and ztms.gebi_nr=b.gebi_nr and ztms.hier_lfd=b.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.GMS_ST_NO = b.GMS_ST_NO,ztms.PROMO_ID=b.PROMO_ID,ztms.PROMO_BUDGET=b.PROMO_BUDGET,ztms.SELLOUT_STOCK=b.SELLOUT_STOCK,ztms.SELLOUT_STOCK_SALES=b.SELLOUT_STOCK_SALES,ztms.SELLOUT_DMS=b.SELLOUT_DMS
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,GMS_ST_NO,PROMO_ID,PROMO_BUDGET,SELLOUT_STOCK,SELLOUT_STOCK_SALES,SELLOUT_DMS)
+    VALUES (:l_trans_dat, b.art_nr,b.var,b.gebi_nr,b.hier_lfd,b.GMS_ST_NO,b.PROMO_ID,b.PROMO_BUDGET,b.SELLOUT_STOCK,b.SELLOUT_STOCK_SALES,b.SELLOUT_DMS)'
+;
+
+EXECUTE IMMEDIATE lv_promo 
+USING l_trans_dat,l_trans_dat,l_trans_dat;
+
+
+
+      COMMIT;
+
+END IF;
+
+  EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler promo details : ' || sqlerrm, k_prio.ERROR);
+  END;
+
+------------------------------------------------------------------
+-- get the shrinkage stock correction values and quantities
+------------------------------------------------------------------
+
+PROCEDURE get_shrinkage_stoc_corr(pi_trans_dat DATE DEFAULT NULL)
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+k_mld_typ                     zb001k01.t_meldungs_type;
+l_mld_typ                 VARCHAR2(20) := 'SHRINKAGE_STOCK';
+lbestell_dat      DATE:=pi_trans_dat-1;
+
+BEGIN
+--  Get the shrinkage stoc correction and insert into zb_t_markt_sales
+    MERGE INTO zb_t_markt_sales ztms
+    USING (SELECT  DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,shrink_corr.shrk_qty_7,shrink_corr.shrk_qty_28,shrink_corr.shrk_val_7 ,shrink_corr.shrk_val_28
+                FROM ZB_T_TEMP_MARKT_SG_INFO a, (SELECT scl_28.hier_lfd,
+       scl_28.art_nr,
+       scl_28.var,
+--       scl_28.vk_gebi_nr,
+       scl_28.shrk_qty_28,
+       Round(scl_28.shrk_val_28,2) shrk_val_28,
+       scl_7.shrk_qty_7,
+       Round(scl_7.shrk_val_7,2) shrk_val_7
+FROM   (
+                SELECT   a.hier_lfd,
+                         a.art_nr,
+                         a.var,
+                        -- a.vk_gebi_nr,
+                         min(c.gebi)                   suc,
+                         SUM(a.menge_kolli*c.gebi)shrk_qty_7,
+                         SUM(a.wert_vk_netto)     shrk_val_7
+                FROM     nw_bv_dat a,
+                         zb_projektartikel_xd b,
+                         ma_gebinde c,
+                         zb_projekte_xd d,
+                         zb_eksg_xd e
+                WHERE    Trunc(a.bv_dat)>=Trunc(SYSDATE)-7
+               -- AND      a.bv_art IN nvl(:shrink_stoc_corr_typ,1)
+		  AND a.bv_art IN (SELECT distinct regexp_substr(nvl(shrinkage_stoc_corr_typ,0), '[^,]+', 1, LEVEL)
+          FROM zb_eksg_xd where eksg_xd_id=d.eksg_xd_id
+          CONNECT BY regexp_substr(shrinkage_stoc_corr_typ, '[^,]+', 1, LEVEL) IS NOT NULL)
+                AND      a.art_nr=b.art_nr
+                AND      a.var=b.var
+                AND      trunc(SYSDATE) BETWEEN b.gueltig_ab AND      b.gueltig_bis
+                AND      b.projekt_xd_id=d.projekt_xd_id
+                AND      trunc(SYSDATE) BETWEEN d.zeitr_von AND      d.zeitr_bis
+                AND      d.eksg_xd_id=e.eksg_xd_id
+                AND      a.art_nr=c.art_nr
+                AND      a.vk_gebi_nr=c.gebi_nr
+                GROUP BY a.hier_lfd,
+                         a.art_nr,
+                         a.var
+                       --  a.vk_gebi_nr,
+                         --c.gebi
+                ORDER BY 1,
+                         2,
+                         3,
+                         4) scl_7,
+       (
+                SELECT   a.hier_lfd,
+                         a.art_nr,
+                         a.var,
+                        -- a.vk_gebi_nr,
+                         min(c.gebi)                   suc,
+                         SUM(a.menge_kolli*c.gebi)shrk_qty_28,
+                         SUM(a.wert_vk_netto)     shrk_val_28
+                FROM     nw_bv_dat a,
+                         zb_projektartikel_xd b,
+                         ma_gebinde c,
+                         zb_projekte_xd d,
+                         zb_eksg_xd e
+                WHERE    trunc(a.bv_dat)>=trunc(SYSDATE)-28
+                --AND      a.bv_art IN nvl(:shrink_stoc_corr_typ,1)
+			AND a.bv_art IN (SELECT distinct regexp_substr(nvl(shrinkage_stoc_corr_typ,0), '[^,]+', 1, LEVEL)
+              FROM zb_eksg_xd where eksg_xd_id=d.eksg_xd_id
+             CONNECT BY regexp_substr(shrinkage_stoc_corr_typ, '[^,]+', 1, LEVEL) IS NOT NULL)
+                AND      a.art_nr=b.art_nr
+                AND      a.var=b.var
+                AND      trunc(SYSDATE) BETWEEN b.gueltig_ab AND      b.gueltig_bis
+                AND      b.projekt_xd_id=d.projekt_xd_id
+                AND      trunc(SYSDATE) BETWEEN d.zeitr_von AND      d.zeitr_bis
+                AND      d.eksg_xd_id=e.eksg_xd_id
+                AND      a.art_nr=c.art_nr
+                AND      a.vk_gebi_nr=c.gebi_nr
+                GROUP BY a.hier_lfd,
+                         a.art_nr,
+                         a.var
+                        -- a.vk_gebi_nr,
+                         --c.gebi
+                ORDER BY 1,
+                         2,
+                         3,
+                         4) scl_28
+WHERE  scl_28.hier_lfd=scl_7.hier_lfd(+)
+AND    scl_28.art_nr=scl_7.art_nr(+) 
+AND scl_28.var=scl_7.var(+) 
+--AND scl_28.vk_gebi_nr=scl_7.vk_gebi_nr(+)
+AND    nvl(scl_28.shrk_val_28,0)!=0 order by 1,2,3,4) shrink_corr
+ WHERE   a.art_nr = shrink_corr.art_nr
+               AND a.var = shrink_corr.var
+              -- AND a.gebi_nr=shrink_corr.ek_gebi_nr
+               AND a.hier_lfd =shrink_corr.hier_lfd) b
+    ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = b.art_nr and ztms.var=b.var  and ztms.gebi_nr=b.gebi_nr
+	and ztms.hier_lfd=b.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.shrinkage_stoc_val_7 = b.shrk_val_7,ztms.shrinkage_stoc_val_28=b.shrk_val_28,ztms.shrinkage_stoc_qty_7=b.shrk_qty_7,ztms.shrinkage_stoc_qty_28=b.shrk_qty_28
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,shrinkage_stoc_val_7,shrinkage_stoc_val_28,shrinkage_stoc_qty_7,shrinkage_stoc_qty_28)
+    VALUES (lbestell_dat,b.art_nr,b.var,b.gebi_nr,b.hier_lfd,b.shrk_val_7,b.shrk_val_28,b.shrk_qty_7,b.shrk_qty_28);
+
+      COMMIT;
+
+  EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler shrinkage stock : ' || sqlerrm, k_prio.ERROR);
+  END;
+
+
+------------------------------------------------------------------
+-- get the shrinkage price values 
+------------------------------------------------------------------
+
+PROCEDURE get_shrinkage_price_values(pi_trans_dat DATE DEFAULT NULL)
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+k_mld_typ                     zb001k01.t_meldungs_type;
+l_mld_typ                 VARCHAR2(20) := 'SHRINKAGE_PRICE';
+lbestell_dat      DATE:=pi_trans_dat-1;
+
+BEGIN
+
+--  Get the shrinkage price values  and insert into zb_t_markt_sales
+
+ MERGE INTO zb_t_markt_sales ztms
+    USING (SELECT  DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,shrink_price.shrk_val_7 ,shrink_price.shrk_val_28
+                FROM ZB_T_TEMP_MARKT_SG_INFO a, (SELECT pc_28.hier_lfd,
+       pc_28.art_nr,
+       pc_28.var,
+--       pc_28.gebi_nr,
+       pc_28.shrk_qty_28,
+       Round(pc_28.shrk_val_28, 2) shrk_val_28,
+       pc_7.shrk_qty_7,
+       Round(pc_7.shrk_val_7, 2) shrk_val_7
+FROM   (SELECT a.hier_lfd,
+               a.art_nr,
+               a.var,
+             --  a.gebi_nr,
+			  c.gebi ,
+               Sum(a.pv_menge * c.gebi)shrk_qty_7,
+               Sum(a.pv_wert)          shrk_val_7
+        FROM   nw_pv_dat a,
+               zb_projektartikel_xd b,
+               ma_gebinde c,
+               zb_projekte_xd d,
+               zb_eksg_xd e
+        WHERE  Trunc(a.pv_dat) >= Trunc(sysdate) - 7
+               --AND a.pv_art IN Nvl(:shrink_price_corr_typ, 15)
+	AND a.pv_art   IN (SELECT distinct regexp_substr(nvl(shrinkage_price_corr_typ,0), '[^,]+', 1, LEVEL)
+           FROM zb_eksg_xd where eksg_xd_id=d.eksg_xd_id
+           CONNECT BY regexp_substr(shrinkage_price_corr_typ, '[^,]+', 1, LEVEL) IS NOT NULL)
+               AND pv_sl = 6
+               AND a.art_nr = b.art_nr
+               AND a.var = b.var
+               AND Trunc(sysdate) BETWEEN b.gueltig_ab AND b.gueltig_bis
+               AND b.projekt_xd_id = d.projekt_xd_id
+               AND Trunc(sysdate) BETWEEN d.zeitr_von AND d.zeitr_bis
+               AND d.eksg_xd_id = e.eksg_xd_id
+               AND a.art_nr = c.art_nr
+               AND a.gebi_nr = c.gebi_nr
+        GROUP  BY a.hier_lfd,
+                  a.art_nr,
+                  a.var,
+                 -- a.gebi_nr,
+                  c.gebi
+        ORDER  BY 1,
+                  2,
+                  3,
+                  4) pc_7,
+       (SELECT a.hier_lfd,
+               a.art_nr,
+               a.var,
+			   c.gebi ,
+               --a.gebi_nr,
+               Sum(a.pv_menge * c.gebi)shrk_qty_28,
+               Sum(a.pv_wert)          shrk_val_28
+        FROM   nw_pv_dat a,
+               zb_projektartikel_xd b,
+               ma_gebinde c,
+               zb_projekte_xd d,
+               zb_eksg_xd e
+        WHERE  Trunc(a.pv_dat) >= Trunc(sysdate) - 28
+             --  AND a.pv_art IN Nvl(:shrink_price_corr_typ, 15)
+		   AND a.pv_art   IN (SELECT distinct regexp_substr(nvl(shrinkage_price_corr_typ,0), '[^,]+', 1, LEVEL)
+           FROM zb_eksg_xd where eksg_xd_id=d.eksg_xd_id
+          CONNECT BY regexp_substr(shrinkage_price_corr_typ, '[^,]+', 1, LEVEL) IS NOT NULL)
+               AND pv_sl = 6
+               AND a.art_nr = b.art_nr
+               AND a.var = b.var
+               AND Trunc(sysdate) BETWEEN b.gueltig_ab AND b.gueltig_bis
+               AND b.projekt_xd_id = d.projekt_xd_id
+               AND Trunc(sysdate) BETWEEN d.zeitr_von AND d.zeitr_bis
+               AND d.eksg_xd_id = e.eksg_xd_id
+               AND a.art_nr = c.art_nr
+               AND a.gebi_nr = c.gebi_nr
+        GROUP  BY a.hier_lfd,
+                  a.art_nr,
+                  a.var,
+                 -- a.gebi_nr,
+                  c.gebi
+        ORDER  BY 1,
+                  2,
+                  3,
+                  4) pc_28
+WHERE  pc_28.hier_lfd = pc_7.hier_lfd
+       AND pc_28.art_nr = pc_7.art_nr(+)
+       AND pc_28.var = pc_7.var(+)
+--       AND pc_28.gebi_nr = pc_7.gebi_nr(+)
+       ) shrink_price
+ WHERE   a.art_nr = shrink_price.art_nr
+               AND a.var = shrink_price.var
+              -- AND a.gebi_nr=shrink_corr.ek_gebi_nr
+               AND a.hier_lfd =shrink_price.hier_lfd) b
+    ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = b.art_nr and ztms.var=b.var  and ztms.gebi_nr=b.gebi_nr
+	and ztms.hier_lfd=b.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.shrinkage_price_val_7 = b.shrk_val_7,ztms.shrinkage_price_val_28=b.shrk_val_28
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var, gebi_nr,hier_lfd,shrinkage_price_val_7,shrinkage_price_val_28)
+    VALUES (lbestell_dat, b.art_nr,b.var,b.gebi_nr,b.hier_lfd,b.shrk_val_7,b.shrk_val_28);
+
+      COMMIT;
+
+  EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler shrinkage price : ' || sqlerrm, k_prio.ERROR);
+  END;
+-----------------------------------------------------------------------------------------------  
+------------------------------------------------------------------
+-- get the sales values 
+------------------------------------------------------------------
+
+PROCEDURE get_sales_history(pi_trans_dat DATE DEFAULT NULL)
+AS
+
+k_prio                        zb001k01.t_meldungs_prio;
+k_mld_typ                     zb001k01.t_meldungs_type;
+l_mld_typ                 VARCHAR2(20) := 'SALES_HIST';
+lbestell_dat      DATE:=pi_trans_dat-1;
+
+BEGIN
+
+--  Get the sales history
+
+ merge into zb_t_markt_sales ztms
+ USING (SELECT DISTINCT a.hier_lfd, a.art_nr, a.var, a.gebi_nr,sales_current_month,sales_last_month,sales_2_months_ago,sales_this_year,sales_last_year,
+ sales_11_months_ago,sales_12_months_ago,sales_13_months_ago
+                FROM ZB_T_TEMP_MARKT_SG_INFO a,(SELECT
+    art_nr,
+    var,
+    hier_lfd,
+  SUM(CASE WHEN nb.zeit_id = TO_CHAR(TRUNC(lbestell_dat, 'MM'), 'YYYYMM') || '00' THEN nb.menge_stk ELSE 0 END) AS sales_current_month,
+        SUM(CASE WHEN nb.zeit_id = TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'MM'), -1), 'YYYYMM') || '00' THEN nb.menge_stk ELSE 0 END) AS sales_last_month,
+        SUM(CASE WHEN nb.zeit_id = TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'MM'), -2), 'YYYYMM') || '00' THEN nb.menge_stk ELSE 0 END) AS sales_2_months_ago,
+        SUM(CASE WHEN nb.zeit_id = TO_CHAR(TRUNC(lbestell_dat, 'YYYY'), 'YYYY') || '0000' THEN nb.menge_stk ELSE 0 END) AS sales_this_year,
+        SUM(CASE WHEN nb.zeit_id = TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'YYYY'), -12), 'YYYY') || '0000' THEN nb.menge_stk ELSE 0 END) AS sales_last_year,
+        SUM(CASE WHEN nb.zeit_id = TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'MM'), -11), 'YYYYMM') || '00' THEN nb.menge_stk ELSE 0 END) AS sales_11_months_ago,
+        SUM(CASE WHEN nb.zeit_id = TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'MM'), -12), 'YYYYMM') || '00' THEN nb.menge_stk ELSE 0 END) AS sales_12_months_ago,
+        SUM(CASE WHEN nb.zeit_id = TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'MM'), -13), 'YYYYMM') || '00' THEN nb.menge_stk ELSE 0 END) AS sales_13_months_ago
+FROM nw_bewegung_art nb
+
+WHERE
+    bewegungs_sl=1
+    AND zeit_id IN (
+       TO_CHAR(TRUNC(lbestell_dat, 'MM'), 'YYYYMM') || '00',
+            TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'MM'), -1), 'YYYYMM') || '00',
+            TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'MM'), -2), 'YYYYMM') || '00',
+            TO_CHAR(TRUNC(lbestell_dat, 'YYYY'), 'YYYY') || '0000',
+            TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'YYYY'), -12), 'YYYY') || '0000',
+            TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'MM'), -11), 'YYYYMM') || '00',
+            TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'MM'), -12), 'YYYYMM') || '00',
+            TO_CHAR(ADD_MONTHS(TRUNC(lbestell_dat, 'MM'), -13), 'YYYYMM') || '00'
+    )
+
+GROUP BY
+    art_nr, var, hier_lfd) store_sales
+                 WHERE a.art_nr = store_sales.art_nr
+               AND a.var = store_sales.var
+		        AND a.hier_lfd =store_sales.hier_lfd
+                    ) b
+ ON (ztms.trans_dat=lbestell_dat and ztms.art_nr = b.art_nr and ztms.var=b.var and ztms.gebi_nr=b.gebi_nr and ztms.hier_lfd=b.hier_lfd)
+  WHEN MATCHED THEN
+    UPDATE SET ztms.SALES_CURR_MON = b.sales_current_month,ztms.SALES_LAST_MON=b.sales_last_month,ztms.SALES_2_MON_AGO=b.sales_2_months_ago  ,ztms.SALES_THIS_YR=b.sales_this_year,ztms.SALES_LAST_YR=b.sales_last_year,ztms.SALES_11_MON_AGO=b.sales_11_months_ago,ztms.SALES_12_MON_AGO=b.sales_12_months_ago,ztms.SALES_13_MON_AGO=b.sales_13_months_ago
+  WHEN NOT MATCHED THEN
+    INSERT (trans_dat,art_nr, var,gebi_nr,hier_lfd,SALES_CURR_MON,SALES_LAST_MON,SALES_2_MON_AGO,SALES_THIS_YR,SALES_LAST_YR,SALES_11_MON_AGO,SALES_12_MON_AGO,SALES_13_MON_AGO)
+    VALUES (lbestell_dat, b.art_nr,b.var,b.gebi_nr,b.hier_lfd,b.sales_current_month,b.sales_last_month,b.sales_2_months_ago,b.sales_this_year,b.sales_last_year,b.sales_11_months_ago,b.sales_12_months_ago,b.sales_13_months_ago);
+
+COMMIT;
+
+  EXCEPTION
+  WHEN OTHERS THEN
+   ZB010K01.log_msg(l_mld_typ, 'Fehler sales history : ' || sqlerrm, k_prio.ERROR);
+  END;
+  
+-----------------------------------------------------------------------------------------------
+
+BEGIN
+  ZB010K01.log_msg(l_mld_typ ,'START MAIN SALES',k_prio.INFO);
+ l_kz_ufo_attribute := zb010k01.get_c_value('CONSIDER_UFO_ATTRIBUTES','ALL','ZB');
+
+   IF pi_trans_dat is null
+   THEN
+
+  k_trans_dat := TRUNC (SYSDATE);
+
+  SELECT TO_NUMBER (TO_CHAR (TRUNC (k_trans_dat-1), 'YYYYMMDD'))
+    INTO k_sales_date
+    FROM DUAL;
+
+    ELSE
+
+     IF pi_trans_dat is not null
+     THEN
+     k_trans_dat :=pi_trans_dat ;
+
+  SELECT TO_NUMBER (TO_CHAR (TRUNC (k_trans_dat-1), 'YYYYMMDD'))
+    INTO k_sales_date
+    FROM DUAL;
+    END IF;
+ END IF;
+
+  IF l_kz_ufo_attribute='J' then
+
+   --Get store total_sales,promo_sales,standard_sales,gr and stock information
+  ZB010K01.log_msg(l_mld_typ ,' START SALES',k_prio.INFO);
+ get_sales_info(k_trans_dat,k_sales_date);
+ ZB010K01.log_msg(l_mld_typ ,'END SALES',k_prio.INFO);
+
+  --Get gr,last_gr,stock ,stock_corr,depot information.
+  ZB010K01.log_msg(l_mld_typ ,'START GR',k_prio.INFO);
+ get_gr_stock_info(k_trans_dat,k_sales_date);
+ ZB010K01.log_msg(l_mld_typ ,' END GR',k_prio.INFO);
+
+  ZB010K01.log_msg(l_mld_typ ,'END MAIN SALES',k_prio.INFO);
+  END IF;
+
+  -- Validate Night captured data
+  ZB010K01.log_msg(l_mld_typ ,'START NR_VALIDATON',k_prio.INFO);
+  l_nr_valid_status:= ZB480K01.validate_nr_data();
+  ZB010K01.log_msg(l_mld_typ ,' END NR_VALIDATON',k_prio.INFO);
+
+  -- get valid stores for store percentage distribution
+ ZB010K01.log_msg(l_mld_typ ,'START GET VALID STORES',k_prio.INFO);
+ init_stores4storedistpct(k_trans_dat);
+ ZB010K01.log_msg(l_mld_typ ,' END GET VALID STORES',k_prio.INFO);
+ -- get store stock information
+ ZB010K01.log_msg(l_mld_typ ,'START STORE STOCK',k_prio.INFO);
+ get_store_stock(k_trans_dat,k_sales_date);
+  ZB010K01.log_msg(l_mld_typ ,' END STORE STOCK',k_prio.INFO);
+  -- get gms promo and budget information.
+   ZB010K01.log_msg(l_mld_typ ,'START gms_promo_info',k_prio.INFO);
+ get_gms_promo_info(k_trans_dat);
+  ZB010K01.log_msg(l_mld_typ ,' END gms_promo_info',k_prio.INFO);
+  
+    -- get shrinkage stock correction values.
+   ZB010K01.log_msg(l_mld_typ ,'START get_shrinkage_stoc_corr',k_prio.INFO);
+ get_shrinkage_stoc_corr(k_trans_dat);
+  ZB010K01.log_msg(l_mld_typ ,' END get_shrinkage_stoc_corr',k_prio.INFO);
+  
+    -- get shrinkage price values
+ ZB010K01.log_msg(l_mld_typ ,'START get_shrinkage_price_values',k_prio.INFO);
+ get_shrinkage_price_values(k_trans_dat);
+ ZB010K01.log_msg(l_mld_typ ,' END get_shrinkage_price_values',k_prio.INFO);
+ ZB010K01.log_msg(l_mld_typ ,'START get_sales_hist ',k_prio.INFO);
+ get_sales_history(k_trans_dat);
+ ZB010K01.log_msg(l_mld_typ ,' END get_sales_hist',k_prio.INFO);
+  
+ EXCEPTION
+ WHEN OTHERS
+ THEN
+  ZB010K01.log_msg(l_mld_typ, 'Fehler create store sales main: ' || sqlerrm, k_prio.ERROR);
+END get_markt_sales_info;
+
+END ZB400K01;
+/

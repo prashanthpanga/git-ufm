@@ -1,0 +1,28 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_UPLOAD_INFO.tab - ZB_UPLOAD_INFO table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 15.03.2016  16.1.200       Venkat         1EGT211102-Enhancement_of_UFM_File_Upload_Stock_Process
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+    FOR i IN (SELECT 1 FROM all_tab_columns WHERE table_name = 'ZB_UPLOAD_INFO' AND column_name = 'OS_CHECK') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_INFO ADD OS_CHECK NUMBER(2,0) DEFAULT 0';
+    END IF;
+
+END;
+/
+

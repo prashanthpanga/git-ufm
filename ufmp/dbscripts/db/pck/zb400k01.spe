@@ -1,0 +1,16 @@
+create or replace PACKAGE zb400k01
+IS
+-- not installed on cz pp
+  c_pack_typ varchar2(10) default 'OFF';
+ PROCEDURE get_markt_sales_info (
+  pi_hier_lfd_vl   NUMBER,
+  pi_trans_dat     DATE DEFAULT NULL,
+  pi_sales_flag    NUMBER DEFAULT NULL
+ );
+
+ PROCEDURE get_markt_ufo_orders_info (
+  pi_hier_lfd_vl   NUMBER,
+  pi_trans_dat     DATE DEFAULT NULL
+ );
+END zb400k01;
+/

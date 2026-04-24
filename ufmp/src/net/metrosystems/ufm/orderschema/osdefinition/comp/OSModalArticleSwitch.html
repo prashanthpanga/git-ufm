@@ -1,0 +1,56 @@
+<wicket:panel>
+		<div style="padding-left: 5px;">
+			<table class="menutable">
+	          <tr>	        
+	       		 <th><span wicket:id="currentOsText"></span></th>
+				 <td><span wicket:id="curOS"></span></td>
+			 </tr>
+			</table>
+		</div>
+		<form wicket:id="osMoveForm">
+		<div style="padding-left: 5px;" wicket:id="articleWmc">
+		<!-- <table class="ufmTable">  -->
+		<table class="alignleft width85per valigncenter ufmTable" cellpadding="10">
+		
+			<thead class="backgroundblue">
+					<th><a href="" wicket:id="artnoLnk" class="tableheaderlink"><span><wicket:message key="osAsArtno"/></span></a></th>
+					<th><a href="" wicket:id="artdescLnk" class="tableheaderlink"><span><wicket:message key="osAsDesc"/></span></a></th>
+			</thead>
+			
+			<tbody wicket:id="osArticle">
+				<tr wicket:id="wmc">
+					<td><div wicket:id="artno"></div></td>
+					<td><div wicket:id="artdesc"></div></td>
+				</tr>
+			</tbody>
+			<tfoot>
+			<td colspan="6">
+				<div wicket:id="pager"></div>
+			</td>
+			</tfoot>
+
+		</table>
+		</div>
+		<div style="padding-left: 5px;">
+		<table class="alignleft width85per valigncenter ufmTable" cellpadding="10"> 
+			<tr>
+				<th class="width4em"><span wicket:id="toOsText"></span></th>
+				<td style="padding-right: 0px;">
+					<select wicket:id="osList" class="width100per">
+						<option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+						<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				   		<option value="Plantas-119">Plantas-119 </option>
+				  	</select></td>
+			</tr>
+		</table>
+		 </div>
+		  <div style="padding-left: 5px;">
+		  <table class="alignleft width85per valigncenter ufmTable">
+		  <tr>
+            <td class="width49per rightAligned"><a href="#" wicket:id="ok"><img align="valigncenter" type="image" src="./img/icons/button_ok.png" width="15" heigth="15" class="linkasbutton" name="ok" ></a></td>
+			<td><a wicket:id="cancel" href="#"><img align="valigncenter" src="./img/icons/button_cancel.png" width="15" heigth="15" class="linkasbutton" name="cancel" ></a></td>
+			</tr>
+		</table>
+		  </div>
+		</form>
+</wicket:panel>

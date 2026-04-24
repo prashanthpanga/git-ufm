@@ -1,0 +1,36 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_BKZ_IDX_DROP.ind 
+PROMPT ***********************************************************************************************************
+PROMPT  drop un used indexes  ZB_BKZ_IDX_DROP
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 05.04.2016  16.2.000    Prem                        -Remove un used indexes from transaction tables
+
+DECLARE
+BEGIN
+ FOR idx IN (SELECT index_name
+               FROM user_indexes
+              WHERE table_name = 'ZB_BKZ_VERTEILUNG'
+                AND index_name IN
+                     ('ZB_BKZ_IDX01',
+                      'ZB_BKZ_IDX05',
+                      'ZB_BKZ_IDX06',
+                      'ZB_BKZ_IDX08',
+                      'ZB_BKZ_IDX09',
+                      'ZB_BKZ_IDX09',
+                      'ZB_BKZ_IDX10',
+                      'ZB_BKZ_IDX11',
+                      'ZB_BKZ_IDX12'
+                     ))
+ LOOP
+  EXECUTE IMMEDIATE 'DROP INDEX ' || idx.index_name;
+ 
+ END LOOP;
+END;
+/
+ 

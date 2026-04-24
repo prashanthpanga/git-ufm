@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true" scanPeriod="30 seconds">
+    <!-- <statusListener class="ch.qos.logback.core.status.OnConsoleStatusListener" />  --> 
+	<contextName>ufmplus</contextName> 
+	<!-- <property name="USER_HOME" value="C:\\INIT\\laxma" />  --> 
+	<!-- <property name="FILE_NAME" value="ufmplus.log" />  -->
+
+	<!-- Console Appender --> 
+	<appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+	    <encoder> 
+	      <pattern>%date %contextName [%t] %level %logger{0} [%file : %line] - %msg%n</pattern>
+	    </encoder> 
+	</appender>
+
+	<!-- File Appender -->
+	<!-- <appender name="FILE" class="ch.qos.logback.core.FileAppender"> 
+			<file>${log_path}</file>
+		    <encoder> 
+		      <pattern>%date %contextName [%t] %level %logger{0} [%file : %line] - %msg%n</pattern> 
+		    </encoder> 
+	  	 </appender>  -->
+
+	<!-- Sifting Appender -->
+  <appender name="SIFT" class="ch.qos.logback.classic.sift.SiftingAppender"> 
+    <!-- in the absence of the class attribute, it is assumed that the 
+         desired discriminator type is 
+         ch.qos.logback.classic.sift.MDCBasedDiscriminator --> 
+    <discriminator> 
+      <key>userid</key> 
+      <defaultValue>unknown</defaultValue> 
+    </discriminator> 
+    <sift> 
+      <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender"> 
+        <file>${log_path}</file> 
+        <append>true</append> 
+		 <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy"> 
+		 	 <!-- rollover daily --> 
+			 <fileNamePattern>${log_path}.%d{yyyy-MM-dd}.log</fileNamePattern> 
+			 <!-- keep 21 days' worth of history --> 
+			 <maxHistory>21</maxHistory>
+		 </rollingPolicy> 
+		 <encoder> 
+			<pattern>%date %contextName [%t] %level %mdc %logger{0} [%file : %line] - %msg%n</pattern> 
+		 </encoder> 
+      </appender> 
+    </sift> 
+  </appender> 
+
+
+	<!-- Rolling File Appender --> 
+	<appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender"> 
+		 <file>${log_path}</file> 
+		 <append>true</append>
+		 <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy"> 
+		 	 <!-- rollover daily --> 
+			 <fileNamePattern>${log_path}.%d{yyyy-MM-dd}.log</fileNamePattern> 
+			 <!-- keep 21 days' worth of history --> 
+			 <maxHistory>21</maxHistory>
+		 </rollingPolicy> 
+		 <encoder> 
+			<pattern>%date %contextName [%t] %level %logger{0} [%file : %line] - %msg%n</pattern> 
+		 </encoder> 
+	</appender>  	 	
+ 	
+	<!-- additivity="false" is set to the URMLogger, to log the messages only to the specified file appender not to console -->
+	<logger name="UFMLogger" level="INFO" additivity="true">
+		<appender-ref ref="SIFT" />
+	</logger>
+ 
+	<root level="ERROR">
+		<appender-ref ref="STDOUT" /> 
+	</root>
+	
+<!-- available log level options are: TRACE, DEBUG, INFO, WARN, ERROR, ALL or OFF  -->
+</configuration>

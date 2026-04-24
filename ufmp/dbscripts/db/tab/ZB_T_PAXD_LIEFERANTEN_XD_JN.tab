@@ -1,0 +1,50 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script tab - ZB_T_PAXD_LIEFERANTEN_XD_JN table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+
+REM 13.03.2023  23.1.002       Prem         UFM-966 technical enhancement for ZB_T_PAXD_LIEFERANTEN_XD
+
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+	table_exists BOOLEAN ;
+BEGIN
+
+    table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_T_PAXD_LIEFERANTEN_XD_JN' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+   CREATE TABLE ZB_T_PAXD_LIEFERANTEN_XD_JN
+  (JN_OPERATION         CHAR(9 CHAR)    ,   
+JN_ORACLE_USER       VARCHAR2(30 CHAR)  ,
+JN_DATETIME          DATE ,     
+JN_NOTES                VARCHAR2(240 CHAR) ,
+JN_APPLN             VARCHAR2(105 CHAR) ,
+JN_SESSION              NUMBER(38) ,
+LIEF_NR NUMBER(5)  NOT NULL ENABLE,
+ERST_PERS_NR VARCHAR2(12),
+ERST_DAT DATE,
+AEND_PERS_NR VARCHAR2(20 BYTE),
+LETZ_AEND_DAT DATE
+
+   )
+ 
+ TABLESPACE ZB_D';
+  
+ END IF;
+			
+END;
+/
+

@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schema targetNamespace="http://www.mgi.de/XLSReport"
+	elementFormDefault="qualified" 
+	xmlns="http://www.w3.org/2001/XMLSchema"
+	xmlns:r="http://www.mgi.de/XLSReport" 
+	xmlns:jaxb="http://java.sun.com/xml/ns/jaxb" jaxb:version="2.0"
+	>
+	
+	<annotation>
+	<appinfo>
+		<jaxb:globalBindings>
+			<jaxb:serializable uid="1" />
+		</jaxb:globalBindings>
+		<jaxb:schemaBindings>
+      		<jaxb:package name="de.mgi.mms.ufm2.reporting" />
+    	</jaxb:schemaBindings>
+	</appinfo>
+	</annotation>
+	
+	<complexType name="style">
+		<sequence>
+			<element name="font" maxOccurs="1" minOccurs="0">
+				<complexType id="fontId">
+					<attribute name="name" type="string" />
+					<attribute name="boldweightXLS" type="short" default="400" />
+					<attribute name="fontName" type="r:fontName" default="ARIAL" />
+					<attribute name="point" type="short" default="10" />
+					<attribute name="fontStylePDF" type="r:fontStylePDF" default="NORMAL" />
+				</complexType>
+			</element>
+		
+		</sequence>
+		
+		<attribute name="name" type="string" use="required" />
+		<attribute name="border" type="short" default="0" />
+		<attribute name="border_top" type="short" default="0" />
+		<attribute name="border_bottom" type="short" default="0" />
+		<attribute name="border_left" type="short" default="0" />
+		<attribute name="border_right" type="short" default="0" />
+		<attribute name="halign" type="r:alignRefType" default="DEFAULT" />
+		<attribute name="pattern" type="string" />
+		<attribute name="bg_color" type="r:colorType" default="DEFAULT" />
+	</complexType>
+
+	<element name="styleList">
+		<complexType>
+			<sequence>
+				<element name="style" type="r:style" maxOccurs="15" />
+			</sequence>
+		</complexType>
+	</element>
+
+	<!-- ================================================ -->
+	<complexType name="head">
+		<sequence>
+			<element name="row" type="r:headerRow" minOccurs="0" maxOccurs="unbounded" />
+		</sequence>
+		<attribute name="linesBefore" type="int" default="0" />
+		<attribute name="linesAfter"  type="int" default="0" />
+	</complexType>
+
+	<!-- ================================================ -->
+	<complexType name="footer">
+		<sequence>
+			<element name="row" type="r:headerRow" minOccurs="0" maxOccurs="unbounded" />
+		</sequence>
+		<attribute name="linesBefore" type="int" default="0" />
+		<attribute name="linesAfter" type="int" default="0" />
+	</complexType>
+
+	<!-- ================================================ -->
+	
+	<complexType name="report">
+		<sequence>
+			<element name="additionalLanguage" type="language" maxOccurs="3" minOccurs="0" />
+			<element name="head" type="r:head" minOccurs="1"
+				maxOccurs="1" />
+			<element name="body" type="r:contentBody" maxOccurs="1"
+				minOccurs="1" />
+			<element name="footer" type="r:footer" maxOccurs="1"
+				minOccurs="0" />					
+		</sequence>
+		<attribute name="name" type="string" use="required" />
+		<attribute name="linesAfter" type="int" default="5" />
+		<attribute name="title" type="string" default="  " />
+		<attribute name="maxRowsPerPage" type="int" default="15" />
+		
+	</complexType>
+	
+	<!-- ================================================ -->
+	<complexType name="contentBody">
+		<sequence>
+			<element name="column" type="r:column" minOccurs="1"  maxOccurs="unbounded" />
+		</sequence>
+	</complexType>
+	
+	<!-- ================================================ -->
+	<complexType name="headerRow">
+		<sequence>
+			<element name="column" type="r:headerColumn" minOccurs="1"
+				maxOccurs="unbounded" />
+		</sequence>
+		<attribute name="onlyOnFirstPage" type="boolean" default="false" />
+	</complexType>
+
+	<!-- ================================================ -->
+	<simpleType name="valueRefType">
+		<restriction base="string">
+			<enumeration value="ATTRIBUTE" />
+			<enumeration value="KEYVALUE" />
+			<enumeration value="VALUE" />
+			<enumeration value="RESOLVER" />
+			<enumeration value="EXPRESSION" />
+		</restriction>
+	</simpleType>
+	
+	<!-- ================================================ -->
+	<simpleType name="alignRefType">
+		<restriction base="string">
+			<enumeration value="LEFT" />
+			<enumeration value="CENTER" />
+			<enumeration value="RIGHT" />
+			<enumeration value="DEFAULT" />
+		</restriction>
+	</simpleType>
+	
+	<!-- ================================================ -->
+	<simpleType name="boldweightXLS">
+		<restriction base="short">
+			<enumeration id="NORMAL" value="400" />
+			<enumeration id="BOLD" value="700" />
+		</restriction>
+	</simpleType>
+	
+	<!-- ================================================ -->
+	<simpleType name="fontStylePDF">
+		<restriction base="string">
+			<enumeration value="NORMAL" />
+			<enumeration value="BOLD" />
+			<enumeration value="ITALIC" />
+			<enumeration value="UNDERLINE" />
+		</restriction>
+	</simpleType>
+	
+	<!-- ================================================ -->
+	<simpleType name="fontName">
+		<restriction base="string">
+			<enumeration value="ARIAL" />
+		</restriction>
+	</simpleType>
+	
+	<!-- ================================================ -->
+	<simpleType name="formatterType">
+		<restriction base="string">
+			<enumeration value="NUMBER" />
+			<enumeration value="DATE" />
+			<enumeration value="STRING" />
+		</restriction>
+	</simpleType>
+	
+	<!-- ================================================ -->
+	<simpleType name="colorType">
+		<restriction base="string">
+			<enumeration value="DEFAULT" />
+			<enumeration value="GREY" />
+			<enumeration value="RED" />
+			<enumeration value="GREEN" />
+			<enumeration value="BLUE" />
+			<enumeration value="YELLOW" />
+			<enumeration value="ORANGE" />
+			<enumeration value="PINK" />
+			<enumeration value="BROWN" />
+			<enumeration value="VIOLET" />
+		</restriction>
+	</simpleType>
+
+	<!-- ================================================ -->
+	<complexType name="originType">
+		<attribute name="value" type="string" use="required"/>
+		<attribute name="type" type="r:valueRefType" use="required" />
+	</complexType>
+	
+	
+	
+    <!-- ================================================ -->
+	<complexType name="columnValue">
+		<sequence maxOccurs="1" minOccurs="0">
+			<element name="format" type="r:formatter" minOccurs="0" maxOccurs="1" />
+			<element name="calc" type="r:calc" minOccurs="0" maxOccurs="10" />
+		</sequence>
+		<attribute name="type" type="r:valueRefType" use="required" />
+		<attribute name="value" type="string" />
+		<attribute name="id" type="int" use="optional" />
+		<attribute name="styleName" type="string" default="DEFAULT" />
+		<attribute name="prefix" type="string" use="optional" />
+		<attribute name="postfix" type="string" use="optional" />
+		<attribute name="isImageUrl" type="boolean" default="false" use="optional" />
+	</complexType>
+	
+	
+	<!-- ================================================ -->
+	<complexType name="image">
+		<attribute name="type" type="r:valueRefType" use="required" />
+		<attribute name="value" type="string" />
+		<attribute name="id" type="int" use="optional" />
+		<attribute name="prefix" type="string" use="optional" />
+		<attribute name="postfix" type="string" use="optional" />
+		<attribute name="scalePercent" type="float" use="optional" default="100" />
+	</complexType>
+	
+	
+	<!-- ================================================ -->
+	<complexType name="calc">
+		<attribute name="as" type="string" use="required" />
+	</complexType>
+
+	<!-- ================================================ -->
+	<simpleType name="orientationType">
+		<restriction base="string">
+			<enumeration value="LANDSCAPE" />
+			<enumeration value="PORTRAIT" />
+		</restriction>
+	</simpleType>
+
+	<!-- ================================================ -->
+	<complexType name="column">
+		<complexContent>
+			<extension base="r:headerColumn">
+				<sequence>
+					<choice>
+						<element name="column" type="r:column" minOccurs="1" maxOccurs="unbounded" />
+						<element name="dataOrigin" type="r:columnValue" maxOccurs="1" minOccurs="1" />
+					</choice>
+				</sequence>
+				
+				<attribute name="dynamic" type="boolean" default="false" />
+				<attribute name="property" type="string" default="---" />
+			</extension>
+		</complexContent>
+	</complexType>
+	
+	<!-- ================================================ -->
+	<complexType name="formatter">
+		<attribute name="type" type="r:formatterType" use="required" />
+	</complexType>
+	
+	<!-- ================================================ -->
+	<complexType name="headerColumn">
+		<sequence>
+			<choice>
+				<element name="headerOrigin" type="r:columnValue"
+					maxOccurs="1" minOccurs="1" />
+				<element name="image" type="r:image"
+					maxOccurs="1" minOccurs="1" />	
+			</choice>
+			
+		</sequence>
+		<attribute name="number" type="int" />
+		<attribute name="width" type="float" default="2000" />
+		<attribute name="colspan" type="int" default="1" />
+		<attribute name="wordWrap" type="boolean" default="true" />
+		<attribute name="hiddenProperty" type="string" default="false" use="optional" />
+		
+	</complexType>
+	
+	<!-- ================================================ -->
+	<element name="reportBase">
+		<complexType>
+			<sequence>
+				<element ref="r:styleList" maxOccurs="1" minOccurs="0" />
+				<element name="defaultColumnWidth" default="2000" type="float" />
+				<element name="headerOnEachPage" type="boolean" default="true" minOccurs="0" maxOccurs="1" />	
+				<element name="report" type="r:report" maxOccurs="5"
+					minOccurs="1" />
+			</sequence>
+			
+			<attribute name="withFrames" type="boolean" default="false" />
+			<attribute name="orientation" type="r:orientationType"
+				default="LANDSCAPE" />
+			<attribute name="country" type="string" />
+			<attribute name="language" type="string" />	
+			
+				
+		</complexType>
+		<keyref name="styleKeyRef" refer="r:styleKey">
+      		<selector xpath=".//r:columnValue" />
+      		<field xpath="@styleName" />
+    	</keyref>
+    	<key name="styleKey">
+      		<selector xpath=".//r:style" />
+      		<field xpath="@name" />
+    	</key>
+	</element>
+	
+</schema>

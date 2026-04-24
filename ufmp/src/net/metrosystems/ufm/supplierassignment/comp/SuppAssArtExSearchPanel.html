@@ -1,0 +1,75 @@
+<wicket:panel>
+
+	<div wicket:id="cawmc">
+		<table class="ufmTable width70em">
+			<thead>
+				<tr>	
+					<th><span><wicket:message key="sortGroup_short"/></span></th>   
+					<th><span><wicket:message key="articleNumber_short"/></span></th>   
+					<th><span><wicket:message key="variantNumber"/></span></th>
+					<th><span><wicket:message key="bundleNumber_short"/></span></th>
+					<th><span><wicket:message key="saSubsysNumber"/></span></th>
+					<th><span><wicket:message key="articleDescription"/></span></th>
+					<th><span><wicket:message key="sortText"/></span></th>
+		      		<th><span><wicket:message key="sizeText"/></span></th>
+		      		<th><span><wicket:message key="contentBuyingBundle_short"/></span></th>
+		      		<th><span><wicket:message key="storeQuantity"/></span></th>
+		      		<th><span><wicket:message key="ordQtyLnk"/></span></th>
+					<th><span><wicket:message key="dcNrLnk"/></span></th>
+					<th><span><wicket:message key="dcMoqLnk"/></span></th>
+					<th><span><wicket:message key="availableStock"/></span></th>
+					<th><span><wicket:message key="promotionLnk" /></span></th>
+				</tr>	
+		     </thead>
+		      <tfoot>
+		        <tr><td colspan="15">&nbsp</td></tr>
+		      </tfoot>			
+			<tbody  wicket:id="sqpdtable">
+				<tr wicket:id="wmc">	
+					<td class="rightAligned"><span wicket:id="sortgroup" class="digitspan"/></td>  
+					<td class="rightAligned"><span wicket:id="artno" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="varno" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="bundleNumber" class="digitspan"/></td>
+					<td class=" rightAligned"><span wicket:id="subsysNumber"  /></td>
+					<td><span wicket:id="articleDescription"/></td>
+					<td class="width4em"><span wicket:id="sortText"/></td>
+					<td><span wicket:id="sizeText"/></td>
+					<td class=" rightAligned"><span wicket:id="contentBuyingBundle"  /></td>
+					<td class="rightAligned"><span wicket:id="storeQuantity" class="digitspan"/></td>	 
+					<td class="rightAligned"><span wicket:id="quantityGap" class="digitspan"/></td>	
+					<td class="rightAligned"><span wicket:id="dcNo"/></td>
+					<td class="rightAligned"><span wicket:id="dcMoq" class="digitspan "/>
+						<span><input wicket:id="dcMoqFactor" type="checkbox" disabled /></span>
+					</td>
+					<td class="rightAligned"><span wicket:id="availablestock" /></td>
+					<td><span wicket:id="promotion"/></td>				
+				</tr>		
+			</tbody>				
+		</table>
+	</div>
+
+	<div>
+		<table class="menutable width70em">
+			<tr>	        
+				<form wicket:id="searchform">
+					<th><span><wicket:message key="sortgroupLnk"/></span></th>
+					<td><input class="width6em"  wicket:id="srch_sgno"/></td>
+
+					<th><span><wicket:message key="artnoLnk"/></span></th>
+					<td><input class="width6em" wicket:id="srch_artno"/></td>
+					
+					<th><span><wicket:message key="articleDescriptionLnk"/></span></th>
+					<td><input class="width10em" wicket:id="srch_desc"/></td>
+					
+					<th><span><wicket:message key="varnoLnk"/></span></th>
+					<td><input  class="width6em" wicket:id="srch_varno"/></td>
+					
+					<td><input wicket:id="searchbtn" type="submit" value="search" /></td> 
+				</form>
+			</tr>		
+		</table>
+	</div>
+	<div wicket:id="articleBlock">
+		<wicket:container wicket:id="articleResultPanel"></wicket:container>
+	</div>
+</wicket:panel>

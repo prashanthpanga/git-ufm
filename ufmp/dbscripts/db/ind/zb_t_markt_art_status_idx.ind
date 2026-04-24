@@ -1,0 +1,24 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_T_MARKT_ART_STATUS_IDX.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_T_MARKT_ART_STATUS_IDX
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 24.06.2019  19.2   Kalyan          Create index for ZB_T_MARKT_BEST_TEMP_ART_XD
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_T_MARKT_BEST_TEMP_ART_XD' and index_name='ZB_T_MARKT_ART_STATUS_IDX' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_T_MARKT_ART_STATUS_IDX';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE ' create index ZB_T_MARKT_ART_STATUS_IDX on ZB_T_MARKT_BEST_TEMP_ART_XD(ART_STATUS ASC)';
+		
+ END;
+/

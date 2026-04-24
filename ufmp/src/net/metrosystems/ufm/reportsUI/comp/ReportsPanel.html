@@ -1,0 +1,132 @@
+<html>
+<body>
+	<wicket:panel>
+		<div class="margin1em">
+			<!-- Delivery Day Selection form -->
+			<form wicket:id="form" name="form">
+				<!-- puar and Assortment Selection -->
+				<div wicket:id="rptsPanelWmc">
+				<table class="width60per valigncenter ufmTable" cellpadding="10" style="float:left;">
+				
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="rptType"></wicket:message></span></td>
+						<td>
+							<select wicket:id="rType" class="width150px">
+								<option value="Peixe fresco-118" selected>Peixe fresco-118</option>
+								<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+								<option value="Plantas-119">Plantas-119</option>
+							</select>
+						</td>
+						<td></td>
+						<td></td>
+					</tr>
+				
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="rptPuar"></wicket:message></span></td>
+						<td>
+							<select wicket:id="puar" class="width150px">
+								<option value="Peixe fresco-118" selected>Peixe fresco-118</option>
+								<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+								<option value="Plantas-119">Plantas-119</option>
+							</select>
+						</td>
+						<td></td>
+						<td></td>
+					</tr>
+
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="rptSL"></wicket:message></span></td>
+						<td>
+							<select wicket:id="sl" class="width150px">
+								<option value="Peixe fresco-118" selected>Peixe fresco-118</option>
+								<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+								<option value="Plantas-119">Plantas-119</option>
+							</select>
+						</td>
+						<td></td>
+						<td></td>
+					</tr>
+					
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="rdcNo"></wicket:message></span></td>
+						<td>
+							<select wicket:id="dcNo" class="width150px">
+								<option value="Peixe fresco-118" selected>Peixe fresco-118</option>
+								<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+								<option value="Plantas-119">Plantas-119</option>
+							</select>
+						</td>
+						<td></td>
+						<td></td>
+					</tr>
+					
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="rptOrdDayFrm"></wicket:message></span></td>
+						<td class="width28per"><input style="float:left;" wicket:id="ordDayFrm"></input></td>
+						
+						<td class=""><span class="b"><wicket:message key="rptOrdDayTill"></wicket:message></span></td>
+						<td class="width28per"><input style="float:left;" wicket:id="ordDayTill"></input></td>
+					</tr>
+						
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="rptDelDayFrm"></wicket:message></span></td>
+						<td class="width28per"><input style="float:left;" wicket:id="delDayFrm"></input></td>
+						
+						<td class=""><span class="b"><wicket:message key="rptDelDayTill"></wicket:message></span></td>
+						<td class="width28per"><input style="float:left;" wicket:id="delDayTill"></input></td>
+					</tr>
+					
+				</table>
+				<table class="valigncenter ufmTable" cellpadding="10">
+					<tr class="height35">
+		              <td class="width9em"><span class="b"><wicket:message key="rptPrices"></wicket:message></span></td>
+		              <td>  <input type="checkbox" wicket:id="prices" ></input> </td>
+		            </tr>
+		            
+		            <tr class="height35">
+		              <td class="width9em"><span class="b"><wicket:message key="rptSubSysArtNos"></wicket:message></span></td>
+		              <td>  <input type="checkbox" wicket:id="subSys" ></input> </td>
+		            </tr>
+		            
+		            <tr class="height35">
+		              <td class="width9em"><span class="b"><wicket:message key="rptEAN"></wicket:message></span></td>
+		              <td>  <input type="checkbox" wicket:id="EAN" ></input> </td>
+		            </tr>
+				</table>
+				<br/>
+				<table class="width60per valigncenter ufmTable" cellpadding="10">
+				
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="rptAssrt"></wicket:message></span></td>
+						<td>
+							<select wicket:id="assrt" class="width185px">
+								<option value="Peixe fresco-118" selected>Peixe fresco-118</option>
+								<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+								<option value="Plantas-119">Plantas-119</option>
+							</select>
+						</td>
+					</tr>
+
+				    <tr class="height35">
+				      <td class="width35per"><span class="b"><wicket:message key="rptSuplrNos"></wicket:message></span></td>
+				      <td>  <input wicket:id="suplrNos" class="width180px"></input> </td>
+				    </tr>
+				    
+				    <tr class="height35">
+				      <td class="width35per"><span class="b"><wicket:message key="rptArticleNos"></wicket:message></span></td>
+				      <td>  <input wicket:id="artNos" class="width180px"></input> </td>
+				    </tr>
+				    
+				    <tr class="height35">
+				      <td class="width35per"><span class="b"><wicket:message key="rptStoreNos"></wicket:message></span></td>
+				      <td>  <input wicket:id="stores" class="width180px"></input> </td>
+				    </tr>
+				</table>
+				<br/>
+				<br/>
+				</div>
+			</form>
+		</div>
+	</wicket:panel>
+</body>
+</html>

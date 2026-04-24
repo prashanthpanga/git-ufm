@@ -1,0 +1,27 @@
+<html>
+<body>
+	<wicket:panel>
+		<div style="margin:1em 1em 1em 0">
+			<!-- Delivery Day Selection form -->
+			<form wicket:id="form" name="form">
+				<!-- puar and Assortment Selection -->
+				<div wicket:id="repBoxWmc">
+					<table class="reportBox" cellpadding="10" style="background-color:white;">
+						<tbody wicket:id="rptStatusList">
+							<tr wicket:id="wmc">
+								<td><a style="color:blue;" href="#" wicket:id="repLinkName"> <span wicket:id="repName"></span></a>
+									<span wicket:id="repName"></span></td>
+								<!--  -->
+								<td ><span wicket:id="status"></span></td> <!--  -->
+								<td ><span wicket:id="format"></span></td>  <!--  -->
+								<td><span wicket:id="execTime"></span></td>
+							</tr>
+						</tbody>
+					</table>
+						
+				</div>
+			</form>
+		</div>
+	</wicket:panel>
+</body>
+</html>

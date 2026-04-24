@@ -1,0 +1,66 @@
+<html>
+<head>
+</head>
+<wicket:panel>
+<div class="tabPanelBody">
+	<form wicket:id="SteeringParamTabForm">
+		<div wicket:id="mainwmc">			
+			<table width="95%" CELLSPACING="20" >
+				<tr>
+					<td width="25%"> <input wicket:id="SaturdayIsOrderDay" value="Saturday is order day" type="checkbox" name="cbSaturdayIsOrderDay"> <span><wicket:message key="satIsOrderDay"/></span> </td>
+					<td align="left"> <input wicket:id="SaturdayIsDeliveryDay" value="Saturday is delivery day"  type="checkbox" name="cbSaturdayIsDeliveryDay"> <span><wicket:message key="satIsDeliveryDay"/></span> </td>
+					<td align="left" width="35%" > <input wicket:id="SaturdayIsHolidayShift" value="Saturday is used for holiday shifting"  type="checkbox"  name="cbSaturdayIsHolidayShift"> <span><wicket:message key="satIsHolidayShift"/></span> 					
+					 </td>  </tr>					 														
+				<tr>
+				  <td width="25%"> <input wicket:id="SundayIsOrderDay" value="Sunday is order day" type="checkbox" name="cbSundayIsOrderDay"> <span><wicket:message key="sunIsOrderDay"/></span> </td>
+				  <td> <input	wicket:id="SundayIsDeliveryDay" value="Sunday is delivery day" type=checkbox name=cbSundayIsDeliveryDay> <span><wicket:message key="sunIsDeliveryDay"/></span> </td>
+				
+					<td align="left" width="35%" >  <div wicket:id="group">
+					<span><wicket:message key="comsOrder"/></span>
+                        <label ><input wicket:id="3" type="radio" />3</label>
+                        <label><input wicket:id="5" type="radio" />5</label>
+                       <label><input wicket:id="7" type="radio" />7</label>
+                    </div> </td>
+                    </tr>
+		  
+         
+          <!--  1EGT 94312 :Removed from 12.2.400  
+          <td width="32%"><input wicket:id="SubSysArtNo" value="Subsys-art -no." type="checkbox" name="cbSubsysArtNo"> <span><wicket:message key="subSysArtNo"/></span> </td>
+           -->  
+            
+          	<tr>  
+          <td width="25%" ><input wicket:id="EDIForDSD" value="EDI For DSD" type="checkbox" name="EDIForDSD"> <span><wicket:message key="esdForDSD"/></span> </td>
+          <td><input wicket:id="noDeliveryOnHoliday99" type="checkbox" name="noDeliveryOnHoliday99"> <span><wicket:message key="masterData.generalParameter.steeringParameter.noDeliveryOnHoliday99"/></span> </td>
+          <td width="35%" ><input wicket:id="noDeliveryOnHoliday" type="checkbox" name="noDeliveryOnHoliday"> <span><wicket:message key="masterData.generalParameter.steeringParameter.noDeliveryOnHoliday"/></span> </td>
+          <!-- <td><PRE> </PRE></td> -->
+        </tr>
+        <tr>  
+          <td width="35%" ><input wicket:id="DispoDayHoliday99" type="checkbox" name="DispoDayHoliday99"> <span><wicket:message key="masterData.generalParameter.steeringParameter.DispoDayHoliday99"/></span> </td>
+          <!-- <td><PRE> </PRE></td> -->
+        </tr>        
+		  </table>
+		         
+		  <table  class="tabPanelLvlTable" width="46%"> <!-- BGCOLOR=#FDC31A -->
+        <caption> <span style="font-size: 10pt;"><wicket:message key="automaticSuppAssign"/></span> </caption>
+        <tr>           
+           <td width="49%">
+             <div wicket:id="artlevelwmc"> 
+               <input wicket:id="ArticleLevel" value="Article level" type="checkbox" name="Articlelevel"> 
+               <span><wicket:message key="articleLevel"/></span>
+             </div>
+           </td>
+                                  
+           <td>
+             <div wicket:id="dclevelwmc">  
+               <input wicket:id="DCLevel" value="DCLevel" type=checkbox name="DC Level"> 
+               <span><wicket:message key="dcLevel"/></span>
+             </div> 
+           </td>            
+        </tr>          
+      </table>
+      			
+		</div>
+	</form>
+</div>
+</wicket:panel>
+</html>

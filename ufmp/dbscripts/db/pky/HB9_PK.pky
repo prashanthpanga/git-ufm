@@ -1,0 +1,33 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script HB9_PK.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating primary key  HB9_PK
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 06.11.2019  19.2.0000   Kalyan          	PRIMARY KEY for ZB_T_INIT_BEST_SUB
+
+DECLARE
+    primary_key_exists BOOLEAN ;
+BEGIN
+     primary_key_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_constraints WHERE  table_name='ZB_T_INIT_BEST_SUB' and constraint_name = 'HB9_PK' )   LOOP
+        primary_key_exists := TRUE;
+    END LOOP;
+    
+    IF primary_key_exists = TRUE THEN
+		EXECUTE IMMEDIATE ' ALTER TABLE ZB_T_INIT_BEST_SUB DROP CONSTRAINT HB9_PK';
+    primary_key_exists := FALSE;
+    END IF;
+    
+    IF primary_key_exists = FALSE THEN
+		EXECUTE IMMEDIATE ' ALTER TABLE ZB_T_INIT_BEST_SUB ADD CONSTRAINT HB9_PK PRIMARY KEY (VL_ID, ART_NR, VAR, EK_GEBI_NR, BESTELL_DAT)';
+    END IF;
+END;
+/
+

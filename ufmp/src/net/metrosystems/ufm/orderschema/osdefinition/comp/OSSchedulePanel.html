@@ -1,0 +1,55 @@
+<wicket:panel>	
+		<div wicket:id="mainwmc" id="mainwmc">
+			<div class="floatleft marginright1em " wicket:id="storeWmc">
+		    <table class="ufmTable width35em" id="slTable">   		        
+			    <thead>
+			      <tr>
+			      	<!--  <th><a href="" wicket:id="SelectLink" class="tableheaderlink"> <span><wicket:message key="selectStSchedule"/></span> </a></th> -->
+			      	
+			      	<th><input type="checkbox" wicket:id="headcheck"></th>
+			      	
+			       	<th><a href="" wicket:id="StoreIDLink" class="tableheaderlink"> <span><wicket:message key="storeId"/></span> </a></th>
+			       	<th><a href="" wicket:id="LeadTime1Link" class="tableheaderlink"> <span><wicket:message key="leadTime1"/></span> </a></th>
+			       	<th><a href="" wicket:id="LeadTime2Link" class="tableheaderlink"> <span><wicket:message key="leadTime2"/></span> </a></th>
+			       	<th><a href="" wicket:id="EditScheduleLink" class="tableheaderlink"> <span><wicket:message key="editSchedule"/></span> </a></th> 	
+			       </tr>		       	
+			    </thead>			   
+			    <tfoot>
+				  	<tr>
+				  	  <td colspan="12"> <div wicket:id="StorePager"> </div></td>  
+				  	</tr>  
+			    </tfoot>			    
+					<tbody wicket:id="StoreTable" >
+					     <tr wicket:id="StoreRowWmc" >						       
+					       <!-- td><span wicket:id="SL"/></td -->						       
+					       <td><input wicket:id="STSelect" value="STSelect" type="checkbox" name=cbSTSelect></td>						       					       
+					       <td><span wicket:id="StoreID"/></td>
+					       <td class="rightAligned"><span wicket:id="LeadTime1"/></td>
+					       <td class="rightAligned"><span wicket:id="LeadTime2"/></td>
+					       <td class="centerAligned">
+					       <a href="#" wicket:id="EditStoreSchedule"><img src="./img/icons/edit.png" class="width15px height15px"/></a>
+					       </td>
+					     </tr>		 
+					</tbody>									
+		   	</table>		   			   	
+		   	<table class="ufmTable floatright width35em">		   	  	   			   		
+		   	  <tr> 		   	   
+		   	  	<td class="rightAligned">
+		   	  	<a class="clearTab" href="#" wicket:id="AddStoreSchedule"><img src="./img/icons/edit_add.png" class="width25px height25px"/></a>
+		   	  	<a class="clearTab" href="#" wicket:id="DeleteStoreSchedule"><img src="./img/icons/rec_delete.png" class="width25px height25px"/></a>
+		   	  	</td>					    		    
+				  </tr>
+				</table>
+				
+				<br/>
+				<br/>
+				<br/>
+				<br/>
+				<br/>	
+	   	</div>
+	   	<!-- /*QC 20978*/  -->
+	   	<div style="width:700px;" class="floatleft" wicket:id="ScheduleComp"></div>
+		</div>
+	  <div wicket:id="addOrEditModal"></div>
+</wicket:panel>
+

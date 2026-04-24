@@ -1,0 +1,42 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_UPLOAD_REMARKS.tab
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_UPLOAD_REMARKS
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 26.10.2023  23.3.000   Prem             ZB_UPLOAD_REMARKS 
+
+DECLARE
+    table_exists BOOLEAN ;
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_UPLOAD_REMARKS' )   LOOP  
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+                       
+        EXECUTE IMMEDIATE '               
+        create table ZB_UPLOAD_REMARKS(   
+        BESTELL_NR           NUMBER(19)     NOT NULL,
+        ART_NR                NUMBER(7)     NOT NULL,
+		VAR                   NUMBER(3)     NOT NULL,
+		GEBI_NR               NUMBER(3)     NOT NULL,
+		MENGE                 NUMBER(11,2),
+		REMARKS                VARCHAR2(4000),
+		ERST_PERS_NR          VARCHAR2(36),
+		ERST_DAT              DATE,
+		AEND_PERS_NR          VARCHAR2(36),
+		LETZ_AEND_DAT         DATE         
+		                              )';
+          
+   
+    END IF;
+END;
+/

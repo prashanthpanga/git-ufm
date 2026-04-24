@@ -1,0 +1,44 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_NR_RUNNABLE_DAYS.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_NR_RUNNABLE_DAYS
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 10.11.2019  19.3.000   Kalyan           create ZB_NR_RUNNABLE_DAYS
+DECLARE
+  table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_NR_RUNNABLE_DAYS' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+
+ IF NOT TABLE_EXISTS THEN
+ 
+    EXECUTE IMMEDIATE '
+		CREATE TABLE ZB_NR_RUNNABLE_DAYS 
+		(
+			TRANS_DAT		date,
+			BESTELL_DAT		date,
+			INIT_STATUS		varchar2(5),
+			BBXD_STATUS		varchar2(5),
+			STAS_STATUS		varchar2(5),
+			ERST_PERS_NR	varchar2(12),
+			ERST_DAT		date,
+			AEND_PERS_NR	varchar2(12),
+			LETZ_AEND_DAT	DATE
+		)
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+ END IF;
+
+END;
+/

@@ -1,0 +1,46 @@
+<html>
+  <head>
+  </head>
+<wicket:panel>
+	<div class="margin1em">
+		<form wicket:id="AddScheduleForm" name="form">
+			<div wicket:id="headerWmc">	
+				<table>
+	        <tr>
+	          <td> <span class="b"> <wicket:message key="storeGroup"> </wicket:message> </span> </td>
+	          <td>            
+	            <select wicket:id="StoreGroupList" class="width90px"> 
+	               <option>Group1</option>
+	               <option>Group2</option>
+	            </select> 
+	          </td>
+	        </tr>        
+	        <tr>
+	          <td> <span class="b"> <wicket:message key="selectStore"> </wicket:message> </span> </td>
+	          <td>            
+	            <select wicket:id="StoreList" class="width90px">
+	               <option>10</option>
+	               <option>11</option>
+	            </select> 
+	          </td>
+	        </tr>
+	        <tr>
+	          <td> <span class="b"> <wicket:message key="leadTime1"> </wicket:message> </span> </td>
+	          <td> <input type="text" wicket:id="LeadTime1" /> </td>
+	        </tr>
+	        <tr>
+	          <td> <span class="b"> <wicket:message key="leadTime2"> </wicket:message> </span> </td>
+	          <td> <input type="text" wicket:id="LeadTime2" /> </td>
+	        </tr>        
+	      </table>
+			</div>			
+			<!-- /*QC 20978*/  -->			
+			<div style="width:700px;" wicket:id="ScheduleComp"></div>
+      <table style="width:700px;" class="ufmTable width56_7em margintop0_5em">
+         <tr>  <td ALIGN="RIGHT"> <a href="#" wicket:id="Save"><img src="./img/icons/button_ok.png" ></a> &nbsp;&nbsp; 
+               <a href="#" wicket:id="Cancel"><img src="./img/icons/button_cancel.png" /></a></td> </tr>
+      </table> 			
+		</form>
+	</div>
+</wicket:panel>
+</html>

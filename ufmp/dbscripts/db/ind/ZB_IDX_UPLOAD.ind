@@ -1,0 +1,28 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_IDX_UPLOAD.ind 
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_IDX_UPLOAD
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 05.12.2018  18.3.000    Prem              - create the index for improve the performance of file upload process
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_BKZ_VERTEILUNG' and index_name='ZB_IDX_UPLOAD' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_IDX_UPLOAD ';
+    END LOOP;
+	
+					EXECUTE IMMEDIATE ' create index ZB_IDX_UPLOAD on ZB_BKZ_VERTEILUNG (
+										MARKT_BESTELL_XD_ID                   ASC
+														
+										)';
+		
+ END;
+/  
+

@@ -1,0 +1,73 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_TEMP_ARTVARGEBI_XD.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_TEMP_ARTVARGEBI_XD
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 16.05.2019  19.2.000   Kalyan           create ZB_TEMP_ARTVARGEBI_XD
+
+
+DECLARE
+  table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_TEMP_ARTVARGEBI_XD' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+		create table ZB_TEMP_ARTVARGEBI_XD
+		(
+			ART_NR           NUMBER(7),
+			VAR              NUMBER(3),
+			GEBI_NR          NUMBER(3),
+			LIEF_NR          NUMBER(10),
+			BESTELL_TYP      VARCHAR2(10),
+			BESTELL_DAT      DATE,
+			LIEFER_DAT       DATE,
+			EKSG_XD_ID       NUMBER(19),
+			PROJEKT_XD_ID	 NUMBER(19),
+			PROJEKTARTIKEL_XD_ID  NUMBER(19),
+			NNEK          	 NUMBER(20,4),
+			STGRP_EUR        NUMBER(20,4),
+			MENGE_1          NUMBER(11,2),
+			MENGE_2          NUMBER(11,2),
+			CREATED_DATE	 DATE DEFAULT SYSDATE,
+			CREATED_BY		 VARCHAR2(12) DEFAULT ''AUTO''
+)
+		PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+    BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_TEMP_ARTVARGEBI_XD' AND column_name = 'VK_GEBI_NR') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_TEMP_ARTVARGEBI_XD ADD vk_gebi_nr number(3)';
+		 END IF;
+     END;
+
+	column_exists := FALSE;
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_TEMP_ARTVARGEBI_XD' AND column_name = 'WITH_STK') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_TEMP_ARTVARGEBI_XD ADD WITH_STK NUMBER(1)';
+	END IF;
+
+  END;
+
+/

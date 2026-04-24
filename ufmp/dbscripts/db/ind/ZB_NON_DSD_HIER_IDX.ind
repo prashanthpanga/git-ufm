@@ -1,0 +1,24 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_NON_DSD_HIER_IDX.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_NON_DSD_HIER_IDX
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 12.04.2019  19.1   Kalyan          Create index for ZB_TEMP_NON_DSD_AVG
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_TEMP_NON_DSD_AVG' and index_name='ZB_NON_DSD_HIER_IDX' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_NON_DSD_HIER_IDX';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE 'CREATE INDEX ZB_NON_DSD_HIER_IDX ON ZB_TEMP_NON_DSD_AVG(HIER_LFD)';
+		
+ END;
+/

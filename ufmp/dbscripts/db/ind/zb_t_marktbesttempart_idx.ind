@@ -1,0 +1,24 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_T_MARKTBESTTEMPART_IDX.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_T_MARKTBESTTEMPART_IDX
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 11.12.2018  18.3   Kalyan          Create index for B_T_MARKT_BEST_TEMP_ART_XD
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_T_MARKT_BEST_TEMP_ART_XD' and index_name='ZB_T_MARKTBESTTEMPART_IDX' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_T_MARKTBESTTEMPART_IDX';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE ' create index ZB_T_MARKTBESTTEMPART_IDX on ZB_T_MARKT_BEST_TEMP_ART_XD(PROJEKTARTIKEL_XD_ID)';
+
+ END;
+/

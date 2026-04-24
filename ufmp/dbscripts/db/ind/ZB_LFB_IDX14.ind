@@ -1,0 +1,39 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_LFB_IDX14.ind 
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_LFB_IDX14
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 19.11.2015  15.1.200    Manoj           IM21642153 - import of MDLS GRE data delayed 
+REM 05.04.2016  16.2.000    Prem                        -Remove un used indexes from transaction tables
+REM 05.02.2018  18.1.000    Prem            IM22314367  - Poor performance of UFM application
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_LIEF_BESTELLUNG' and index_name='ZB_LFB_IDX14' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_LFB_IDX14 ';
+    END LOOP;
+	
+					EXECUTE IMMEDIATE ' create index ZB_LFB_IDX14 on ZB_LIEF_BESTELLUNG (
+										ART_NR                   ASC,
+										VAR ASC,
+										GEBI_NR ASC
+									
+										) TABLESPACE "ZB_X" ';
+		
+ END;
+/  
+ 
+
+
+
+
+   
+
+

@@ -1,0 +1,85 @@
+
+
+CREATE OR REPLACE PACKAGE ZB050K01 IS
+
+  ------------------------------------------------------------------------------------
+  -- PACKAGE BODY ZB050K01
+  ------------------------------------------------------------------------------------
+  -- Date         Version       Author              Description                      
+  -- -----------  -------       ------------------  ----------------------------------
+  -- 06.04.2009   1.0.000       Stefan Neumann      First release                          
+  -- 22.10.2014   14.2.400.1    B.Oprea             1EGT155780 - UFM Process exclude not operative stores (such as MMS DC, Siebel etc)
+  --                                                Replaced rt_bkz2 with zb_rt_bkz2_view
+  -- 17.12.2014   14.2.400.2    B.Oprea             Reverting changes for 1EGT155780
+  -- 06.01.2015   14.2.400.3    G.Ionete            IM21305246 - Performance - SOQ Report:
+  --                                                - add APPEND hint to all INSERTs
+  --                                                - add hc1_ind04 (repo_nr) index on zb_t_reports_master_xd table
+  --                                                - don't calculate soll_menge_2, soll_menge_3, soll_menge_4 (replace with 0)
+  --                                                - don't calculate akt_menge_2, akt_menge_3, akt_menge_4 (replace with 0)
+  --                                                - update calc_miab_menge column in zb_t_reports_master_xd table
+  -- 13.01.2015   14.2.400.4    G.Ionete            - update akt_menge, ek_preis_eur with bulk collect (to improve performance) in zb050p03_Get_BBxD_Data 
+  --                                                - update akt_menge, ek_preis_eur with bulk collect (to improve performance) in zb050p04_Get_PreOrder_Data         
+  ------------------------------------------------------------------------------------
+  psl_repo_nr           NUMBER;
+  psl_report_selection  VARCHAR2(10);
+  psl_sales_line        NUMBER(10);
+  psl_laeger            NUMBER(10);
+  psl_eksg_xd_id        zb_eksg_xd.eksg_xd_id%TYPE;
+  psl_projekt_xd_id     zb_projekte_xd.projekt_xd_id%TYPE;
+  psl_art_nr            VARCHAR2(4000);
+  psl_lief_nr           VARCHAR2(4000);
+  psl_store             VARCHAR2(4000);
+  psl_lief_bestell_nr   zb_bestellung.BESTELL_NR%TYPE;
+  psl_bestell_dat       DATE;
+  psl_bestell_dat_bis   DATE;
+  psl_liefer_dat        DATE;
+  psl_liefer_dat_bis    DATE;
+  psl_page_size         NUMBER(10);
+  psl_language          VARCHAR2(3);
+  psl_date_format       VARCHAR2(30);
+  psl_orientation       VARCHAR2(20);
+
+  FUNCTION create_Report
+    (pi_report_selection  IN VARCHAR2
+    ,pi_sales_line        IN NUMBER
+    ,pi_laeger            IN NUMBER
+    ,pi_eksg_xd_id        IN zb_eksg_xd.eksg_xd_id%TYPE
+    ,pi_projekt_xd_id     IN zb_projekte_xd.projekt_xd_id%TYPE
+    ,pi_art_nr            IN VARCHAR2
+    ,pi_lief_nr           IN VARCHAR2
+    ,pi_store             IN VARCHAR2
+    ,pi_lief_bestell_nr   IN zb_bestellung.BESTELL_NR%TYPE
+    ,pi_bestell_dat       IN DATE
+    ,pi_bestell_dat_bis   IN DATE
+    ,pi_liefer_dat        IN DATE
+    ,pi_liefer_dat_bis    IN DATE
+    ,pi_page_size         IN NUMBER := 65000
+    ,pi_language          IN VARCHAR2 := NULL)
+  RETURN zb_t_reports_master_xd.repo_nr%TYPE;
+
+  FUNCTION before_Report
+  RETURN zb_t_reports_master_xd.repo_nr%TYPE;
+
+  FUNCTION get_LC_Del_Date(pi_delivery_date IN DATE)
+  RETURN DATE;
+
+  PROCEDURE set_report_parameters
+    (pi_report_selection  IN VARCHAR2
+    ,pi_sales_line        IN NUMBER
+    ,pi_laeger            IN NUMBER
+    ,pi_eksg_xd_id        IN zb_eksg_xd.eksg_xd_id%TYPE
+    ,pi_projekt_xd_id     IN zb_projekte_xd.projekt_xd_id%TYPE
+    ,pi_art_nr            IN VARCHAR2
+    ,pi_lief_nr           IN VARCHAR2
+    ,pi_store             IN VARCHAR2
+    ,pi_lief_bestell_nr   IN zb_bestellung.BESTELL_NR%TYPE
+    ,pi_bestell_dat       IN DATE
+    ,pi_bestell_dat_bis   IN DATE
+    ,pi_liefer_dat        IN DATE
+    ,pi_liefer_dat_bis    IN DATE);
+
+  FUNCTION map_order_types( pi_order_type_zb050    in varchar2 )
+  RETURN VARCHAR2;
+
+END;
+/

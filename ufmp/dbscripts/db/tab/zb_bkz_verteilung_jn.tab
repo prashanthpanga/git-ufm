@@ -1,0 +1,31 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_BKZ_VERTEILUNG_JN.tab - ZB_BKZ_VERTEILUNG_JN table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 03.03.2021   1.0       Kalyan K           New columns introduced for VK_SKU_GEBI_NR
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_BKZ_VERTEILUNG_JN' AND column_name = 'VK_SKU_GEBI_NR') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_BKZ_VERTEILUNG_JN ADD VK_SKU_GEBI_NR NUMBER(3)';
+    END IF; 
+
+END;
+/

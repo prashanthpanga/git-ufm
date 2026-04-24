@@ -1,0 +1,318 @@
+create or replace
+PACKAGE zb500k01
+  IS
+/* -----------------------------------------------------------------------------------------
+      * Date         Author               Rev.       Change
+      * -------------------------------------------------------------------------------------
+	  * 18.02.2015   Narendra            14.2.410    IM21349973 missing EK-VK bundle conversion in store imports
+	  * 27.01.2015   Narendra            14.2.410    IM21341755 store imports causing deadlock
+	  * 26.01.2014   B.Oprea			 14.2.410    Hot Fix for IM21338872 - UFM- BBXD orders not visible on SA screen
+	  *													New parameter(pi_best_nr) for is_import_posible function
+	  * 17.12.2014   B.Oprea			 14.2.400.1  Reverting changes for 1EGT155780
+	  * 22.10.2014	 B.Oprea 			 14.2.400    1EGT155780 - UFM Process exclude not operative stores (such as MMS DC, Siebel etc)
+	  *													Replaced rt_bkz2 with zb_rt_bkz2_view
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+    -----------------------------------------------------------------------------------------
+*/
+
+    ---20120316:BSR:US277
+
+    C_BESTELL_TYP_STAS    varchar2(10)  := 'STAS';
+    C_BESTELL_TYP_BBXD    varchar2(10)  := 'BBXD';
+    C_STATUS_WAIT         varchar2(10)  := 'WAIT';
+    C_STATUS_NEW        varchar2(10)    := 'NEW';
+    C_STATUS_RUN        varchar2(10)    := 'RUN';
+	C_STATUS_FIN        varchar2(10)    := 'FIN';
+
+    TYPE T_MARKT_BESTELLUNG_SOLL IS RECORD(
+        soll_menge_1 NUMBER,
+        soll_menge_2 NUMBER,
+        soll_menge_3 NUMBER,
+        soll_menge_4 NUMBER
+    );
+
+    TYPE STORE_WISH_INFO  IS RECORD(
+        soll_menge_1   zb_t_markt_best_temp_art_xd.soll_menge%type,
+        bestell_nr     zb_t_markt_best_temp_art_xd.markt_bestell_nr%type,
+        bestell_pos    zb_t_markt_best_temp_art_xd.markt_bestell_pos%type,
+        log_lief_nr    zb_t_markt_best_temp_art_xd.log_lief_nr%type,
+
+        bestell_nr_2     zb_t_markt_best_temp_art_xd.markt_bestell_nr%type,
+        soll_menge_2   zb_t_markt_best_temp_art_xd.soll_menge_2%type,
+        bestell_pos_2    zb_t_markt_best_temp_art_xd.markt_bestell_pos%type,
+        
+        bestell_nr_3     zb_t_markt_best_temp_art_xd.markt_bestell_nr%type,
+        soll_menge_3   zb_t_markt_best_temp_art_xd.soll_menge_3%type,
+        bestell_pos_3    zb_t_markt_best_temp_art_xd.markt_bestell_pos%type,
+        
+        bestell_nr_4     zb_t_markt_best_temp_art_xd.markt_bestell_nr%type,
+        soll_menge_4   zb_t_markt_best_temp_art_xd.soll_menge_4%type,
+        bestell_pos_4    zb_t_markt_best_temp_art_xd.markt_bestell_pos%type
+    );
+
+
+    TYPE T_MARKT_BESTELLUNG IS RECORD(
+        lager_lief_nr       NUMBER(5,0),    --Lagernummer
+        moq                 NUMBER DEFAULT 1,         --MOQ-Comercial Supplier
+        multiple            BOOLEAN DEFAULT FALSE,
+        summe               NUMBER DEFAULT 0,         --Gesamtmenge  = Summe Split1 - Split4
+        split1              NUMBER DEFAULT 0,         --Menge Split1
+        split2              NUMBER DEFAULT 0,         --Menge Split2
+        split3              NUMBER DEFAULT 0,         --Menge Split3
+        split4              NUMBER DEFAULT 0,         --Menge Split4
+        split1_anteil       NUMBER DEFAULT 0, -- = Split1 / summe
+        split2_anteil       NUMBER DEFAULT 0, -- = Split2 / summe
+        split3_anteil       NUMBER DEFAULT 0, -- = Split3 / summe
+        split4_anteil       NUMBER DEFAULT 0,  -- = Split4 / summe
+        summe_rest          NUMBER DEFAULT 0, --Gesamtmenge Bestellung = Summe Split1 - Split4 - Summe verteilte Menge
+        split1_rest         NUMBER DEFAULT 0, -- = Menge Split1 - Summe verteilte Menge Split1
+        split2_rest         NUMBER DEFAULT 0, -- = Menge Split2 - Summe verteilte Menge Split2
+        split3_rest         NUMBER DEFAULT 0, -- = Menge Split3 - Summe verteilte Menge Split3
+        split4_rest         NUMBER DEFAULT 0 -- = Menge Split4 - Summe verteilte Menge Split4
+    );
+
+    TYPE T_LIEF_VERTEILUNG IS RECORD(
+        lief_nr             NUMBER(5,0),    --Nummer Lieferant
+        moq_lief            NUMBER  DEFAULT 1,
+        anteil              NUMBER DEFAULT 0, --Anteil an Gesamtbestellung
+        bestellmenge_anteil NUMBER DEFAULT 0, --Gesamtmenge Bestellung * anteil moq/multiple conform
+        summe               NUMBER DEFAULT 0, --Gesamtmenge Bestellung = Summe Split1 - Split4
+        split1              NUMBER DEFAULT 0, --Bestellmenge Split1
+        split2              NUMBER DEFAULT 0, --Bestellmenge Split2
+        split3              NUMBER DEFAULT 0, --Bestellmenge Split3
+        split4              NUMBER DEFAULT 0, --Bestellmenge Split4
+        summe_rest          NUMBER DEFAULT 0 --bestellmenge_anteil - summe
+    );
+
+    TYPE T_SOLL_MENGE IS RECORD(
+        soll_menge_1              NUMBER DEFAULT 0,
+        soll_menge_2              NUMBER DEFAULT 0,
+        soll_menge_3              NUMBER DEFAULT 0,
+        soll_menge_4              NUMBER DEFAULT 0
+    );
+
+    TYPE T_AKT_MENGE IS RECORD(
+        akt_menge_1              NUMBER DEFAULT 0,
+        akt_menge_2              NUMBER DEFAULT 0,
+        akt_menge_3              NUMBER DEFAULT 0,
+        akt_menge_4              NUMBER DEFAULT 0
+    );
+
+   TYPE T_LIEF_VERTEILUNG_LIST IS TABLE OF T_LIEF_VERTEILUNG INDEX BY BINARY_INTEGER;
+
+    TYPE QUANTITY_VALUES   IS RECORD
+   (
+       MAIN_SUPPLIER    NUMBER(1,0)  DEFAULT 1
+    ,  WEIGHT           NUMBER(1,0)  DEFAULT 2
+    );
+
+    TYPE COPY_TYPE   IS RECORD
+   (
+       ARTICLE_LEVEL    NUMBER(1,0)  DEFAULT 0
+    ,  DC_LEVEL         NUMBER(1,0)  DEFAULT 1
+    ,  NO_COPY          NUMBER(1,0)  DEFAULT 2
+    );
+
+    TYPE T_BEST_NR_LIST IS TABLE OF VARCHAR2(19) INDEX BY VARCHAR2(19);
+
+    TYPE T_GENERIC_CURSOR IS REF CURSOR;
+
+    TYPE T_MAX_BEST_MENGE_LIEF_NR   IS RECORD
+   (
+       best_dat             DATE,
+       lief_dat             DATE,
+       best_menge           NUMBER(11,2),
+       lief_nr              NUMBER(5,0)
+    );
+
+    TYPE T_STORE_ORDER_POS         IS RECORD
+   (
+      markt_bestell_pos_1        NUMBER(5,0)    DEFAULT 0
+    , markt_bestell_pos_2        NUMBER(5,0)    DEFAULT 0
+    , markt_bestell_pos_3        NUMBER(5,0)    DEFAULT 0
+    , markt_bestell_pos_4        NUMBER(5,0)    DEFAULT 0
+    );
+
+    TYPE T_STORE_ORDER_NR         IS RECORD
+   (
+      markt_bestell_nr_1         NUMBER(13)     DEFAULT 0
+    , markt_bestell_nr_2         NUMBER(13)     DEFAULT 0
+    , markt_bestell_nr_3         NUMBER(13)     DEFAULT 0
+    , markt_bestell_nr_4         NUMBER(13)     DEFAULT 0
+    );
+
+    k_debug                        BOOLEAN := FALSE;
+
+
+    FUNCTION chk_dc_get_cot
+   (
+    pi_bestell_dat   DATE,
+    pi_liefer_dat    DATE,
+    pi_hier_lfd_von  NUMBER,
+    pi_art_nr        NUMBER,
+    pi_var           NUMBER,
+    pi_gebi_nr       NUMBER,
+    pio_dc           IN OUT NUMBER,
+    pi_vl_hier_lfd     NUMBER default null )
+    RETURN NUMBER;
+
+    FUNCTION is_import_possible
+   (
+    pi_bestell_dat     DATE,
+    pi_best_nr        Number,
+    pi_hier_lfd       NUMBER,
+    pi_best_ende_zeit NUMBER,
+    pi_eksg           NUMBER,
+    pi_eksg_id        NUMBER,
+    pi_letz_aend_dat  TIMESTAMP,
+    pi_project        NUMBER
+   )
+    RETURN BOOLEAN;
+
+    PROCEDURE create_wish
+   (
+     pi_bestell_dat                IN       DATE,
+     pi_hier_lfd                   IN       NUMBER,
+     pi_best_ende_zeit             IN       NUMBER,
+     pi_eksg                       IN       NUMBER,
+     pio_markt_best_temp_xd_id     IN OUT   NUMBER,
+     pio_rc                        IN OUT   VARCHAR2,
+     pio_where_clause_ids          IN OUT   VARCHAR2,
+     pi_projekt_xd_id              in       varchar2
+   );
+
+    PROCEDURE create_wish_article
+   (
+     pi_markt_bestell_pos         IN       NUMBER,
+     pi_subsys_art_nr             IN       NUMBER,
+     pi_soll_menge                IN       NUMBER,
+     pi_liefer_dat                IN       DATE,
+     pi_projektartikel_xd_id      IN       NUMBER,
+     pi_markt_best_temp_xd_id     IN       NUMBER,
+     pi_kommentar                 IN       VARCHAR2,
+     pi_vk_menge                  IN       NUMBER,
+     pi_vk_gebi_nr                IN       NUMBER,
+     pi_log_lief_nr               IN       NUMBER,
+     pio_markt_best_temp_art_xd_id IN OUT   NUMBER,
+     pio_rc                       IN OUT   VARCHAR2,
+     pi_markt_bestell_nr           IN       NUMBER
+   );
+
+   FUNCTION import_store_orders_td2ufm (  pi_c02_name IN VARCHAR2, pi_trans_dat IN DATE DEFAULT NULL )
+     RETURN VARCHAR2;
+
+FUNCTION is_cot2_runnable (
+   pi_hier_lfd         NUMBER,
+   PI_BEST_ENDE_ZEIT   NUMBER,
+   PI_EKSG          NUMBER,
+   pi_projekt_xd_id NUMBER DEFAULT NULL
+)
+    RETURN BOOLEAN;
+
+  FUNCTION start_ufm_imp (pi_c02_name IN VARCHAR2, pi_trans_dat IN DATE DEFAULT NULL)
+    RETURN VARCHAR2;
+
+    --< 14.2.400.1 - 1EGT 185305
+
+    PROCEDURE calcSplit( pio_lief_verteilung IN OUT T_LIEF_VERTEILUNG,
+                        pi_markt_Bestellung IN T_MARKT_BESTELLUNG);
+
+
+    PROCEDURE calcMoqMultiple(pi_menge IN OUT NUMBER,
+            pi_moq IN NUMBER, pi_moq_lief IN NUMBER,
+            pi_multiple IN BOOLEAN);
+
+    PROCEDURE calcBestellung(pio_markt_Bestellung IN OUT T_MARKT_BESTELLUNG,
+                            pio_lief_verteilung_list IN OUT T_LIEF_VERTEILUNG_LIST);
+
+ FUNCTION import_store_orders_from_td (pi_c02_name VARCHAR2) RETURN VARCHAR2;
+
+ FUNCTION imp_store_order_emp_from_td (pi_c02_name VARCHAR2, pi_bkz_workload VARCHAR2) RETURN VARCHAR2;
+
+ FUNCTION getBkzVon(pi_vl_hier_lfd IN NUMBER) RETURN NUMBER;
+
+ FUNCTION getLiefZeit(
+        pi_best_dat         IN DATE,
+        pi_lief_dat         IN DATE,
+        pi_art_nr           IN NUMBER,
+        pi_var              IN NUMBER,
+        pi_gebi_nr          IN NUMBER,
+        pi_store_hier_lfd   IN NUMBER,
+        pi_vl               IN NUMBER,
+        pi_vl_hier_lfd      IN NUMBER) RETURN NUMBER;
+
+ FUNCTION getSubsysNr(pi_art_nr IN NUMBER,
+                pi_var          IN NUMBER,
+                pi_ek_gebi_nr   IN NUMBER,
+                pi_dat          IN DATE ,
+                pi_hier_lfd     IN NUMBER) RETURN NUMBER        ;
+
+ FUNCTION import_store_orders_from_ufm2(
+        pi_hier_lfd_markt       IN  NUMBER,
+        pi_hier_lfd_vl          IN  NUMBER,
+        pd_best_dat             IN  DATE,
+        pi_eksg                 IN  NUMBER,
+        pi_best_ende_zeit       IN  NUMBER) RETURN VARCHAR2;
+
+ FUNCTION process_store_orders_from_ufm2(
+                        pi_choice                   IN  NUMBER,
+                        pi_hier_lfd_vl              IN NUMBER,
+                        pi_projektartikel_xd_id     IN  NUMBER,
+                        pi_art_nr                   IN  NUMBER,
+                        pi_var                      IN  NUMBER,
+                        pi_gebi_nr                  IN  NUMBER,
+                        pi_hier_lfd_markt           IN  NUMBER,
+                        pi_best_ende_zeit           IN  NUMBER,
+                        pc_liefer_kz                IN  VARCHAR2,
+                        pi_bestell_dat              IN  DATE,
+                        pi_liefer_dat               IN  DATE,
+                        pi_store_wish_info          IN  STORE_WISH_INFO,
+                        pi_baseOrderNumber          IN  NUMBER,
+                        pi_mld_typ                  IN VARCHAR2,
+                        pi_paxdSupplierNumberTable  IN zb450K01.T_PAXD_SUPPLIER_NUMBER,
+                        pi_markt_best_temp_xd_id    in number,
+                        pi_subsys                   in number,
+                        pi_eksg                     in number,
+                        pi_eksg_xd_id               in number,
+                        pi_projekt_xd_id            in number,
+                        pi_projekt_vl_xd_id         in number,
+                        pi_kz_sortiment_typ         in number,
+                        pi_is_split_allowed         in number,
+                        pi_push_through             in number default 0)    RETURN VARCHAR2;
+
+
+FUNCTION init_c02_parameters_bkz (pi_day_offset NUMBER) RETURN VARCHAR2;
+FUNCTION calcQty4MoqMultiple(pi_menge IN  NUMBER, pi_moq IN NUMBER,  pi_multiple IN NUMBER) RETURN  NUMBER  ;
+
+PROCEDURE auto_sa_for_file_upload(
+  pi_sales_tid          IN       NUMBER,
+  pi_proj_art_xd_id     IN       NUMBER,
+  pi_dc                 IN       NUMBER,
+  pi_hier_lfd_store     IN       NUMBER,
+  pi_hier_lfd_vl        IN       NUMBER,
+  pi_is_split_allowed   IN       NUMBER,
+  pi_baseordernumber    IN       NUMBER,
+  pi_liefer_dat         IN       DATE,
+  pi_soll_menge         IN OUT   NUMBER,
+  pio_error_code        IN OUT   NUMBER,
+  pi_store_group        IN       NUMBER,
+  PI_PREIS              in number default null,
+  pi_user_id            IN  VARCHAR2 default 'AUTO');
+
+function multi_supplier_assign (
+pi_sales_tid          in       number,
+pi_proj_art_xd_id     in       number,
+pi_dc                 in       number,
+pi_hier_lfd_store     in       number,
+pi_hier_lfd_vl        in       number,
+pi_is_split_allowed   in       number,
+pi_baseordernumber    in       number,
+pi_soll_menge         in       number,
+pi_island_group       in       varchar2,
+PI_HISTORY_DAYS       in       number,
+pi_preis              in       number default null
+) return BOOLEAN;
+
+END; -- Package spec
+/

@@ -1,0 +1,1191 @@
+CREATE OR REPLACE PACKAGE BODY ZB200K01
+IS
+--------------------------------------------------------------------------------
+-- PACKAGE BODY ZB200K101
+--------------------------------------------------------------------------------
+-- Date         Author              Description                         Version
+-- -----------  ------------------  ----------------------------------  -------
+-- 12.06.2008   Christoph Telle     First release                       1.0.000
+--
+--------------------------------------------------------------------------------
+--
+--
+--------------------------------------------------------------------------------
+--
+-- Function artikel_orderschema
+--
+-- Prueft, ob der Artikel fuer den Zeitraum ein Orderschema hat.
+-- Falls die Pruefung fehlschlaegt gibt es einen Eintrag in der Tabelle
+-- ZB_T_TEMP_PARAMETER.
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure
+-- .            1 = success
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--
+-- Function best_sch_fuer_kopie
+--
+-- Prueft, ob fuer eine Kopie alle Artikel eines Projekts
+-- fuer den Zeitraum ein Orderschema hat.
+-- Falls die Pruefung fehlschlaegt gibt es einen Eintrag in der Tabelle
+-- ZB_T_TEMP_PARAMETER.
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure
+-- .            1 = success
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--
+-- Function feiertag
+--
+-- Prueft fuer einen Zeitraum Feiertage vorhanden sind
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure
+-- .            1 = success
+--------------------------------------------------------------------------------
+--
+-- Function schreibe_temp_param
+--
+-- Schreibt einen Eintrag in die Tabelle ZB_T_TEMP_PARAMETER
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+-- PROCEDURE zb200p08_checkOrderundLiefertage
+--
+-- Schreibt einen Eintrag in die Tabelle ZB_T_TEMP_PARAMETER
+-- integer1 = 0 Ordertag, = 1 Liefertag1, =2 Liefertag2
+-- datum1 = Tag mit Feiertag
+-- varchar1 = Name Bestellschemagruppe + Bestellschemaname
+-- liefer_tag_verschoben 0 = keine Verschiebung, 1 = Samstag ist liefertag ,
+--                       2 = Sonntag ist Liefertag,
+--                       3 = Samstag und Sonntag sind Liefertag
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--  Function artikel_orderschema
+--
+-- Prueft, ob der Artikel fuer den Zeitraum ein Orderschema hat.
+-- Falls die Pruefung fehlschlaegt gibt es einen Eintrag in der Tabelle
+-- ZB_T_TEMP_PARAMETER.
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+    k_prio                        zb001k01.t_meldungs_prio;
+    k_mld_typ                     zb001k01.t_meldungs_type;
+
+
+   FUNCTION artikel_orderschema
+     (  pi_ART_NR       IN zb_best_schema_artikel_xd.art_nr%TYPE,
+        pi_VAR_NR       IN zb_best_schema_artikel_xd.var%TYPE,
+        pi_GEBI         IN zb_best_schema_artikel_xd.gebi_nr%TYPE,
+        pi_EKSG_ID      IN zb_best_schema_grp_XD.eksg_xd_id%TYPE,
+        pi_VL_ID        IN zb_best_schema_grp_vl_xd.vl_id %TYPE,
+        pd_GUELTIG_AB   IN ZB_PROJEKTARTIKEL_XD.gueltig_ab%TYPE,
+        pd_GUELTIG_BIS  IN ZB_PROJEKTARTIKEL_XD.gueltig_bis%TYPE,
+        pi_parameter_id IN ZB_T_TEMP_PARAMETER.parameter_id%TYPE,
+        po_errm         IN OUT VARCHAR2
+        )
+    RETURN  NUMBER
+    IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 21.05.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+--  Function artikel_orderschema
+--
+-- Prueft, ob der Artikel fuer den Zeitraum ein Orderschema hat.
+-- Falls die Pruefung fehlschlaegt gibt es einen Eintrag in der Tabelle
+-- ZB_T_TEMP_PARAMETER.
+
+/*
+Parameter
+
+        pi_ART_NR       -- Artikelnummer
+        pi_VAR_NR       -- Variantennummer
+        pi_GEBI         -- Gebindenummer
+        pi_EKSG_ID      -- id von ZB_EKSG_XD
+        pi_VL_ID        -- id von ZB_VL
+        pd_GUELTIG_AB   -- zu pruefende gueltig ab
+        pd_GUELTIG_BIS  -- zu pruefende gueltig bis
+        pi_parameter_id -- id von Parametertabelle fuer Logeintraege
+        po_errm         -- Fehlermeldung
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+--              1 = success
+--------------------------------------------------------------------------------
+--*   Änderungsindex:
+--*   Index  Datum       Name    Beschreibung
+--*   #1     07.04.2009  CTe     Bugfix 
+--*   #2     19.04.2013  Navaz   Fixed the defect 7494.
+--------------------------------------------------------------------------------  
+      CURSOR cur_os IS
+        SELECT
+            distinct  osa.gueltig_ab, osa.gueltig_bis, vl_def.vl
+        FROM
+    		zb_best_schema_artikel_xd osa ,
+    		zb_best_schema_xd os,
+    		zb_best_schema_grp_xd osg,
+    		zb_best_schema_grp_vl_xd osgh,
+    		zb_vl vl,
+    		rt_vl2 vl_def
+  		WHERE
+  		    os.best_schema_xd_id = osa.best_schema_xd_id
+  		    AND os.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+    	    AND osgh.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+    		AND osa.art_nr = pi_ART_NR
+			AND osa.var = pi_VAR_NR
+			AND osa.gebi_nr = pi_GEBI
+    		AND (
+                --   |--- OS ---|
+                --     |-- A --|
+                    (trunc(osa.gueltig_ab)<= trunc(pd_GUELTIG_AB)
+                    AND trunc(osa.gueltig_bis)>= trunc(pd_GUELTIG_AB))
+                --       |--- OS ---|
+                --   |-- A --|
+			    OR (trunc(pd_GUELTIG_AB)<= trunc(osa.gueltig_ab)
+                     AND trunc(pd_GUELTIG_BIS) between osa.gueltig_ab AND osa.gueltig_bis
+                     )
+                --   |--- OS ---|
+                --         |-- A --|
+			    OR (trunc(osa.gueltig_ab)<= trunc(pd_GUELTIG_AB)
+			          AND osa.gueltig_bis between pd_GUELTIG_AB AND pd_GUELTIG_BIS)    
+			          
+                --    |--- OS ---|
+                --   |----- A -----|
+  		        OR (trunc(osa.gueltig_ab)>= trunc(pd_GUELTIG_AB)
+			         AND trunc(osa.gueltig_bis)<= trunc(pd_GUELTIG_BIS))        
+            )
+			AND osg.eksg_xd_id   = pi_EKSG_ID
+			AND osgh.vl_id       = pi_VL_ID
+			AND vl.vl_id         = osgh.vl_id
+			AND vl_def.hier_lfd  = vl.hier_lfd
+      ORDER BY
+            osa.GUELTIG_AB;
+
+	 CURSOR cur_vl IS
+        SELECT
+            distinct  vl_def.vl
+        FROM
+            rt_vl2 vl_def,
+            zb_vl vl
+        WHERE
+   			 vl.vl_id = pi_VL_ID
+		     AND vl_def.hier_lfd = vl.hier_lfd;
+
+     r_vl                   cur_vl%ROWTYPE;
+	 r_os                   cur_os%ROWTYPE;
+     l_letztes_gueltig_bis_os          DATE;
+     n_ret_code             NUMBER   := 1;
+     n_counter              NUMBER;
+     l_vl                   NUMBER;
+
+   BEGIN
+      l_letztes_gueltig_bis_os := null;
+      
+      n_ret_code := 0;
+      n_counter := 0;
+
+      -- loop over all assigned orderschemes for article  
+      FOR r_os IN cur_os
+      LOOP
+        n_counter := n_counter + 1;
+        l_vl := r_os.vl;
+        IF l_letztes_gueltig_bis_os is null THEN
+            --entered only once, until checkDate is set
+            --next date to check
+            -- the variables are filled if only this if clause is entered
+
+             --   |--- OS ---|
+             --     |-- A --|
+             IF (pd_GUELTIG_AB BETWEEN r_os.gueltig_ab AND r_os.gueltig_bis) 
+                AND (pd_GUELTIG_BIS BETWEEN r_os.gueltig_ab AND r_os.gueltig_bis) THEN
+                --end of check reached
+                n_ret_code := 1;
+                l_letztes_gueltig_bis_os := r_os.gueltig_bis;          
+                EXIT;
+             ELSIF pd_GUELTIG_AB < r_os.gueltig_ab THEN
+                --       |--- OS ---|
+                --   |-- A --|
+                -- oderscheme starts after artilce -> error
+                n_ret_code := 0;
+                schreibe_temp_param(pi_parameter_id,
+                         pi_ART_NR, r_os.vl ,0,0,
+                         pd_GUELTIG_AB,
+                        r_os.gueltig_ab, null);
+                l_letztes_gueltig_bis_os := r_os.gueltig_bis;          
+             END IF;
+        ELSE
+        -- entered for second time (at least)
+            --       |--- OS n ---| ...  |--- OS n + 1 ---|
+            IF (l_letztes_gueltig_bis_os + 1) != r_os.gueltig_ab THEN
+                -- oderscheme has gaps -> error
+                 n_ret_code := 0;
+                schreibe_temp_param(pi_parameter_id,
+                         pi_ART_NR, r_os.vl ,0,0,
+                         l_letztes_gueltig_bis_os,
+                        r_os.gueltig_ab, null);
+             ELSE
+                IF (pd_GUELTIG_BIS BETWEEN r_os.gueltig_ab AND r_os.gueltig_bis) THEN
+                    --   ..|--- OS ---||--- OS ---|
+                    --             |-- A --|
+                    --end of check reached
+                    n_ret_code := 1;
+                    l_letztes_gueltig_bis_os := r_os.gueltig_bis;          
+                    EXIT;
+                END IF;  
+             END IF;
+        END IF;
+        l_letztes_gueltig_bis_os := r_os.gueltig_bis;          
+      END LOOP;
+
+      -- is the check period long enough?
+      IF ( l_letztes_gueltig_bis_os is not null 
+            AND trunc(nvl(l_letztes_gueltig_bis_os,to_date('01-01-1900','dd.mm.yyyy'))) < trunc(pd_GUELTIG_BIS)) THEN
+            
+          --   ..|--- OS ---|
+          --             |-- A --|
+          n_ret_code := 0;
+          schreibe_temp_param (pi_parameter_id
+                                        ,pi_ART_NR
+                                        , l_vl
+                                        ,0,0,
+                                        l_letztes_gueltig_bis_os,
+                                        pd_GUELTIG_BIS, null);
+            -- no order scheme was found for article
+      ELSIF n_counter = 0 THEN
+            OPEN cur_vl;
+            FETCH cur_vl INTO r_vl;
+            l_vl := r_vl.vl;
+            CLOSE cur_VL;
+
+            n_ret_code := 0;
+            schreibe_temp_param (pi_parameter_id,pi_ART_NR,l_vl,0,0,
+                                   pd_GUELTIG_AB, pd_GUELTIG_BIS, null);
+
+      END IF;
+
+
+      RETURN n_ret_code;
+   EXCEPTION
+      WHEN OTHERS
+         THEN
+         po_errm := SQLERRM;
+         RETURN 0;
+   END;
+
+--------------------------------------------------------------------------------
+   FUNCTION  best_sch_fuer_kopie(
+      pi_quell_id     IN       zb_projekte_XD.projekt_XD_id%TYPE,   -- Quell Projekt Id
+      pd_proj_start   IN       zb_projekte_XD.zeitr_von%TYPE,       -- Projektstart Kopie
+      pd_proj_ende    IN       zb_projekte_XD.zeitr_bis%TYPE,       -- Projektende Kopie
+      pi_eksg_xd_id   IN       zb_projekte_xd.eksg_xd_id%TYPE,      -- id aus zb_eksg
+      pi_parameter_id IN ZB_T_TEMP_PARAMETER.parameter_id%TYPE,     -- id von Parametertabelle fuer Logeintraege
+      po_errm         OUT      VARCHAR2                             -- Fehlermeldung
+   )
+   RETURN NUMBER
+   IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 12.06.2008   Christoph Telle     creation
+-- 12.05.2011   M.Freyt             added a special case for projects
+--                                  in the past (e.g. closed)
+--																	DCA: part of fix defect 7494
+-- 26.09.2011		D.Caumanns					defect 7494, further advancements, formattings
+------------------------------------------------------------------------
+--
+--  Function best_sch_fuer_kopie
+--
+-- Prueft, ob der Artikel fuer den Zeitraum ein Orderschema hat.
+-- Falls die Pruefung fehlschlaegt gibt es einen Eintrag in der Tabelle
+-- ZB_T_TEMP_PARAMETER.
+/*
+Parameter
+
+      pi_quell_id     -- Quell Projekt Id
+      pd_proj_start   -- Projektstart Kopie
+      pd_proj_ende    -- Projektende Kopie
+      pi_eksg_xd_id   -- id aus zb_eksg
+      pi_parameter_id -- id von Parametertabelle fuer Logeintraege
+      po_errm         -- Fehlermeldung
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+--              1 = success
+--------------------------------------------------------------------------------
+
+      CURSOR c_quell_projart
+      IS
+         SELECT DISTINCT
+                hab.projektartikel_xd_id,
+                hab.art_nr,
+                var,
+                gebi_nr,
+                pvl.vl_id
+           FROM
+                zb_projektartikel_xd hab
+                , ma_ww_dat maj
+                , zb_projekt_art_vl_XD pavl
+                , zb_projekte_vl_xd pvl
+
+           WHERE
+                hab.art_nr = maj.art_nr
+                AND TRUNC(sysdate) BETWEEN hab.gueltig_ab AND hab.gueltig_bis		-- aktuell gueltige Artikel (zum Kopierdatum)
+                AND hab.projekt_xd_id = pi_quell_id
+                AND hab.projektartikel_xd_id = pavl.projektartikel_xd_id
+                AND pavl.projekt_vl_xd_id = pvl.projekt_vl_xd_id
+                AND (hab.art_nr, hab.var, hab.gebi_nr)
+                    NOT IN (SELECT pa.art_nr, pa.var, pa.gebi_nr						-- keine Artikel, die sich zum Kopierzeitraum in einem anderen Projekt befinden
+                        FROM
+                            zb_projektartikel_xd pa,
+                            zb_projekte_xd p
+                        WHERE
+                        		p.projekt_xd_id = pa.projekt_xd_id
+                            AND (pd_proj_start BETWEEN p.zeitr_von AND p.zeitr_bis OR pd_proj_ende BETWEEN p.zeitr_von AND p.zeitr_bis) 
+                        		AND (pd_proj_start BETWEEN pa.gueltig_ab AND pa.gueltig_bis OR pd_proj_ende BETWEEN pa.gueltig_ab AND pa.gueltig_bis)
+                    );
+
+      CURSOR c_quell_projart_alle_artikel
+      IS
+         SELECT
+            max(hab.GUELTIG_AB),
+            hab.projektartikel_xd_id,
+            hab.art_nr,
+            var,
+            gebi_nr,
+            hab.projekt_xd_id,
+            pvl.vl_id
+         FROM
+            zb_projektartikel_xd hab
+            , ma_ww_dat maj
+            , zb_projekt_art_vl_XD pavl
+            , zb_projekte_vl_xd pvl
+
+         WHERE
+            hab.art_nr = maj.art_nr
+            AND hab.projekt_xd_id = pi_quell_id
+            AND hab.projektartikel_xd_id = pavl.projektartikel_xd_id
+            AND pavl.projekt_vl_xd_id = pvl.projekt_vl_xd_id
+         GROUP BY (hab.projektartikel_xd_id, hab.art_nr, var, gebi_nr, hab.projekt_xd_id,pvl.vl_id);
+
+      CURSOR c_quell_project_in_the_past (pi_quell_id NUMBER
+                                         ,pi_proj_zeitr_bis DATE)
+      IS
+         SELECT
+            hab.projektartikel_xd_id,
+            hab.art_nr,
+            var,
+            gebi_nr,
+            hab.projekt_xd_id,
+            pvl.vl_id
+         FROM
+            zb_projektartikel_xd hab
+            , ma_ww_dat maj
+            , zb_projekt_art_vl_XD pavl
+            , zb_projekte_vl_xd pvl
+         WHERE
+            hab.art_nr = maj.art_nr
+            AND hab.projekt_xd_id = pi_quell_id
+            AND hab.projektartikel_xd_id = pavl.projektartikel_xd_id
+            AND pavl.projekt_vl_xd_id = pvl.projekt_vl_xd_id
+            AND hab.gueltig_bis = pi_proj_zeitr_bis  									-- only articles which were valid when the project was closed
+         GROUP BY (hab.projektartikel_xd_id, hab.art_nr, var, gebi_nr, hab.projekt_xd_id,pvl.vl_id);
+
+
+        CURSOR c_projekt IS
+               SELECT
+               		zeitr_von,
+                  zeitr_bis
+               FROM
+                  zb_projekte_xd
+               WHERE
+                  projekt_xd_id = pi_quell_id;
+
+      r_projekt          c_projekt%ROWTYPE;
+      n_ret_code         NUMBER                        := 1;
+
+   BEGIN
+
+    OPEN c_projekt;
+    FETCH c_projekt INTO r_projekt;
+    close c_projekt;
+    
+    -- project is in the future
+    IF r_projekt.zeitr_von > SYSDATE THEN
+      FOR r_quell_projart IN c_quell_projart_alle_artikel
+      LOOP
+       n_ret_code:= n_ret_code * artikel_orderschema
+            ( r_quell_projart.art_nr,
+            r_quell_projart.var,
+            r_quell_projart.gebi_nr,
+            pi_eksg_xd_id,
+            r_quell_projart.vl_id,
+            pd_proj_start,
+            pd_proj_ende,
+            pi_parameter_id,
+            po_errm
+            );
+
+     END LOOP;
+     
+    -- project is in the past
+    ELSIF r_projekt.zeitr_bis < SYSDATE THEN
+      FOR r_quell_projart IN c_quell_project_in_the_past(pi_quell_id,r_projekt.zeitr_bis)
+      LOOP
+       n_ret_code:= n_ret_code * artikel_orderschema
+            ( r_quell_projart.art_nr,
+            r_quell_projart.var,
+            r_quell_projart.gebi_nr,
+            pi_eksg_xd_id,
+            r_quell_projart.vl_id,
+            pd_proj_start,
+            pd_proj_ende,
+            pi_parameter_id,
+            po_errm
+            );
+
+     END LOOP;
+     
+   -- project valid now (copy time)
+   ELSE
+      FOR r_quell_projart IN c_quell_projart
+      LOOP
+         n_ret_code:=  n_ret_code * artikel_orderschema(
+            r_quell_projart.art_nr,
+            r_quell_projart.var,
+            r_quell_projart.gebi_nr,
+            pi_eksg_xd_id,
+            r_quell_projart.vl_id,
+            pd_proj_start,
+            pd_proj_ende,
+            pi_parameter_id,
+            po_errm
+        );
+
+      END LOOP;                                    -- Loop über projektartikel
+    END IF;
+
+
+   RETURN n_ret_code;
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         po_errm := SQLERRM;
+         RETURN 0;
+   END;
+ -------------------------------------------------------------------------------
+   PROCEDURE schreibe_temp_param(
+       pi_tabellen_id IN    zb_t_temp_parameter.tabellen_id%TYPE,
+       pi_int_param_1 IN    zb_t_temp_parameter.int_param_1%TYPE,
+       pi_int_param_2 IN    zb_t_temp_parameter.int_param_2%TYPE,
+       pi_int_param_3 IN    zb_t_temp_parameter.int_param_3%TYPE,
+       pi_int_param_4 IN    zb_t_temp_parameter.int_param_4%TYPE,
+       pd_dat_param_1 IN    zb_t_temp_parameter.dat_param_2%TYPE,
+       pd_dat_param_2 IN    zb_t_temp_parameter.dat_param_2%TYPE,
+       pd_var_param_1 IN    zb_t_temp_parameter.varchar_param_1%TYPE)
+   IS
+      next_id zb_t_temp_parameter.temp_parameter_id%TYPE;
+
+   BEGIN
+      SELECT HBU_SEQ01.NEXTVAL INTO next_id FROM DUAL;
+      INSERT INTO ZB_T_TEMP_PARAMETER(temp_parameter_id, parameter_id,
+           int_param_1, int_param_2, int_param_3, int_param_4,dat_param_1, dat_param_2,varchar_param_1)
+      VALUES (next_id, pi_tabellen_id, pi_int_param_1, pi_int_param_2,
+              pi_int_param_3, pi_int_param_4,pd_dat_param_1, pd_dat_param_2,pd_var_param_1 );
+   END ;
+
+   -----------------------------------------------------------------------------
+
+   FUNCTION feiertag(
+           pi_ART_NR        IN  zb_best_schema_artikel_xd.art_nr%TYPE,          -- Artikelnummer
+           pi_VAR_NR        IN  zb_best_schema_artikel_xd.var%TYPE,             -- Variantnummer
+           pi_GEBI          IN  zb_best_schema_artikel_xd.gebi_nr%TYPE,         -- Gebindenummer
+           pi_VL_ID         IN  zb_best_schema_grp_vl_xd.vl_id %TYPE,           -- id von ZB_VL
+           pi_parameter_id  IN  ZB_T_TEMP_PARAMETER.parameter_id%TYPE,          -- id von Parametertabelle fuer Logeintraege
+           pd_start         IN  DATE,                                           -- Beginn Pruefungszeitraum
+           pd_ende          IN  DATE,                                           -- Ende Pruefungszeitraum
+           po_errm          OUT VARCHAR2)                                       -- Fehlermeldung
+   RETURN NUMBER
+   IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 12.06.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+--  Function feiertag
+--
+--  Pruefe, ob ein Feiertag in gegebenen Zeitraum vorliegt
+--  Wenn ja, wird ein Eintrag in ZB_T_TEMP_PARAMETER geschrieben
+/*
+Parameter
+           pi_ART_NR        IN  -- Artikelnummer
+           pi_VAR_NR        IN  -- Variantnummer
+           pi_GEBI          IN  -- Gebindenummer
+           pi_VL_ID         IN  -- id von ZB_VL
+           pi_parameter_id  IN  -- id von Parametertabelle fuer Logeintraege
+           pd_start         IN  -- Beginn Pruefungszeitraum
+           pd_ende          IN  -- Ende Pruefungszeitraum
+           po_errm          OUT -- Fehlermeldung
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+--              1 = success
+--------------------------------------------------------------------------------
+          pd_start_trunc    DATE;
+          pd_ende_trunc     DATE;
+          n_ret_code        NUMBER;
+          errm_code         NUMBER;
+   BEGIN
+       pd_start_trunc := pd_start;
+       pd_ende_trunc := pd_ende;
+
+       WHILE trunc(pd_start_trunc) < pd_ende_trunc
+       LOOP
+             bd100k00.get_heute_feiertag(pd_start_trunc,n_ret_code,7,errm_code);
+             IF n_ret_code = 0 THEN
+                    EXIT;
+             END IF;
+             IF n_ret_code = 1 THEN
+                --Feiertag
+                schreibe_temp_param(pi_parameter_id,
+                         pi_ART_NR, pi_VAR_NR ,pi_GEBI,pi_VL_ID,
+                         pd_start_trunc,
+                         null,null);
+             END IF;
+             pd_start_trunc := pd_ende_trunc + 1;
+        END LOOP;
+        RETURN n_ret_code;
+
+       EXCEPTION
+       WHEN OTHERS
+       THEN
+            po_errm := SQLERRM;
+       RETURN 0;
+
+   END;
+  ------------------------------------------------------------------------------
+    FUNCTION artikel_feiertag
+     (  pi_ART_NR       IN  zb_best_schema_artikel_xd.art_nr%TYPE,  -- Artikelnummer
+        pi_VAR_NR       IN  zb_best_schema_artikel_xd.var%TYPE,     -- Variantnummer
+        pi_GEBI         IN  zb_best_schema_artikel_xd.gebi_nr%TYPE, -- Gebindenummer
+        pi_EKSG_ID      IN  zb_best_schema_grp_XD.eksg_xd_id%TYPE,  -- EKSG
+        pi_VL_ID        IN  zb_best_schema_grp_vl_xd.vl_id %TYPE,   -- id von ZB_VL
+        pd_GUELTIG_AB   IN  ZB_PROJEKTARTIKEL_XD.gueltig_ab%TYPE,   -- Beginn Pruefungszeitraum
+        pd_GUELTIG_BIS  IN  ZB_PROJEKTARTIKEL_XD.gueltig_bis%TYPE,  -- Ende Pruefungszeitraum
+        pi_parameter_id IN  ZB_T_TEMP_PARAMETER.parameter_id%TYPE,  -- id von Parametertabelle fuer Logeintraege
+        po_errm         IN  OUT VARCHAR2
+        )
+     RETURN  NUMBER
+    IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 12.06.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+--  Function artikel_feiertag
+--
+--  Pruefe, ob ein Feiertag im Bestellschema im gegebenen Gueltigkeitszeitraum
+--  des Artikels vorliegt.
+--  Wenn ja, wird ein Eintrag in ZB_T_TEMP_PARAMETER geschrieben
+/*
+Parameter
+           pi_ART_NR        IN  -- Artikelnummer
+           pi_VAR_NR        IN  -- Variantnummer
+           pi_GEBI          IN  -- Gebindenummer
+           pi_EKSG_ID       IN  -- EKSG
+           pi_VL_ID         IN  -- id von ZB_VL
+           pd_GUELTIG_AB    IN  -- Beginn Pruefungszeitraum
+           pd_GUELTIG_BIS   IN  -- Ende Pruefungszeitraum
+           pi_parameter_id  IN  -- id von Parametertabelle fuer Logeintraege
+           po_errm          OUT -- Fehlermeldung
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+--              1 = success
+--------------------------------------------------------------------------------
+      CURSOR cur_os IS
+        SELECT
+            distinct  os.gueltig_ab, os.gueltig_bis, vl_def.vl
+        FROM
+            zb_best_schema_artikel_xd osa ,
+            zb_best_schema_xd os,
+            zb_best_schema_grp_xd osg,
+            zb_best_schema_grp_vl_xd osgh,
+            zb_vl vl,
+            rt_vl2 vl_def
+  		WHERE
+  		    os.best_schema_xd_id = osa.best_schema_xd_id
+            AND os.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+            AND osgh.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+            AND osa.art_nr = pi_ART_NR
+            AND osa.var = pi_VAR_NR
+            AND osa.gebi_nr = pi_GEBI
+            AND ((trunc(os.gueltig_ab) <= trunc(pd_GUELTIG_AB)
+                AND trunc(os.gueltig_bis) >= trunc(pd_GUELTIG_AB))
+              OR (trunc(os.gueltig_ab) <= trunc(pd_GUELTIG_BIS)
+                AND trunc(os.gueltig_bis) >= trunc(pd_GUELTIG_BIS)))
+            AND osg.eksg_xd_id = pi_EKSG_ID
+            AND osgh.vl_id = pi_VL_ID
+            AND vl.vl_id = osgh.vl_id
+            AND vl_def.hier_lfd = vl.hier_lfd
+        ORDER BY
+            os.GUELTIG_AB;
+
+		 r_os                 cur_os%ROWTYPE;
+         n_ret_code           NUMBER          := 1;
+         n_counter            NUMBER;
+         d_gueltig_ab         DATE;
+         d_gueltig_bis        DATE;
+   BEGIN
+      n_counter := 0;
+
+      FOR r_os IN cur_os
+      LOOP
+        n_counter := n_counter + 1;
+        IF r_os.gueltig_ab < pd_GUELTIG_AB THEN
+           d_gueltig_ab := pd_GUELTIG_AB;
+        ELSE
+           d_gueltig_ab := r_os.gueltig_ab;
+        END IF;
+
+        IF r_os.gueltig_bis > pd_GUELTIG_BIS THEN
+            d_gueltig_bis := pd_GUELTIG_BIS;
+        ELSE
+           d_gueltig_bis := r_os.gueltig_bis;
+        END IF;
+
+        n_ret_code:= n_ret_code * feiertag(
+            pi_ART_NR,
+            pi_VAR_NR,
+            pi_GEBI,
+            pi_VL_ID,
+            pi_parameter_id,
+            d_gueltig_ab,
+            d_gueltig_bis,
+            po_errm);
+
+      END LOOP;
+
+      RETURN n_ret_code;
+   EXCEPTION
+      WHEN OTHERS
+         THEN
+         po_errm := SQLERRM;
+         RETURN 0;
+   END;
+ -------------------------------------------------------------------------------
+
+ FUNCTION projekt_feiertag(
+          pi_projekt_id     IN      zb_projekte_xd.projekt_xd_id%TYPE,      -- id des zu pruefenden Projekts
+          pi_parameter_id   IN      ZB_T_TEMP_PARAMETER.parameter_id%TYPE,  -- id von Parametertabelle fuer Logeintraege
+          po_errm           IN OUT  VARCHAR2                                -- Fehlermeldung
+        )
+ RETURN  NUMBER
+ IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 12.06.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+--  Function projekt_feiertag
+--
+--  Pruefe, ob ein Feiertag im Bestellschema im gegebenen Gueltigkeitszeitraum
+--  des Projekts vorliegt.
+--  Wenn ja, wird ein Eintrag in ZB_T_TEMP_PARAMETER geschrieben
+/*
+Parameter
+           pi_projekt_id    IN   -- id des zu pruefenden Projekts
+           pi_parameter_id  IN   -- id von Parametertabelle fuer Logeintraege
+           po_errm          OUT  -- Fehlermeldung
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+--              1 = success
+--------------------------------------------------------------------------------
+    CURSOR c_os_projekte IS
+      SELECT
+              distinct os.best_schema_xd_id,
+              osg.best_schema_grp_bez,
+              os.best_schema_bez,
+              os.gueltig_ab,
+              os.gueltig_bis,
+              oslief.lieferzeit1,
+              oslief.lieferzeit2,
+              oslief.kz_bestelltag_mo,
+              oslief.kz_bestelltag_di,
+              oslief.kz_bestelltag_mi,
+              oslief.kz_bestelltag_do,
+              oslief.kz_bestelltag_fr,
+              oslief.kz_bestelltag_sa,
+              oslief.kz_bestelltag_so,
+              oslief.hier_lfd
+       FROM
+              zb_projekte_xd p,
+              zb_projektartikel_xd pa,
+              zb_projekt_art_vl_xd pavl,
+              zb_projekte_vl_xd pvl,
+              zb_best_schema_artikel_xd osa ,
+              zb_best_schema_xd os,
+              zb_best_schema_grp_xd osg,
+              zb_best_schema_grp_vl_xd osgh,
+              zb_best_schema_hier_lief_wo_xd oslief
+       WHERE
+              p.projekt_xd_id = pi_projekt_id
+              and pa.projekt_xd_id = pi_projekt_id
+              and pavl.projektartikel_xd_id = pa.projektartikel_xd_id
+              and pavl.projekt_vl_xd_id = pvl.projekt_vl_xd_id
+              and os.best_schema_xd_id = osa.best_schema_xd_id
+              AND os.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+              AND osgh.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+              AND osa.art_nr = pa.art_nr
+              AND osa.var = pa.var
+              AND osa.gebi_nr = pa.gebi_nr
+              AND (trunc(os.gueltig_ab) BETWEEN trunc(pa.gueltig_ab) AND trunc(pa.gueltig_bis)
+                OR trunc(os.gueltig_bis) BETWEEN trunc(pa.gueltig_ab) AND trunc(pa.gueltig_bis)
+                OR (trunc(os.gueltig_ab) <= trunc(pa.gueltig_ab) AND trunc(os.gueltig_bis) >= trunc(pa.gueltig_bis)))
+              AND osg.eksg_xd_id = p.eksg_xd_id
+              AND osgh.vl_id = pvl.vl_id
+              AND oslief.best_schema_xd_id = os.best_schema_xd_id
+            ORDER BY
+                  os.GUELTIG_AB;
+
+    CURSOR c_maxliefzeit Is
+    SELECT
+              GREATEST(max(oslief.lieferzeit1),
+               max(oslief.lieferzeit2)) as lz
+       FROM
+              zb_projekte_xd p,
+              zb_projektartikel_xd pa,
+              zb_projekt_art_vl_xd pavl,
+              zb_projekte_vl_xd pvl,
+              zb_best_schema_artikel_xd osa ,
+              zb_best_schema_xd os,
+              zb_best_schema_grp_xd osg,
+              zb_best_schema_grp_vl_xd osgh,
+              zb_best_schema_hier_lief_wo_xd oslief,
+              zb_best_schema_hier_lief_wo_xd oslief2
+       WHERE
+              p.projekt_xd_id = pi_projekt_id
+              and pa.projekt_xd_id = pi_projekt_id
+              and pavl.projektartikel_xd_id = pa.projektartikel_xd_id
+              and pavl.projekt_vl_xd_id = pvl.projekt_vl_xd_id
+              and os.best_schema_xd_id = osa.best_schema_xd_id
+              AND os.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+              AND osgh.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+              AND osa.art_nr = pa.art_nr
+              AND osa.var = pa.var
+              AND osa.gebi_nr = pa.gebi_nr
+              AND ((trunc(os.gueltig_ab)<= trunc(pa.gueltig_ab)
+                  AND trunc(os.gueltig_bis)>= trunc(pa.gueltig_ab))
+                  OR (trunc(os.gueltig_ab)<= trunc(pa.gueltig_bis)
+              AND trunc(os.gueltig_bis)>= trunc(pa.gueltig_bis)))
+              AND osg.eksg_xd_id = p.eksg_xd_id
+              AND osgh.vl_id = pvl.vl_id
+              AND oslief.best_schema_xd_id = os.best_schema_xd_id
+              AND oslief2.best_schema_xd_id = os.best_schema_xd_id;
+
+     CURSOR c_projekt IS
+       SELECT
+              p.zeitr_von,
+              p.zeitr_bis
+       FROM
+              zb_projekte_xd p
+       WHERE
+              p.projekt_xd_id = pi_projekt_id;
+
+     CURSOR c_parameter IS
+        SELECT
+            t.name, t.n_value
+        FROM
+            c02_parameters t
+        WHERE
+            t.structure = 'ZB'
+            AND (t.name = 'DELIVERYDAY_SATURDAY'
+               or t.name = 'DELIVERYDAY_SUNDAY');
+
+     r_parameter    c_parameter%ROWTYPE;
+     r_projekt      c_projekt%ROWTYPE;
+     r_os_projekte  c_os_projekte%ROWTYPE;
+     r_maxliefzeit  c_maxliefzeit%ROWTYPE;
+     n_ret_code     NUMBER   := 1;
+     a_ftList       ftList;
+     tmp_start_date DATE;
+     tmp_end_date   DATE;
+
+  BEGIN
+
+    OPEN c_projekt;
+    FETCH c_projekt INTO r_projekt;
+    IF c_projekt%NOTFOUND THEN
+       po_errm:= 'No project found';
+       CLOSE c_projekt;
+       RETURN 0;
+    END IF;
+    CLOSE c_projekt;
+
+    a_ftList.DELETE;
+    OPEN c_maxliefzeit;
+    FETCH c_maxliefzeit INTO r_maxliefzeit;
+
+    IF trunc(sysdate) <= r_projekt.zeitr_von THEN
+        n_ret_code:=feiertag_liste(
+            a_ftList ,
+            r_projekt.zeitr_von,
+            r_projekt.zeitr_bis + r_maxliefzeit.lz,
+            po_errm );
+    ELSIF trunc(sysdate) > r_projekt.zeitr_von THEN
+        n_ret_code:=feiertag_liste(
+            a_ftList ,
+            trunc(sysdate),
+            r_projekt.zeitr_bis + r_maxliefzeit.lz,
+            po_errm );
+    END IF;
+    
+    CLOSE c_maxliefzeit;
+
+
+    FOR r_os_projekte IN c_os_projekte
+    LOOP
+        tmp_start_date:= greatest(r_projekt.zeitr_von, r_os_projekte.gueltig_ab);
+        tmp_end_date:= least(r_projekt.zeitr_bis, r_os_projekte.gueltig_bis);
+        WHILE tmp_start_date< tmp_end_date
+        LOOP
+
+              --MONDAY
+            IF trim(TO_CHAR(tmp_start_date,'DAY','NLS_DATE_LANGUAGE=AMERICAN'))='MONDAY' AND r_os_projekte.kz_bestelltag_mo = 1 THEN
+                  checkOrderLiefertage(r_os_projekte.best_schema_grp_bez || ' - ' ||
+                                          r_os_projekte.best_schema_bez,
+                                          a_ftList , tmp_start_date,
+                                          pi_parameter_id);
+            -- TUESDAY
+            ELSIF trim(TO_CHAR(tmp_start_date,'DAY','NLS_DATE_LANGUAGE=AMERICAN')) = 'TUESDAY' AND r_os_projekte.kz_bestelltag_di = 1  THEN
+                  checkOrderLiefertage(r_os_projekte.best_schema_grp_bez || ' - ' ||
+                                          r_os_projekte.best_schema_bez,
+                                          a_ftList , tmp_start_date,
+                                          pi_parameter_id);
+            -- TUESDAY
+            ELSIF trim(TO_CHAR(tmp_start_date,'DAY','NLS_DATE_LANGUAGE=AMERICAN')) = 'WEDNESDAY' AND r_os_projekte.kz_bestelltag_mi = 1 THEN
+                  checkOrderLiefertage(r_os_projekte.best_schema_grp_bez || ' - ' ||
+                                          r_os_projekte.best_schema_bez,
+                                          a_ftList , tmp_start_date,
+                                          pi_parameter_id);
+            -- THURSDAY
+            ELSIF trim(TO_CHAR(tmp_start_date,'DAY','NLS_DATE_LANGUAGE=AMERICAN')) = 'THURSDAY' AND r_os_projekte.kz_bestelltag_do = 1 THEN
+                  checkOrderLiefertage(r_os_projekte.best_schema_grp_bez || ' - ' ||
+                                          r_os_projekte.best_schema_bez,
+                                          a_ftList , tmp_start_date,
+                                          pi_parameter_id);
+            -- FRIDAY
+            ELSIF trim(TO_CHAR(tmp_start_date,'DAY','NLS_DATE_LANGUAGE=AMERICAN')) = 'FRIDAY' AND r_os_projekte.kz_bestelltag_fr = 1 THEN
+                  checkOrderLiefertage(r_os_projekte.best_schema_grp_bez || ' - ' ||
+                                          r_os_projekte.best_schema_bez,
+                                          a_ftList , tmp_start_date,
+                                          pi_parameter_id);
+            --   SATURDAY
+            ELSIF trim(TO_CHAR(tmp_start_date,'DAY','NLS_DATE_LANGUAGE=AMERICAN')) = 'SATURDAY' AND r_os_projekte.kz_bestelltag_sa = 1 THEN
+                  checkOrderLiefertage(r_os_projekte.best_schema_grp_bez || ' - ' ||
+                                          r_os_projekte.best_schema_bez,
+                                          a_ftList , tmp_start_date,
+                                          pi_parameter_id);
+            --       SUNDAY
+            ELSIF trim(TO_CHAR(tmp_start_date,'DAY','NLS_DATE_LANGUAGE=AMERICAN')) = 'SUNDAY' AND r_os_projekte.kz_bestelltag_so = 1 THEN
+                  checkOrderLiefertage(r_os_projekte.best_schema_grp_bez || ' - ' ||
+                                          r_os_projekte.best_schema_bez,
+                                          a_ftList , tmp_start_date,
+                                          pi_parameter_id);
+            END IF;
+
+            tmp_start_date:= tmp_start_date + 1;
+        END LOOP;
+    END LOOP;
+
+    RETURN n_ret_code;
+
+    EXCEPTION
+      WHEN OTHERS
+         THEN
+         po_errm := SQLERRM;
+         RETURN 0;
+   END;
+   -------------------------------------------------------------------------
+   PROCEDURE checkOrderLiefertage(
+          best_schema_bez   IN zb_best_schema_xd.best_schema_bez%TYPE,
+          a_ftList          IN ftList,
+          order_tag         IN DATE,
+          pi_parameter_id   IN ZB_T_TEMP_PARAMETER.parameter_id%TYPE     -- id von Parametertabelle fuer Logeintraege
+         )
+    IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 12.06.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+--  PROCEDURE checkOrderLiefertage
+--
+--  Pruefe, ob ein Ordertag, erster oder zweiter Liefertag ein Feiertag ist.
+--  Wenn ja, wird ein Eintrag in ZB_T_TEMP_PARAMETER geschrieben
+/*
+Parameter
+          best_schema_bez   IN -- Bezeichnung des Orderschemas
+          a_ftList          IN -- Liste mit Feiertagen
+          order_tag         IN -- Datum Bestelltag
+          liefer_tag        IN -- Datum Liefertag 1
+          liefer_tag2       IN -- Datum Liefertag 2
+          pi_parameter_id   IN -- id von Parametertabelle fuer Logeintraege
+
+*/
+--------------------------------------------------------------------------------
+    BEGIN
+         IF   a_ftList.EXISTS(to_number(to_char( order_tag, 'yyyymmdd')))    THEN
+                  schreibe_temp_param(
+                     pi_parameter_id, 0, 0, 0, 0,order_tag, null, best_schema_bez);
+          END IF;
+    END;
+
+-------------------------------------------------------------------------
+
+  FUNCTION zb200p10_os_feiertag
+     (  pi_ART_NR       IN  zb_best_schema_artikel_xd.art_nr%TYPE,
+        pi_VAR_NR       IN  zb_best_schema_artikel_xd.var%TYPE,
+        pi_GEBI         IN  zb_best_schema_artikel_xd.gebi_nr%TYPE,
+        pi_EKSG_ID      IN  zb_best_schema_grp_XD.eksg_xd_id%TYPE,
+        pi_VL_ID        IN  zb_best_schema_grp_vl_xd.vl_id %TYPE,
+        pd_GUELTIG_AB   IN  ZB_PROJEKTARTIKEL_XD.gueltig_ab%TYPE,
+        pd_GUELTIG_BIS  IN  ZB_PROJEKTARTIKEL_XD.gueltig_bis%TYPE,
+        pi_parameter_id IN  ZB_T_TEMP_PARAMETER.parameter_id%TYPE,     -- id von Parametertabelle fuer Logeintraege
+        po_errm         IN  OUT VARCHAR2
+        )
+     RETURN  NUMBER
+    IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 12.06.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+--  FUNCTION zb200p10_os_feiertag
+--
+--  Pruefe, ob fuer einen Artikel für dessen Vertriebslinien ein Feiertag im Orderschema vorliegt
+/*
+Parameter
+           pi_ART_NR       -- Artikelnummer
+           pi_VAR_NR       -- Variantennummer
+           pi_GEBI         -- Gebindenummer
+           pi_EKSG_ID      -- id von ZB_EKSG_XD
+           pi_VL_ID        -- id von ZB_VL
+           pd_GUELTIG_AB   -- zu pruefende gueltig ab
+           pd_GUELTIG_BIS  -- zu pruefende gueltig bis
+           pi_parameter_id -- id von Parametertabelle fuer Logeintraege
+           po_errm         -- Fehlermeldung
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+--              1 = success
+--------------------------------------------------------------------------------
+      CURSOR cur_os IS
+        SELECT
+            distinct  os.gueltig_ab, os.gueltig_bis, vl_def.vl
+        FROM
+          zb_best_schema_artikel_xd osa ,
+          zb_best_schema_xd os,
+          zb_best_schema_grp_xd osg,
+          zb_best_schema_grp_vl_xd osgh,
+          zb_vl vl,
+          rt_vl2 vl_def
+  		WHERE
+  		  os.best_schema_xd_id = osa.best_schema_xd_id
+          AND os.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+          AND osgh.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+          AND osa.art_nr = pi_ART_NR
+          AND osa.var = pi_VAR_NR
+          AND osa.gebi_nr = pi_GEBI
+          AND ((trunc(os.gueltig_ab)<= trunc(pd_GUELTIG_AB)
+                AND trunc(os.gueltig_bis)>= trunc(pd_GUELTIG_AB))
+             OR (trunc(os.gueltig_ab)<= trunc(pd_GUELTIG_BIS)
+          AND trunc(os.gueltig_bis)>= trunc(pd_GUELTIG_BIS)))
+          AND osg.eksg_xd_id = pi_EKSG_ID
+          AND osgh.vl_id = pi_VL_ID
+          AND vl.vl_id = osgh.vl_id
+          AND vl_def.hier_lfd = vl.hier_lfd
+        ORDER BY
+            os.GUELTIG_AB;
+
+		 r_os                 cur_os%ROWTYPE;
+         n_ret_code           NUMBER                 := 1;
+         n_counter            NUMBER;
+         d_gueltig_ab         DATE;
+         d_gueltig_bis        DATE;
+   BEGIN
+      n_counter := 0;
+
+      FOR r_os IN cur_os
+      LOOP
+        n_counter := n_counter + 1;
+        IF r_os.gueltig_ab < pd_GUELTIG_AB THEN
+           d_gueltig_ab := pd_GUELTIG_AB;
+        ELSE
+           d_gueltig_ab := r_os.gueltig_ab;
+        END IF;
+
+        IF r_os.gueltig_bis > pd_GUELTIG_BIS THEN
+            d_gueltig_bis := pd_GUELTIG_BIS;
+        ELSE
+           d_gueltig_bis := r_os.gueltig_bis;
+        END IF;
+
+        n_ret_code:= n_ret_code * feiertag(
+                pi_ART_NR,
+                pi_VAR_NR,
+                pi_GEBI,
+                pi_VL_ID,
+                pi_parameter_id,
+                d_gueltig_ab,
+                d_gueltig_bis,
+                po_errm);
+
+      END LOOP;
+
+      RETURN n_ret_code;
+   EXCEPTION
+      WHEN OTHERS
+         THEN
+         po_errm := SQLERRM;
+         RETURN 0;
+
+END;
+
+--------------------------------------------------------------------------------
+FUNCTION feiertag_liste(
+           pv_ftliste   IN OUT  ftList,
+           pd_start     IN      DATE,
+           pd_ende      IN      DATE,
+           po_errm      OUT     VARCHAR2)
+   RETURN NUMBER
+   IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 12.06.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+--  FUNCTION feiertag_liste
+--
+--  Erstellt fuer den gegebenen Zeitraum eine Liste mit Feiertagen
+/*
+Parameter
+           pv_ftliste   IN OUT  Liste mit Feiertagen,
+           pd_start     IN      Beginn Zeitraum,
+           pd_ende      IN      Ende Zeitraum,
+           po_errm      OUT     Fehlermeldungen
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+--              1 = success
+--------------------------------------------------------------------------------
+
+          pd_start_trunc    DATE;
+          pd_ende_trunc     DATE;
+          n_ret_code        NUMBER;
+          errm_code         NUMBER;
+   BEGIN
+       pd_start_trunc := pd_start;
+       pd_ende_trunc := pd_ende;
+
+
+       WHILE trunc(pd_start_trunc) < pd_ende_trunc
+       LOOP
+             bd100k00.get_heute_feiertag(pd_start_trunc,n_ret_code,7,errm_code);
+             IF n_ret_code = 1 THEN
+                --Feiertag
+                pv_ftliste(to_number(to_char( pd_start_trunc, 'yyyymmdd'))):=pd_start_trunc;
+
+             END IF;
+             pd_start_trunc := pd_start_trunc + 1;
+        END LOOP;
+        RETURN 1;
+
+       EXCEPTION
+       WHEN OTHERS
+       THEN
+            po_errm := SQLERRM;
+       RETURN 0;
+
+   END;
+--------------------------------------------------------------------------------
+FUNCTION verschiebe_liefertag(
+           pd_liefer_tag    IN OUT  DATE,       -- zu pruefendes Datum
+           pi_verschiebung  IN      NUMBER,     -- Art der Verschiebung
+           po_errm          OUT     VARCHAR2)   -- Fehlermeldung
+   RETURN NUMBER
+   IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 12.06.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+--  FUNCTION verschiebe_liefertag
+--
+--  Verschiebt eine Datum wenn dieses auf ein Wochenende faellt.
+/*
+Parameter
+           pd_liefer_tag    -- zu pruefendes Datum
+           pi_verschiebung  -- Art der Verschiebung
+                            -- 1 = Samstag ist kein Liefertag
+                            -- 2 = Sonntag ist kein Liefertag
+                            -- 2 = Samstag und Sonntag ist kein Liefertag
+           po_errm          -- Fehlermeldung
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+--              1 = success
+--------------------------------------------------------------------------------
+   BEGIN
+
+       --   SATURDAY
+       IF trim(TO_CHAR(pd_liefer_tag,'DAY', 'NLS_DATE_LANGUAGE=AMERICAN')) = 'SATURDAY' THEN
+               IF pi_verschiebung = 3 OR pi_verschiebung = 1 THEN
+                 pd_liefer_tag:= pd_liefer_tag + 1;
+               END IF;
+       END IF;
+
+       --       SUNDAY
+       IF trim(TO_CHAR(pd_liefer_tag,'DAY', 'NLS_DATE_LANGUAGE=AMERICAN')) = 'SUNDAY' THEN
+               IF pi_verschiebung = 3 OR pi_verschiebung = 2 THEN
+                 pd_liefer_tag:= pd_liefer_tag + 1;
+               END IF;
+       END IF;
+
+       RETURN 1;
+
+       EXCEPTION
+       WHEN OTHERS
+       THEN
+            po_errm := SQLERRM;
+       RETURN 0;
+
+   END;
+ END;
+/

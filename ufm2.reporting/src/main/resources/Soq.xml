@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<r:reportBase xmlns:r="http://www.mgi.de/XLSReport" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="http://www.mgi.de/XLSReport XLSReport.xsd ">
+	
+	<r:styleList>
+		<r:style name="defaultWithBorders" border="1" />
+		<r:style name="rightWithBorders" halign="RIGHT" border="1" />
+		<r:style name="rightNumberFieldWithBorders" border="1" halign="RIGHT" pattern="0" />
+		<r:style name="rightDecimalFieldWithBorders" border="1" halign="RIGHT" pattern="#,##0.00" />
+		<r:style name="rightDateFieldWithBorders" border="1" halign="RIGHT" pattern="dd.MM.yyyy" />
+		<r:style name="documentHeader">
+			<r:font boldweightXLS="700" point="14" />
+		</r:style>
+	</r:styleList>
+	
+  <r:defaultColumnWidth>2000</r:defaultColumnWidth>	
+  <r:headerOnEachPage>true</r:headerOnEachPage>
+
+  <r:report name="SOQ" linesAfter="1">
+  	<r:head linesBefore="0" linesAfter="3">
+    <r:row>
+    	<r:column number="3" colspan="5">
+    		<r:headerOrigin type="KEYVALUE" value="soq_heading" styleName="documentHeader" />
+     	</r:column>
+    </r:row>
+    </r:head>
+    
+    <r:body>
+      <r:column wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="article_number_soq_paxd_dev" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="articleNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="variant_number_soq_paxd_dev" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="variantNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column wordWrap="false">
+       	<r:headerOrigin type="KEYVALUE" value="bundle_number_soq_paxd_dev" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="bundleNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="8000" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="article_description_soq_paxd_dev" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="articleDescription" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column width="6000" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="variant_description_soq_paxd_dev" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="variantDescription" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column width="4000" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="bundle_content_soq_paxd_dev" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="bundleDescription" styleName="defaultWithBorders" />
+      </r:column>
+      
+	  <r:column>
+        <r:headerOrigin type="KEYVALUE" value="dc_number" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="dcNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="4000" hiddenProperty="showean" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="buying_ean_soq_paxd" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="buyingEAN" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="6000" hiddenProperty="showsubsys" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="subsys_article_number_soq_paxd" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="subsysArticleNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column wordWrap="false">
+       	<r:headerOrigin type="KEYVALUE" value="supplier_number_soq" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="supplierNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="6000" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="supplier_name_soq" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="supplierName" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column width="4000" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="order_type_soq" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="orderType" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column width="4000" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="order_number_soq" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="orderNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="4000" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="order_date_soq" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="orderDate" styleName="rightDateFieldWithBorders">
+        	<r:format type="DATE" />
+        </r:dataOrigin>
+      </r:column>
+
+      <r:column width="4000" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="delivery_date_soq" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="deliveryDate" styleName="rightDateFieldWithBorders">
+        	<r:format type="DATE" />
+        </r:dataOrigin>
+      </r:column>
+      
+      <r:column width="4000" wordWrap="false">
+       	<r:headerOrigin type="KEYVALUE" value="order_factor_soq" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="orderFactor" styleName="rightDecimalFieldWithBorders" />
+      </r:column>
+      
+      <r:column wordWrap="false">
+       	<r:headerOrigin type="KEYVALUE" value="moq_soq" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="moq" styleName="rightDecimalFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="4000" wordWrap="false">
+       	<r:headerOrigin type="KEYVALUE" value="total_boxes_soq" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="totalBoxes" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="4000" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="total_as_is_soq_paxd_dev" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="sumAsIs" styleName="rightDecimalFieldWithBorders">
+        	<r:format type="NUMBER" />
+        </r:dataOrigin>
+      </r:column>
+      
+      <r:column width="4000" hiddenProperty="showprice" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="buying_price_soq_paxd" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="buyingPriceMMS" styleName="rightDecimalFieldWithBorders">
+        	<r:format type="NUMBER" />
+        </r:dataOrigin>
+      </r:column>
+      
+      <r:column width="4000" hiddenProperty="showprice" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="buying_price_ufm_soq" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="buyingPriceUFM" styleName="rightDecimalFieldWithBorders">
+        	<r:format type="NUMBER" />
+        </r:dataOrigin>
+      </r:column>
+      
+      <r:column width="4000" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="total_amount_soq" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="amount" styleName="rightDecimalFieldWithBorders">
+        	<r:format type="NUMBER" />
+        </r:dataOrigin>
+      </r:column>
+      
+      <r:column dynamic="true" property="storeData" wordWrap="false">
+      	<r:headerOrigin type="EXPRESSION" value="${store_soq_paxd_dev} #{storeNumber}" styleName="defaultWithBorders" />
+      	<r:column>
+      		<r:headerOrigin type="KEYVALUE" value="as_is_soq_paxd_dev" styleName="defaultWithBorders" /> 
+        	<r:dataOrigin type="EXPRESSION" value="#{asIsStore}" styleName="rightDecimalFieldWithBorders">
+        		<r:format type="NUMBER" />
+        	</r:dataOrigin>
+        </r:column>
+      </r:column>
+      
+      <r:column width="4000" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="sell_price_soq_dev" styleName="defaultWithBorders" />
+        <r:dataOrigin type="VALUE" value="" styleName="rightDecimalFieldWithBorders" />
+      </r:column>
+      
+      <r:column wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="margin_soq_dev" styleName="defaultWithBorders" />
+        <r:dataOrigin type="VALUE" value="" styleName="rightDecimalFieldWithBorders" />
+      </r:column>
+       
+    </r:body>
+  </r:report>
+</r:reportBase>

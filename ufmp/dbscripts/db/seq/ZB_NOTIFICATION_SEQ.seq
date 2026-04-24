@@ -1,0 +1,45 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_NOTIFICATION_SEQ
+PROMPT ***********************************************************************************************************
+PROMPT  creating sequnce  ZB_NOTIFICATION_SEQ
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 04.04.2019               PREM			 Notification id generation								
+
+
+
+DECLARE
+    seq_exists BOOLEAN ;
+BEGIN
+     seq_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_sequences WHERE sequence_name = 'ZB_NOTIFICATION_SEQ' )   LOOP
+        seq_exists := TRUE;
+    END LOOP;
+
+    IF seq_exists=TRUE THEN
+    	EXECUTE IMMEDIATE 'DROP sequence ZB_NOTIFICATION_SEQ';
+        seq_exists := FALSE;
+    END IF;
+    
+    IF seq_exists=FALSE THEN
+		EXECUTE IMMEDIATE '
+		  CREATE SEQUENCE ZB_NOTIFICATION_SEQ
+		  INCREMENT BY 1
+		  START WITH 1
+		  MINVALUE 1
+		  MAXVALUE 999999999999999999999999999
+		  NOCYCLE
+		  NOORDER
+		  CACHE 20
+						';
+	
+    END IF;
+END;
+/
+

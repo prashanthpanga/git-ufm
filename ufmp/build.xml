@@ -1,0 +1,39 @@
+<?xml version="1.0" ?>
+<project name="mufm" default="all" basedir=".">
+
+	<property name="project-name" value="${ant.project.name}" />
+	
+	<property name="war_src" value="${basedir}/context/" />
+	<property name="war_store" value="${basedir}/output/war" />
+	<property name="war_name" value="ufmp.war" />
+	
+	<property name="ear_store" value="${basedir}/output/ear" />
+	<property name="ear_name" value="ufmp.ear" />
+	<property name="ear_meta-inf" value="${basedir}/META-INF" />
+
+
+	<target name="all" depends="ear">
+		<echo message="---------------------" />
+		<echo message="... thats all, folks!" />
+		<echo message="---------------------" />
+	</target>
+
+	<target name="clean">
+		<delete file="${war_store}/${war_name}" />
+		<delete file="${ear_store}/${ear_name}" />
+		<mkdir dir="${war_store}" />
+		<mkdir dir="${ear_store}" />
+	</target>
+
+	<target name="war" depends="clean">
+		<zip destfile="${war_store}/${war_name}" basedir="${war_src}" excludes="*.bak" />
+	</target>
+
+	<target name="ear" depends="war">
+		<ear destfile="${ear_store}/${ear_name}" appxml="${basedir}/application.xml">
+			<metainf dir="${ear_meta-inf}" />
+			<fileset dir="${war_store}" includes="*.jar,*.war" />
+		</ear>
+	</target>
+	
+</project>

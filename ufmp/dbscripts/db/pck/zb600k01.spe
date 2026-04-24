@@ -1,0 +1,11 @@
+CREATE OR REPLACE PACKAGE ZB600K01
+  IS
+
+ function  get_delivery_days( pi_project_id   in  number,
+                              pi_hier_lfd     in  number,
+                              pi_eksg         in  number,
+                              pi_order_date   in  date )
+  return zb600c01_tab_delivery_day pipelined deterministic;
+
+END ZB600K01;
+/

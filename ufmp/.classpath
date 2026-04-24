@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<classpath>
+	<classpathentry excluding="**/.svn/" kind="src" path="src"/>
+	<classpathentry kind="src" path="test"/>
+	<classpathentry kind="con" path="org.scala-ide.sdt.launching.SCALA_CONTAINER"/>
+	<classpathentry exported="true" kind="lib" path="context/WEB-INF/lib/slf4j-api-1.6.1.jar"/>
+	<classpathentry exported="true" kind="lib" path="context/WEB-INF/lib/slf4j-ext-1.6.1.jar"/>
+	<classpathentry exported="true" kind="lib" path="context/WEB-INF/lib/jcommon-1.0.16.jar"/>
+	<classpathentry exported="true" kind="lib" path="context/WEB-INF/lib/jfreechart-1.0.13.jar"/>
+	<classpathentry exported="true" kind="lib" path="libs/annotations-api.jar"/>
+	<classpathentry exported="true" kind="lib" path="libs/catalina.jar" sourcepath="L:/m2_repo/org/apache/tomcat/tomcat-catalina/7.0.2/tomcat-catalina-7.0.2-sources.jar"/>
+	<classpathentry exported="true" kind="lib" path="libs/servlet-api.jar" sourcepath="L:/m2_repo/org/apache/tomcat/tomcat-servlet-api/7.0.2/tomcat-servlet-api-7.0.2-sources.jar"/>
+	<classpathentry exported="true" kind="lib" path="libs/tomcat-api.jar"/>
+	<classpathentry exported="true" kind="lib" path="context/WEB-INF/lib/logback-classic-1.0.0.jar"/>
+	<classpathentry exported="true" kind="lib" path="context/WEB-INF/lib/logback-core-1.0.0.jar"/>
+	<classpathentry exported="true" kind="lib" path="context/WEB-INF/lib/slf4s_2.10-1.0.8.jar"/>
+	<classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/joda-time-2.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/joda-convert-1.6.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/asm-3.3.1.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/akka-actors.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/scala-reflect.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/config-1.0.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/jersey-bundle-1.14.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/json.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/poi-3.6.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/commons-beanutils-1.7.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/commons-beanutils-core-1.8.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/commons-logging-1.1.1.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/commons-logging-api-1.0.4.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/jackson-core-asl-1.8.1.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/jackson-jaxrs-1.8.1.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/jackson-mapper-asl-1.8.1.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/ufm2.reporting-sources.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/mail-1.4.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/commons-net-1.4.1.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/ufm2.reporting.jar" sourcepath="context/WEB-INF/lib/ufm2.reporting-sources.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/ojdbc6.jar"/>
+	<classpathentry kind="lib" path="test-libs/hamcrest-core-1.3.jar"/>
+	<classpathentry kind="lib" path="test-libs/junit-4.5.jar"/>
+	<classpathentry kind="lib" path="test-libs/mockito-all-1.9.5.jar"/>
+	<classpathentry kind="lib" path="test-libs/ojdbc6.jar"/>
+	<classpathentry kind="lib" path="test-libs/scalatest_2.10-2.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/cglib-2.2.2.jar" sourcepath="L:/m2_repo/cglib/cglib/2.2.2/cglib-2.2.2-sources.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/spring-aspects-4.0.4.RELEASE.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/spring-beans-4.0.4.RELEASE.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/spring-context-4.0.4.RELEASE.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/spring-core-4.0.4.RELEASE.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/spring-expression-4.0.4.RELEASE.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/spring-jdbc-4.0.4.RELEASE.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/spring-tx-4.0.4.RELEASE.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/spring-aop-4.0.4.RELEASE.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/spring-scala_2.10-1.0.0.RC1.jar"/>
+	<classpathentry kind="lib" path="test-libs/spring-test-4.0.4.RELEASE.jar" sourcepath="L:/m2_repo/org/springframework/spring-test/4.0.4.RELEASE/spring-test-4.0.4.RELEASE-sources.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/aopalliance.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/spring-web-3.0.5.RELEASE.jar" sourcepath="L:/m2_repo/org/springframework/spring-web/3.0.5.RELEASE/spring-web-3.0.5.RELEASE-sources.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/wicket-auth-roles-6.15.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/wicket-core-6.15.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/wicket-datetime-6.15.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/wicket-devutils-6.15.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/wicket-extensions-6.15.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/wicket-ioc-6.15.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/wicket-objectsizeof-agent-6.15.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/wicket-request-6.15.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/wicket-util-6.15.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/wicket-spring-6.15.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/wicket-guice-6.15.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/jackson-annotations-2.6.0.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/jackson-core-2.6.3.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/jackson-databind-2.6.3.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/gson-2.2.2.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/lift-json_2.10-2.5.1.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/paranamer-2.5.6.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/scalap-2.10.1.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/commons-codec-1.4.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/httpclient-4.3.6.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/httpcore-4.3.3.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/jsch-0.1.54.jar"/>
+	<classpathentry kind="lib" path="context/WEB-INF/lib/itextpdf-5.4.0.jar"/>
+	<classpathentry kind="output" path="context/WEB-INF/classes"/>
+</classpath>

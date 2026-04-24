@@ -1,0 +1,59 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_SORTGROUP_CFA.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_SORTGROUP_CFA
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 09.03.2020  20.1.000   Premsagar           create ZB_SORTGROUP_CFA
+
+DECLARE
+  table_exists BOOLEAN ;
+  column_exists BOOLEAN := FALSE;
+  constraint_exists BOOLEAN;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_SORTGROUP_CFA' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+  
+  EXECUTE IMMEDIATE '
+	CREATE TABLE ZB_SORTGROUP_CFA
+  (
+    eksg				 number(3),
+	cfa	    			 varchar2(30),
+	sgnr				 number(19),
+	art_nr				 number(7),
+	var	    			 number(3),
+	gebi_nr 			 number(3),
+	projektartikel_xd_id number(19) not null,
+	erst_pers_nr         varchar2(12) not null,
+	erst_dat             date not null ,
+	aend_pers_nr         varchar2(12) not null,
+	letz_aend_dat        date not null	
+  )
+  PARALLEL ENABLE ROW MOVEMENT';
+  END IF;
+
+    constraint_exists := FALSE;
+     
+    FOR i IN (select 1 from user_constraints where table_name = 'ZB_SORTGROUP_CFA' and CONSTRAINT_NAME = 'PK_SORTGROUP')   LOOP
+        constraint_exists := TRUE;
+    END LOOP;
+		
+		IF constraint_exists THEN
+			EXECUTE IMMEDIATE 'alter table ZB_SORTGROUP_CFA drop constraint PK_SORTGROUP';
+		END IF;
+
+ END;
+/
+
+

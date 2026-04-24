@@ -1,0 +1,57 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script  ZB_LAEGER.tab
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_LAEGER
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 27.12.2018  17.3.000     kalyan	        UFM-139 add column to zb_laeger table for aggrigating exports
+
+DECLARE
+    column_exists BOOLEAN := FALSE;  
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LAEGER' AND column_name = 'AGGRIGATE_EXP') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LAEGER ADD AGGRIGATE_EXP  NUMBER(1) DEFAULT 0';
+	END IF;
+	column_exists := FALSE;  
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LAEGER' AND column_name = 'CLOSE_ON_SAT') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LAEGER ADD CLOSE_ON_SAT  NUMBER(1) DEFAULT 0';
+	END IF;
+	column_exists := FALSE;  
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LAEGER' AND column_name = 'CLOSE_ON_SUN') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LAEGER ADD CLOSE_ON_SUN  NUMBER(1) DEFAULT 0';
+	END IF;
+	column_exists := FALSE;  
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LAEGER' AND column_name = 'CLOSE_ON_HOL') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LAEGER ADD CLOSE_ON_HOL  NUMBER(1) DEFAULT 0';
+    END IF;
+	column_exists := FALSE;  
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LAEGER' AND column_name = 'STASBC0EQLBC2') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LAEGER ADD STASBC0EQLBC2  NUMBER(1) DEFAULT 0';
+    END IF;
+END;	
+/

@@ -1,0 +1,4319 @@
+create or replace
+PACKAGE BODY zb100k01
+IS
+/*==============================================================================
+Version      Date          Name            Details
+15.1.200.1   06.04.2015    B.Oprea         1EGT155780 - UFM Process exclude not operative stores (such as MMS DC, Siebel etc)
+											 Replaced rt_bkz2 with zb_rt_bkz2_view
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+
+================================================================================*/
+--
+-- Globale Variablen
+--
+   k_exp                         zb001k01.t_export_rec;
+   k_trans_kz                    zb001k01.t_trans_kz;
+   --
+   k_prio                        zb001k01.t_meldungs_prio;
+   k_mld_typ                     zb001k01.t_meldungs_type;
+   k_hier_lfd_zentr              NUMBER;
+
+
+ procedure update_transid_153(pi_trans_dat         IN     DATE
+                       , pi_trans_nr          IN     NUMBER
+                       ,pi_hier_lfd_vl IN     NUMBER
+                       ,pi_trans_out_kz   IN NUMBER
+                       ,pi_rec_limit IN NUMBER
+                       ,pi_trans_id IN NUMBER
+                       ,pi_mld_typ IN VARCHAR2
+                       );
+ procedure update_transid_105(pi_trans_dat         IN     DATE
+                       ,pi_hier_lfd_vl IN     NUMBER
+                       ,pi_trans_nr          IN     NUMBER
+                       ,pi_trans_out_kz   IN NUMBER
+                       ,pi_rec_limit IN NUMBER
+                       ,pi_trans_id IN NUMBER
+                       ,pi_mld_typ IN VARCHAR2
+                       );                       
+                       
+  PROCEDURE autostocorr_goods_receive_we (p_mdls_rec t_mdls_rec);
+  
+  PROCEDURE autostocorr_stocorr_bv (p_mdls_rec t_mdls_rec);
+
+  PROCEDURE autostocorr_goodsissue_wa (p_mdls_rec t_mdls_rec);
+
+  PROCEDURE autostocorr_physical_stock (p_mdls_rec t_mdls_rec);
+
+  PROCEDURE update_liefer_menge (
+  pi_new_menge   NUMBER,
+  pi_we_menge    NUMBER,
+  pi_we_box      NUMBER,
+  pi_bestell     NUMBER,
+  pi_art         NUMBER,
+  pi_var         NUMBER,
+  pi_gebi        NUMBER,
+  pi_aend_per    VARCHAR2,
+  pi_is_BBXD    VARCHAR2 default '',
+  pi_length     VARCHAR2 default ''
+                                    );
+
+  PROCEDURE adjust_verteilte_menge (
+  pi_adj          NUMBER,
+  pi_tid_lief     NUMBER,
+  pi_art          NUMBER,
+  pi_var          NUMBER,
+  pi_gebi         NUMBER,
+  pi_aend_per     VARCHAR2
+                                    );
+
+  PROCEDURE cleanup_order (
+  pi_dc           NUMBER,
+  pi_art          NUMBER,
+  pi_var          NUMBER,
+  pi_gebi         NUMBER,
+  pi_aend_per     VARCHAR2
+                                    );
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+function isBundleArticle(pi_art NUMBER, pi_gebi NUMBER)
+  RETURN boolean
+IS
+   l_bdl  boolean;
+ 
+  l_gebi  NUMBER;
+  
+begin 
+
+ SELECT gebi
+    INTO l_gebi
+    FROM ma_gebinde
+   WHERE art_nr = pi_art AND gebi_nr = pi_gebi;
+   
+   if l_gebi!=1 then 
+l_bdl:=true ;
+else
+l_bdl:=false;
+end if;
+
+ RETURN l_bdl;
+ 
+EXCEPTION
+  WHEN OTHERS THEN
+    zb010k01.log_msg (k_mld_typ.imp_from_mdls, 'Error in isBundleArticle art:'
+                  || pi_art ||    ' ,gebi: ' || pi_gebi|| '',
+                  k_prio.warn, SQLERRM);
+    RETURN  false;
+   
+END isBundleArticle;
+FUNCTION get_box_size (pi_art NUMBER,pi_var NUMBER, pi_gebi NUMBER, pi_lief NUMBER)
+  RETURN NUMBER
+IS
+   l_size  NUMBER;
+  l_moq   NUMBER;
+  l_gebi  NUMBER;
+BEGIN
+-- QC 17889 BOX_SIZE = MA_HIER_VAR_EK_GEBI_LIEF_DT.MIAB_MENGE  basing on DC
+--  SELECT gebi
+--    INTO l_size
+--    FROM ma_gebinde
+--   WHERE art_nr = pi_art AND gebi_nr = pi_gebi;
+-- 12.11.2013  Naren   IM20884891 - pi_var parameter and distinct clause
+-- 18.03.2015  Naren   IM21385743 - entry related to 0 or salesline should be used
+
+  SELECT gebi
+    INTO l_gebi
+    FROM ma_gebinde
+   WHERE art_nr = pi_art AND gebi_nr = pi_gebi;
+-- 12.12.2016  manoj   1EGT223026 - buying bundle handing in ufm
+
+
+SELECT miab_menge
+  INTO l_moq
+  FROM (SELECT   *
+  FROM ma_hier_var_ek_gebi_lief_dt
+ WHERE art_nr = pi_art
+   AND var = pi_var
+   AND gebi_nr = pi_gebi
+   AND lief_nr = pi_lief
+             AND TRUNC(SYSDATE) BETWEEN gueltig_ab AND gueltig_bis
+             AND (hier_lfd = 0 OR hier_lfd IN (SELECT hier_lfd FROM zb_vl WHERE kz_aktiv = 1))
+        ORDER BY hier_lfd DESC)
+ WHERE ROWNUM < 2;
+
+if l_gebi!=1 then 
+l_size:=l_gebi ;
+else
+l_size:=l_moq;
+end if;
+
+  RETURN l_size;
+EXCEPTION
+  WHEN OTHERS THEN
+    zb010k01.log_msg (k_mld_typ.imp_from_mdls, 'Error in get_box_size art:'
+                  || pi_art || ', var:'||pi_var|| ' ,gebi: ' || pi_gebi||' lief:'||pi_lief  ||' : default box size is 1 ',
+                  k_prio.warn, SQLERRM);
+    return 1;
+END get_box_size;
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+FUNCTION get_ek_quantity (pi_menge NUMBER,pi_art NUMBER, pi_gebi NUMBER)
+  RETURN NUMBER
+IS
+  l_gebi     NUMBER;
+  l_ek_menge NUMBER;
+BEGIN
+
+  SELECT gebi
+    INTO l_gebi
+    FROM ma_gebinde
+   WHERE art_nr = pi_art AND gebi_nr = pi_gebi;
+
+  IF(l_gebi = 1) THEN RETURN pi_menge; END IF;
+
+  l_ek_menge := pi_menge / l_gebi;
+
+  zb010k01.log_msg(k_mld_typ.imp_from_mdls ,'UPDATED QUANTITY: '
+			||' VK '         || to_char(pi_menge)
+			||' EK '         || to_char(l_ek_menge)
+			||' ART_NR '     || pi_art
+			||' GEBI_NR '    || pi_gebi ,k_prio.INFO);
+
+  RETURN l_ek_menge;
+EXCEPTION
+  WHEN OTHERS THEN
+    zb010k01.log_msg (k_mld_typ.imp_from_mdls, 'Error in get_ek_quantity art:'
+                  || pi_art || ' ,gebi: ' || pi_gebi||' menge:'||pi_menge,
+                  k_prio.error, SQLERRM);
+    RETURN pi_menge;
+END get_ek_quantity;
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--
+--
+-- Export Daten an MMS-TD
+--
+FUNCTION export_to_td( pi_daten_kenn          IN NUMBER
+                     , pi_sub_kenn            IN NUMBER
+                     , pi_trans_dat           IN DATE      DEFAULT NULL
+                     ) RETURN VARCHAR2
+IS
+
+  --==============================================================================
+  --*    Name      : export_to_td
+  --*    Autor     : Holger Ostlender Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Export Daten an MMS-TD
+  --*    Parameter : pi_daten_kenn  muss      Datenkennung
+  --*                pi_sub_kenn    muss      Sub-Kennung
+  --*                pi_trans_dat   optional  DEFAULT SYSDATE
+  --*    R�ckgabe  : keine
+  --*
+  --*   �nderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     27.05.2008  HOs     Erstellt
+  --*   #2     15.01.2009  HKa     Sichergestellt, dass alle Eporte durchlaufen auch wenn die Jobs nicht regelmaessig laufen
+  --*   #3     12.07.2010  US      Fix IM01552550, neue Spalte TRANS_ID mit DB-Sequence
+  --*   #4     08.11.2011  DCa     Fix defect 10646, use of new cursor for ordered export transfer (trans_nr, serial_nr, vorgangs_nr)
+  --*   #5     11.02.2013  PSN     1EGT 134869: use TRANS_ID to Shorten export time for order export
+  --*   #6     22.03.2013  PSN     QC18782 : export of data restricted to pi_trans_dat
+  --*   #7     13.05.2013  PSN     QC19578 : added ordering based on serial_nr, vorgangs_nr
+  --*   #8     12.06.2013  PSN     IM20718794 : separation of data preparation for MDLS and Store exports
+  --*   #9     05.08.2013  PSN     IM20777882 : export job should prepare data only for the given order day
+  --*   #10    22.08.2013  PSN     IM20748706 : Job ZB_UFM_EXP_DG152_START needs to process more data
+  --*   #11    18.02.2016  PREM    1EGT 211103-Reorganization of saved but not exported distributions
+  -- *==============================================================================
+  --
+   --
+   -- This cursor gets all salesline for export
+   --
+   CURSOR c_exp_vl( cp_trans_nr    NUMBER
+                  , cp_trans_dat   DATE
+                  )
+   IS
+          SELECT  DISTINCT hier_lfd_vl
+            FROM  zb_t_export_td
+           WHERE  trans_nr     = cp_trans_nr
+             AND  trans_dat    <= cp_trans_dat
+             AND  trans_out_kz = k_trans_kz.offen
+   ;
+
+   --
+   --
+   l_trans_dat                DATE;
+   --
+   l_trans_nr                 NUMBER;
+   --
+   l_vl                       NUMBER(3);
+   --
+   l_ret                      NUMBER;
+   --
+   l_db_link                  VARCHAR2(32);
+   --
+   l_rc                       VARCHAR2(200);
+   --
+   l_sqlerrm                  VARCHAR2(200);
+   --
+   l_dyn_run                  VARCHAR2(512);
+   --
+   l_dyn_select               LONG;
+   --
+   l_td_available             VARCHAR2(512);
+   --
+   E_ERROR                    EXCEPTION;
+   --
+   E_Job                      EXCEPTION;
+   --
+   l_mld_typ                 VARCHAR2(20) := k_mld_typ.EXP_TO_TD || ' ' || pi_daten_kenn;
+
+   l_trans_id                NUMBER;
+
+
+   --
+BEGIN
+   ZB010K01.log_msg(l_mld_typ ,'START',k_prio.INFO);
+
+   --
+   -- Check if td is available, so that the export data could be transfered
+   --
+   l_td_available := ZB010K01.get_c_value('TD_AVAILABLE');
+
+   IF l_td_available IS NULL OR l_td_available = 'N' THEN
+      RETURN '';
+   END IF;
+
+   --
+   -- Initialize TRANS_DAT
+   --
+
+   IF   pi_trans_dat  IS NULL
+   THEN
+        l_trans_dat := TRUNC( SYSDATE );
+   ELSE
+        l_trans_dat := TRUNC( pi_trans_dat);
+   END  IF;
+
+
+   BEGIN
+    IF (pi_daten_kenn = 105) THEN
+      zb150k01.export_control_105(l_trans_dat);
+    ELSIF (pi_daten_kenn = 153) THEN
+      zb150k01.export_control_153(l_trans_dat);
+    END IF;
+
+   EXCEPTION
+    WHEN OTHERS THEN
+     l_rc := SQLERRM;
+     ZB010K01.log_msg(l_mld_typ ,l_rc,k_prio.ERROR);
+   END;
+ -- 1EGT211103-deallocation of unexported stock.
+   BEGIN
+   zb150k01.deallow_unexp_stk (l_trans_dat);
+   EXCEPTION
+    WHEN OTHERS THEN
+     l_rc := SQLERRM;
+     ZB010K01.log_msg(l_mld_typ ,'error occurred while processing stock deallocation: '||l_rc,k_prio.ERROR);
+   END;
+  
+      k_hier_lfd_zentr := ZB010K01.get_n_value( 'HIER_LFD_VON' );
+      --
+      IF   k_hier_lfd_zentr  IS NULL
+      THEN
+           k_hier_lfd_zentr := k_exp.hier_zentr;
+      END  IF;
+
+   --
+   -- initialize TRANS_NR
+   --
+   l_trans_nr := pi_daten_kenn     * 1000000000
+               + k_hier_lfd_zentr  *        100
+               + pi_sub_kenn;
+
+   --
+   -- Initialize Return-Parameter
+   --
+   l_rc := NULL;
+   --
+   -- Get saleslines for export
+   --
+   FOR  r_vl IN c_exp_vl( l_trans_nr
+                        , l_trans_dat
+                        )
+   LOOP
+        --
+        -- get VL_NR
+        --
+        BEGIN
+           SELECT vl
+             INTO l_vl
+             FROM rt_vl2
+            WHERE hier_lfd          = r_vl.hier_lfd_vl
+              AND l_trans_dat BETWEEN gueltig_ab
+                                  AND gueltig_bis
+           ;
+        EXCEPTION
+           WHEN OTHERS THEN
+                l_rc := 'Error get VL_NR for salesline : ' || r_vl.hier_lfd_vl;
+                RAISE E_Error;
+        END;
+
+        --
+        -- DEFINE DATABASE-LINK-Name
+        --
+        l_db_link := zb010k01.get_dblink_td( l_vl );
+
+        --
+        -- Create Export statement
+        --
+        create_select( l_db_link
+                     , l_trans_dat
+                     , l_trans_nr
+                     , pi_daten_kenn
+                     , pi_sub_kenn
+                     , r_vl.hier_lfd_vl
+                     , l_dyn_select
+                     , l_rc
+                     );
+        --
+        -- Error ?
+        --
+        IF   l_rc  IS NOT  NULL
+        THEN
+             RAISE E_Error;
+        END  IF;
+
+
+		LOOP -- exporting only 20000 records once
+             SELECT hb3_seq02.nextval INTO l_trans_id FROM DUAL;
+ 
+            if(pi_daten_kenn=153 ) then 
+           
+            update_transid_153(l_trans_dat, l_trans_nr, r_vl.hier_lfd_vl, k_trans_kz.offen, k_exp.max_rec_exp, l_trans_id ,l_mld_typ);
+            
+            else 
+		/* IM22203672- When we exports the mdls order for Main sales line and sub sales line, the order exports to mdls in two different files (trans_id's). */
+              
+            if pi_daten_kenn=105 then
+            update_transid_105(l_trans_dat,r_vl.hier_lfd_vl, l_trans_nr,k_trans_kz.offen, k_exp.max_rec_exp, l_trans_id ,l_mld_typ);
+            else
+            UPDATE zb_t_export_td
+               SET trans_id = l_trans_id,
+                   letz_aend_dat = SYSDATE
+             WHERE (trans_dat, trans_nr, hier_lfd_vl, serial_nr, vorgangs_nr) IN (
+                     SELECT trans_dat, trans_nr, hier_lfd_vl, serial_nr, vorgangs_nr
+                       FROM (SELECT trans_dat, trans_nr, hier_lfd_vl, serial_nr, vorgangs_nr,
+                                    ROW_NUMBER () OVER (ORDER BY serial_nr, vorgangs_nr) rnum
+                               FROM zb_t_export_td
+                              WHERE trans_dat = l_trans_dat
+                                AND trans_nr = l_trans_nr
+                                AND hier_lfd_vl = r_vl.hier_lfd_vl
+                                AND trans_out_kz = k_trans_kz.offen)
+                      WHERE rnum <= k_exp.max_rec_exp);
+      end if;
+      end if;
+--QC19578 : added ordering based on serial_nr, vorgangs_nr
+--             UPDATE /*+ INDEX (zb_t_export_td ZBTEXT_PK) */ zb_t_export_td
+--                SET trans_id = l_trans_id
+--                  , letz_aend_dat = SYSDATE
+--              WHERE trans_dat    = l_trans_dat
+--                AND trans_nr     = l_trans_nr
+--                AND hier_lfd_vl  = r_vl.hier_lfd_vl
+--                AND trans_out_kz = k_trans_kz.offen
+--                AND ROWNUM      <= k_exp.max_rec_exp;
+
+             EXIT WHEN SQL%ROWCOUNT = 0;
+
+             --
+             -- Execute Export statement
+             --
+             BEGIN
+                --
+                EXECUTE IMMEDIATE l_dyn_select USING l_trans_id;
+
+             EXCEPTION
+                WHEN OTHERS THEN
+                     l_sqlerrm := SQLERRM;
+                     l_rc      := 'Error execute insert-command for salesline : ' || r_vl.hier_lfd_vl || ' ' || l_sqlerrm;
+                     RAISE E_Error;
+             END;
+
+             --
+             -- Update data
+             --
+             UPDATE zb_t_export_td
+                SET trans_out_kz  = k_trans_kz.exportiert
+                  , letz_aend_dat = SYSDATE
+              WHERE trans_id     = l_trans_id
+             ;
+
+
+        COMMIT; -- for the rest of sets
+
+        --
+        -- Start Job in MMS-TD
+        --
+        BEGIN
+           l_dyn_run := 'BEGIN :ret := NW710K01.NW710P01_RDY2SUBM' || l_db_link                                   ||
+                                      '( TO_DATE(''' || TO_CHAR(l_trans_dat,'DD.MM.YYYY') || ''',''DD.MM.YYYY'')' ||
+                                      ',' || l_trans_nr                                                           ||
+                                      ',' || k_exp.hier_zentr                                                     ||
+                                      ',' || pi_daten_kenn                                                        ||
+                                      ',' || l_trans_id                                                           ||
+                                      '); END;';
+           --
+           EXECUTE IMMEDIATE    l_dyn_run
+                   USING IN OUT l_ret;
+                   COMMIT;
+           --
+           IF   l_ret != 0
+           THEN
+                RAISE E_Job;
+           END  IF;
+           --
+        EXCEPTION
+           WHEN E_Job THEN
+                l_rc := 'Cannot start job in TD for salesline : ' || r_vl.hier_lfd_vl || '  RC: ' || l_ret;
+                RAISE E_Error;
+           --
+           WHEN OTHERS THEN
+                l_rc := 'Error start job in TD for salesline : ' || r_vl.hier_lfd_vl;
+                RAISE E_Error;
+        END;
+		END LOOP;-- exporting only 20000 records once
+        --
+        -- Commit per salesline
+        --
+        COMMIT;
+        --
+   END  LOOP;
+   --
+   ZB010K01.log_msg(l_mld_typ ,'ENDE',k_prio.INFO);
+   --
+   RETURN  l_rc;
+   --
+EXCEPTION
+  WHEN E_Error THEN
+       ROLLBACK;
+       ZB010K01.log_msg(l_mld_typ ,'Abbruch export_to_td: ' || l_rc,k_prio.FATAL);
+       RETURN  l_rc;
+  --
+  WHEN OTHERS THEN
+       l_sqlerrm := SQLERRM;
+       ROLLBACK;
+       ZB010K01.log_msg(l_mld_typ ,'Abbrch export_to_td',k_prio.FATAL);
+       RETURN l_sqlerrm;
+  --
+END export_to_td;
+--
+--
+-- Create SELECT/INSERT command for Export
+--
+
+
+procedure update_transid_153(pi_trans_dat         IN     DATE
+                       , pi_trans_nr          IN     NUMBER
+                       ,pi_hier_lfd_vl IN     NUMBER
+                       ,pi_trans_out_kz   IN NUMBER
+                       ,pi_rec_limit IN NUMBER
+                       ,pi_trans_id IN NUMBER
+                       ,pi_mld_typ IN VARCHAR2
+                       )
+
+is
+l_hier_lfd_an NUMBER;
+l_best_nr NUMBER ;
+l_sqlerrm VARCHAR2(200);
+l_count NUMBER;
+BEGIN
+
+
+ select hier_lfd_an,best_nr into l_hier_lfd_an,l_best_nr from (
+  SELECT  hier_lfd_an,best_nr
+                       FROM (
+                       SELECT hier_lfd_an,best_nr,
+                                    ROW_NUMBER () OVER (ORDER BY hier_lfd_an,best_nr) rnum
+                               FROM zb_t_export_td
+                              WHERE trans_dat = pi_trans_dat
+                                AND trans_nr = pi_trans_nr
+                                AND hier_lfd_vl = pi_hier_lfd_vl
+                                AND trans_out_kz = pi_trans_out_kz
+                                
+                                )
+                    WHERE rnum <= pi_rec_limit order by rnum desc ) where rownum<2;
+                      
+                      
+  SELECT  count(*) into l_count
+                       FROM (
+                       SELECT hier_lfd_an,best_nr,
+                                    ROW_NUMBER () OVER (ORDER BY hier_lfd_an,best_nr) rnum
+                               FROM zb_t_export_td
+                              WHERE trans_dat = pi_trans_dat
+                                AND trans_nr = pi_trans_nr
+                                AND hier_lfd_vl = pi_hier_lfd_vl
+                                AND trans_out_kz = pi_trans_out_kz
+                                
+                                )
+                    WHERE rnum <= pi_rec_limit;   
+
+    
+       UPDATE zb_t_export_td
+               SET trans_id = pi_trans_id,
+                   letz_aend_dat = SYSDATE
+              where (vorgangs_nr,hier_lfd_an,best_nr)   in (
+              SELECT  vorgangs_nr,hier_lfd_an,best_nr
+                       FROM (
+                       SELECT vorgangs_nr,hier_lfd_an,best_nr,
+                                    ROW_NUMBER () OVER (ORDER BY hier_lfd_an,best_nr) rnum
+                               FROM zb_t_export_td
+                              WHERE trans_dat = pi_trans_dat
+                                AND trans_nr = pi_trans_nr
+                                AND hier_lfd_vl = pi_hier_lfd_vl
+                                AND trans_out_kz = pi_trans_out_kz
+                                
+                                )
+                      WHERE rnum <= pi_rec_limit and (hier_lfd_an||best_nr) not in ( case when l_count =pi_rec_limit then  (l_hier_lfd_an||l_best_nr)  else (1||1) end)
+                                                                
+              );  
+                   
+                   
+EXCEPTION
+  --
+ 
+  WHEN OTHERS THEN
+     l_sqlerrm := SQLERRM;
+       ROLLBACK;
+       --ZB010K01.log_msg(pi_mld_typ ,'Abbrch export_to_td.update_transid_153  ' ||l_sqlerrm ,k_prio.FATAL);
+       
+  --
+
+end update_transid_153;
+
+------------------------------------------------------------------------------
+/* IM22203672- When we exports the mdls order for Main sales line and sub sales line, the order exports to mdls in two different files (trans_id's). */
+PROCEDURE update_transid_105 (
+ pi_trans_dat      IN   DATE,
+ PI_HIER_LFD_VL    IN   NUMBER, 
+ pi_trans_nr       IN   NUMBER,
+ pi_trans_out_kz   IN   NUMBER,
+ pi_rec_limit      IN   NUMBER,
+ pi_trans_id       IN   NUMBER,
+ pi_mld_typ        IN   VARCHAR2
+)
+IS
+
+ l_best_nr       NUMBER;
+ l_sqlerrm       VARCHAR2 (200);
+ l_count         NUMBER;
+BEGIN
+ SELECT best_nr
+   INTO  l_best_nr
+   FROM (SELECT    best_nr
+             FROM (SELECT  best_nr,
+                          ROW_NUMBER () OVER (ORDER BY best_nr) rnum
+                     FROM zb_t_export_td
+                    WHERE trans_dat = pi_trans_dat
+                      AND trans_nr = pi_trans_nr
+--                      AND hier_lfd_vl = pi_hier_lfd_vl
+                      AND trans_out_kz = pi_trans_out_kz)
+            WHERE rnum <= pi_rec_limit
+         ORDER BY rnum DESC)
+  WHERE ROWNUM < 2;
+
+ SELECT COUNT (*)
+   INTO l_count
+   FROM (SELECT  best_nr,ROW_NUMBER () OVER (ORDER BY  best_nr) rnum
+           FROM zb_t_export_td
+          WHERE trans_dat = pi_trans_dat
+            AND trans_nr = pi_trans_nr
+--            AND hier_lfd_vl = pi_hier_lfd_vl
+            AND trans_out_kz = pi_trans_out_kz)
+  WHERE rnum <= pi_rec_limit;
+
+ UPDATE zb_t_export_td
+               SET trans_id = pi_trans_id,
+                   letz_aend_dat = SYSDATE
+              where 1=1
+			   and trans_dat=pi_trans_dat
+               and trans_out_kz = pi_trans_out_kz
+               and trans_nr = pi_trans_nr
+			   and (vorgangs_nr,best_nr)   in (
+              SELECT  vorgangs_nr,best_nr
+                       FROM (
+                       SELECT vorgangs_nr,best_nr,
+                                    ROW_NUMBER () OVER (ORDER BY best_nr) rnum
+                               FROM zb_t_export_td
+                              WHERE trans_dat = pi_trans_dat
+                                AND trans_nr = pi_trans_nr
+--                                AND hier_lfd_vl = pi_hier_lfd_vl
+                                AND trans_out_kz = pi_trans_out_kz
+                                )
+                      WHERE rnum <= pi_rec_limit and (best_nr) not in ( case when l_count =pi_rec_limit then  l_best_nr else 1 end)
+              );                 
+EXCEPTION
+--
+ WHEN OTHERS
+ THEN
+  l_sqlerrm := SQLERRM;
+  ROLLBACK;
+
+END update_transid_105;
+-----------------------------------------------------------------------------------------------
+-- Create SELECT/INSERT command for Export
+--
+PROCEDURE create_select( pi_db_link           IN     VARCHAR2
+                       , pi_trans_dat         IN     DATE
+                       , pi_trans_nr          IN     NUMBER
+                       , pi_daten_kenn        IN     NUMBER
+                       , pi_sub_kenn          IN     NUMBER
+                       , pi_hier_lfd          IN     NUMBER
+                       , po_dyn_select        IN OUT LONG
+                       , po_rc                IN OUT VARCHAR2
+                       )
+IS
+
+  --==============================================================================
+  --*    Name      : create_select
+  --*    Autor     : Holger Ostlender Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Create SELECT/INSERT command for Export
+  --*    Parameter : pi_db_link
+  --*                pi_trans_dat
+  --*                pi_trans_nr
+  --*                pi_daten_kenn
+  --*                pi_sub_kenn
+  --*                pi_hier_lfd
+  --*    R�ckgabe  : po_rc
+  --*                po_dyn_select
+  --*
+  --*   �nderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     27.05.2008  HOs     Erstellt
+  --*   #2     12.07.2010  US      Verwendung neuer trans_id, die im export_to_td per
+  --*                              Parameter mitgegeben werden muss
+  --*   #3     12.07.2010  US      Hint im Select entfernt
+  --*   #4     11.02.2013  PSN     1EGT 134869: use TRANS_ID to Shorten export time for order export
+  --*=============================================================================
+  --
+   -- This cursor gets all format definitions
+   --
+   CURSOR c_format( cp_daten_kenn    NUMBER
+                  , cp_sub_kenn      NUMBER
+                  )
+   IS
+          SELECT  lfd_nr
+               ,  target_field
+               ,  source_field
+               ,  default_type
+               ,  default_value
+            FROM  zb_t_format_td
+           WHERE  imp_exp    = 'E'
+             AND  daten_kenn = cp_daten_kenn
+             AND  sub_kenn   = cp_sub_kenn
+           ORDER  BY lfd_nr
+   ;
+   --
+   --
+   l_dyn_sel        VARCHAR2(2000);
+   --
+   l_dyn_ins        VARCHAR2(2000);
+   --
+   l_first_run      BOOLEAN;
+   --
+   --
+   E_Error          EXCEPTION;
+   --
+   --
+BEGIN
+   --
+   -- Initialize OUT-fields
+   --
+   po_rc         := NULL;
+   po_dyn_select := NULL;
+   --
+   -- Initialize
+   --
+
+   l_dyn_sel     := 'SELECT ';
+   l_dyn_ins     := 'INSERT INTO xp_import_mw' || pi_db_link || ' (';
+   --
+   l_first_run   := TRUE;
+   --
+   -- Loop for all FORMAT-Definitions
+   --
+   FOR  r_in  IN  c_format( pi_daten_kenn
+                          , pi_sub_kenn
+                          )
+   LOOP
+        --
+        -- First run ?
+        --
+        IF   l_first_run
+        THEN
+             l_first_run := FALSE;
+        ELSE
+             l_dyn_sel   := l_dyn_sel || ',';
+             l_dyn_ins   := l_dyn_ins || ',';
+        END  IF;
+        --
+        -- INSERT
+        --
+        l_dyn_ins := l_dyn_ins || r_in.target_field;
+        --
+        -- SELECT
+        --
+        IF   r_in.source_field  IS NULL
+        THEN
+             IF   r_in.default_type IS NULL
+             THEN
+                  po_rc := 'No DEFAULT_TYPE defined : ' || pi_daten_kenn || '/'
+                                                        || pi_sub_kenn   || '/'
+                                                        || r_in.lfd_nr;
+                  RAISE E_Error;
+             ELSE
+                  --
+                  -- Error
+                  --
+                  IF        r_in.default_type  NOT IN ( 'B', 'S', 'T' )
+                        AND r_in.default_value IS NULL
+                  THEN
+                        po_rc := 'No DEFAULT_VALUE defined : ' || pi_daten_kenn || '/'
+                                                               || pi_sub_kenn   || '/'
+                                                               || r_in.lfd_nr;
+                        RAISE E_Error;
+                  --
+                  -- insert NULL
+                  --
+                  ELSIF r_in.default_type = 'B'
+                  THEN
+                        l_dyn_sel := l_dyn_sel || 'NULL';
+                  --
+                  -- insert NUMBER
+                  --
+                  ELSIF r_in.default_type = 'N'
+                  THEN
+                        l_dyn_sel := l_dyn_sel || r_in.default_value;
+                  --
+                  -- insert VARCHAR
+                  --
+                  ELSIF r_in.default_type = 'V'
+                  THEN
+                        l_dyn_sel := l_dyn_sel || '''' || r_in.default_value || '''';
+                  --
+                  -- insert SYSDATE
+                  --
+                  ELSIF r_in.default_type = 'S'
+                  THEN
+                        l_dyn_sel := l_dyn_sel || 'SYSDATE';
+                  --
+                  -- insert TRUNC(SYSDATE)
+                  --
+                  ELSIF r_in.default_type = 'T'
+                  THEN
+                        l_dyn_sel := l_dyn_sel || 'TRUNC(SYSDATE)';
+                  --
+                  -- Unknown
+                  --
+                  ELSE
+                        po_rc := 'Unknown DEFAULT_TYPE : ' || pi_daten_kenn || '/'
+                                                           || pi_sub_kenn   || '/'
+                                                           || r_in.lfd_nr;
+                        RAISE E_Error;
+                  END   IF;
+             END  IF;
+        ELSE
+             l_dyn_sel := l_dyn_sel || r_in.source_field;
+        END  IF;
+        --
+   END  LOOP;
+   --
+   -- Statements complete
+   --
+   l_dyn_ins := l_dyn_ins || ')';
+   l_dyn_sel := l_dyn_sel || ' FROM zb_t_export_td '                                                                      ||
+                             ' WHERE trans_id = :pi_trans_id'	;
+
+   --
+   -- Create export
+   --
+   po_dyn_select := l_dyn_ins || l_dyn_sel;
+   --
+EXCEPTION
+  --
+  WHEN E_Error THEN
+       ROLLBACK;
+       RETURN;
+  --
+  WHEN OTHERS THEN
+       po_rc := SQLERRM;
+       ROLLBACK;
+       RETURN;
+  --
+END create_select;
+--
+--
+-- Import Daten von MMS-TD
+--
+FUNCTION import_from_td( pi_daten_kenn          IN NUMBER
+                       , pi_sub_kenn            IN NUMBER
+                       , pi_c02_name            IN VARCHAR2
+                       , pi_trans_dat           IN DATE      DEFAULT NULL
+                       ) RETURN VARCHAR2
+IS
+
+  --==============================================================================
+  --*    Name      : import_from_td
+  --*    Autor     : Holger Ostlender Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Import Daten von MMS-TD
+  --*    Parameter : pi_daten_kenn  muss      Datenkennung
+  --*                pi_sub_kenn    muss      Sub-Kennung
+  --*                pi_c02_name    muss      Name of the C02_parameter containing the BKZ
+  --*                                         which are valid for the active import.
+  --*                pi_trans_dat   optional  DEFAULT SYSDATE
+  --*    R�ckgabe  : keine
+  --*
+  --*   �nderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     27.05.2008  HOs     Erstellt
+  --*   #2     24.03.2010  MFR     IM01441000 dynamic hier_lfd_von restrictions thus enabling
+  --*                              parallel processing.
+  --*   #3     07.05.2010  MFR     extended the retrieving of the C02_PARAMETERS for the
+  --*                              hier_lfds of the stores.
+  --*                              Additionally added progress numbers for easier error tracking
+  --*   #4     12.05.2010  MFR     bugfix defect 3959: extended parameter l_bkz_workload
+  --*                              to 2000 characters
+  --*  # 5     10/11/2015	Prem		Betty changes
+  -- *==============================================================================
+  --
+   --
+   -- This cursor gets all salesline for import
+   --
+   CURSOR c_imp_vl( cp_trans_dat   DATE )
+   IS
+          SELECT  a.hier_lfd
+               ,  b.vl
+            FROM  zb_vl   a
+               ,  rt_vl2  b
+           WHERE  a.kz_aktiv         = 1
+             AND  a.hier_lfd         = b.hier_lfd
+             AND  a.sub_in_hier_lfd is null
+             AND  cp_trans_dat BETWEEN b.gueltig_ab
+                                   AND b.gueltig_bis
+   ;
+   --
+   --
+   l_trans_dat                DATE;
+   --
+   l_trans_nr                 VARCHAR2(12);
+   --
+   l_db_link                  VARCHAR2(32);
+   --
+   l_v_dummy                  VARCHAR2(200);
+   --
+   l_rc                       VARCHAR2(200);
+   --
+   l_sqlerrm                  VARCHAR2(200);
+   --
+   l_count_vl                 NUMBER;
+   --
+   l_found_vl                 BOOLEAN;
+   --
+   l_dyn_insert               LONG;
+   --
+   --
+   Type CursType              IS REF CURSOR;
+   --
+   cd_vl                      CursType;
+   --
+   --
+   E_ERROR                    EXCEPTION;
+   --
+   l_mld_typ                 VARCHAR2(20) := k_mld_typ.IMP_FROM_TD;
+   --
+   l_bkz_workload             VARCHAR2(2000) := NULL; --#2 --#4
+   l_import_instance          VARCHAR2 (200) := 'Import <'||pi_c02_name||'> ';
+   --
+BEGIN
+   ZB010K01.log_msg(l_mld_typ ,l_import_instance||'START',k_prio.INFO);
+   --
+   -- Initialize TRANS_DAT
+   --
+   IF   pi_trans_dat  IS NULL
+   THEN
+        l_trans_dat := TRUNC( SYSDATE );
+   ELSE
+        l_trans_dat := pi_trans_dat;
+   END  IF;
+   --
+   -- Initialize Return-Parameter
+   --
+   l_rc := NULL;
+   --
+   -- generel initializing
+   --
+   l_trans_nr := TO_CHAR( pi_daten_kenn, 'FM000' ) || '%' || TO_CHAR( pi_sub_kenn, 'FM00' );
+   --
+   l_count_vl := 0;
+   --
+   -- Get saleslines for import
+   --
+   FOR  r_vl IN c_imp_vl( l_trans_dat )
+   LOOP
+        --
+        -- DEFINE DATABASE-LINK-Name
+        --
+        l_db_link := zb010k01.get_dblink_td( r_vl.vl );
+        --
+        -- exist salesline ?
+        --
+        BEGIN
+           l_dyn_insert := 'SELECT object_name FROM all_objects' ||l_db_link ||
+                           ' WHERE object_name = ''NW_VORMENGE_ZB''';
+           --
+           OPEN cd_vl FOR l_dyn_insert;
+           --
+           FETCH cd_vl
+            INTO l_v_dummy;
+           --
+           CLOSE cd_vl;
+           --
+           l_count_vl := l_count_vl + 1;
+           l_found_vl := TRUE;
+           --
+        EXCEPTION
+           WHEN OTHERS THEN
+                ZB010K01.log_msg(l_mld_typ ,l_import_instance||'Keine VL gefunden',k_prio.ERROR);
+                l_found_vl := FALSE;
+        END;
+
+        -- #2 check for which bkz this invocation of the import shall work with
+        -- #3 add all 3 parts for one instance together
+        l_bkz_workload := c02k01.c02p01_get_par_c('ZB',pi_c02_name||'_1');
+        l_bkz_workload := l_bkz_workload || c02k01.c02p01_get_par_c('ZB',pi_c02_name||'_2');
+        l_bkz_workload := l_bkz_workload || c02k01.c02p01_get_par_c('ZB',pi_c02_name||'_3');
+
+
+        IF l_bkz_workload IS NULL THEN
+          -- no bkz to process thus we leave this import instance but throw a warning
+          -- because this is unnecessary processing and probably the c02_parameter is just missing!
+          ZB010K01.log_msg(l_mld_typ ,l_import_instance||'No BKZ workload for import  <'||pi_c02_name||'>. Nothing to do! Check if c02_parameter <'||pi_c02_name||'> really shall be empty!',k_prio.WARN);
+          return l_rc;
+        ELSE
+          ZB010K01.log_msg(l_mld_typ ,l_import_instance||' will process the following BKZs (hier_lfds!) : '||l_bkz_workload||'.',k_prio.INFO);
+        END IF;
+
+        --
+        -- execute if salesline is connectable
+        --
+        IF   l_found_vl
+        THEN
+             --
+             -- Create Export statement
+             --
+             create_insert( l_db_link
+                          , pi_trans_dat
+                          , l_trans_nr
+                          , pi_daten_kenn
+                          , pi_sub_kenn
+                          , r_vl.hier_lfd
+                          , l_bkz_workload --#2
+                          , l_dyn_insert
+                          , l_rc
+                          );
+             --
+             -- Error ?
+             --
+             IF   l_rc  IS NOT  NULL
+             THEN
+                  RAISE E_Error;
+             END  IF;
+
+
+             --
+             -- Execute Import statement
+             --
+             BEGIN
+                --
+                EXECUTE IMMEDIATE l_dyn_insert;
+                --
+             EXCEPTION
+                WHEN OTHERS THEN
+                     l_sqlerrm := SQLERRM;
+                     l_rc      := l_sqlerrm;
+                     RAISE E_Error;
+             END;
+             --
+             -- Update data
+             --
+             BEGIN
+                l_dyn_insert := 'UPDATE nw_vormenge_zb'             || l_db_link ||
+                                  ' SET trans_in_kz = ' || k_trans_kz.exportiert ||
+                                    ' , letz_aend_dat = SYSDATE'                 ||
+                                ' WHERE trans_in_kz = '      || k_trans_kz.offen ||
+                                  ' AND trans_nr LIKE ''' || l_trans_nr || '''' ||
+                                  ' AND hier_lfd_von in('||l_bkz_workload||')';
+                 --
+                 IF   pi_trans_dat IS NOT NULL
+                 THEN
+                      l_dyn_insert := l_dyn_insert ||
+                                      ' AND trans_dat = TO_DATE(''' || TO_CHAR(pi_trans_dat,'DD.MM.YYYY') || ''',''DD.MM.YYYY'')';
+                 END  IF;
+                 --
+                 EXECUTE IMMEDIATE l_dyn_insert;
+                 --
+             EXCEPTION
+                WHEN OTHERS THEN
+                     l_sqlerrm := SQLERRM;
+                     l_rc      := l_import_instance||'Error updateing data in MMS-TD ' || l_sqlerrm;
+                     RAISE E_Error;
+             END;
+             --
+             -- Commit per salesline
+             --
+             COMMIT;
+        END  IF;
+        --
+   END  LOOP;
+   --
+   -- Salesline found ?
+   --
+   IF   l_count_vl = 0
+   THEN
+        l_rc := l_import_instance||'Error : No salesline for importing data found';
+   END  IF;
+   --
+   ZB010K01.log_msg(l_mld_typ ,l_import_instance||'ENDE',k_prio.INFO);
+   --
+   RETURN  l_rc;
+   --
+EXCEPTION
+  WHEN E_Error THEN
+       ROLLBACK;
+       ZB010K01.log_msg(l_mld_typ ,l_import_instance||'Abbruch import_from_td: ' || l_rc,k_prio.FATAL);
+       RETURN  l_rc;
+  --
+  WHEN OTHERS THEN
+       l_sqlerrm := SQLERRM;
+       ROLLBACK;
+       ZB010K01.log_msg(l_mld_typ ,l_import_instance||'Abbruch import_from_td ',k_prio.FATAL);
+       RETURN l_sqlerrm;
+  --
+END import_from_td;
+--
+--
+-- Create SELECT/INSERT command for Import
+--
+PROCEDURE create_insert( pi_db_link           IN     VARCHAR2
+                       , pi_trans_dat         IN     DATE
+                       , pi_trans_nr          IN     VARCHAR2
+                       , pi_daten_kenn        IN     NUMBER
+                       , pi_sub_kenn          IN     NUMBER
+                       , pi_hier_lfd          IN     NUMBER
+                       , pi_bkz_workload      IN     VARCHAR2
+                       , po_dyn_insert        IN OUT LONG
+                       , po_rc                IN OUT VARCHAR2
+                       )
+IS
+
+  --==============================================================================
+  --*    Name      : create_insert
+  --*    Autor     : Holger Ostlender Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Create SELECT/INSERT command for Import
+  --*    Parameter : pi_db_link
+  --*                pi_trans_dat
+  --*                pi_trans_nr
+  --*                pi_daten_kenn
+  --*                pi_sub_kenn
+  --*                pi_hier_lfd
+  --*                pi_bkz_workload => contains the BKZ which shall be selected
+  --*                                   by this import instance
+  --*    R�ckgabe  : po_rc
+  --*                po_dyn_insert
+  --*
+  --*   �nderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     27.05.2008  HOs     Erstellt
+  -- *==============================================================================
+  --
+   -- This cursor gets all format definitions
+   --
+   CURSOR c_format( cp_daten_kenn    NUMBER
+                  , cp_sub_kenn      NUMBER
+                  )
+   IS
+          SELECT  lfd_nr
+               ,  target_field
+               ,  source_field
+               ,  default_type
+               ,  default_value
+            FROM  zb_t_format_td
+           WHERE  imp_exp    = 'I'
+             AND  daten_kenn = cp_daten_kenn
+             AND  sub_kenn   = cp_sub_kenn
+           ORDER  BY lfd_nr
+   ;
+   --
+   --
+   l_dyn_sel        VARCHAR2(2000);
+   --
+   l_dyn_ins        VARCHAR2(2000);
+   --
+   --
+   E_Error          EXCEPTION;
+   --
+   --
+BEGIN
+   --
+   -- Initialize OUT-fields
+   --
+   po_rc         := NULL;
+   po_dyn_insert := NULL;
+   --
+   -- Initialize
+   --
+   l_dyn_sel     := ' SELECT ' || pi_hier_lfd;
+   l_dyn_ins     := 'INSERT INTO zb_t_import_td ( hier_lfd_vl';
+   --
+   -- Loop for all FORMAT-Definitions
+   --
+   FOR  r_in  IN  c_format( pi_daten_kenn
+                          , pi_sub_kenn
+                          )
+   LOOP
+        l_dyn_sel   := l_dyn_sel || ',';
+        l_dyn_ins   := l_dyn_ins || ',';
+        --
+        -- INSERT
+        --
+        l_dyn_ins := l_dyn_ins || r_in.target_field;
+        --
+        -- SELECT
+        --
+        IF   r_in.source_field  IS NULL
+        THEN
+             IF   r_in.default_type IS NULL
+             THEN
+                  po_rc := 'No DEFAULT_TYPE defined : ' || pi_daten_kenn || '/'
+                                                        || pi_sub_kenn   || '/'
+                                                        || r_in.lfd_nr;
+                  RAISE E_Error;
+             ELSE
+                  --
+                  -- Error
+                  --
+                  IF        r_in.default_type  NOT IN ( 'B', 'S', 'T' )
+                        AND r_in.default_value IS NULL
+                  THEN
+                        po_rc := 'No DEFAULT_VALUE defined : ' || pi_daten_kenn || '/'
+                                                               || pi_sub_kenn   || '/'
+                                                               || r_in.lfd_nr;
+                        RAISE E_Error;
+                  --
+                  -- insert NULL
+                  --
+                  ELSIF r_in.default_type = 'B'
+                  THEN
+                        l_dyn_sel := l_dyn_sel || 'NULL';
+                  --
+                  -- insert NUMBER
+                  --
+                  ELSIF r_in.default_type = 'N'
+                  THEN
+                        l_dyn_sel := l_dyn_sel || r_in.default_value;
+                  --
+                  -- insert VARCHAR
+                  --
+                  ELSIF r_in.default_type = 'V'
+                  THEN
+                        l_dyn_sel := l_dyn_sel || '''' || r_in.default_value || '''';
+                  --
+                  -- insert SYSDATE
+                  --
+                  ELSIF r_in.default_type = 'S'
+                  THEN
+                        l_dyn_sel := l_dyn_sel || 'SYSDATE';
+                  --
+                  -- insert TRUNC(SYSDATE)
+                  --
+                  ELSIF r_in.default_type = 'T'
+                  THEN
+                        l_dyn_sel := l_dyn_sel || 'TRUNC(SYSDATE)';
+                  --
+                  -- Unknown
+                  --
+                  ELSE
+                        po_rc := 'Unknown DEFAULT_TYPE : ' || pi_daten_kenn || '/'
+                                                           || pi_sub_kenn   || '/'
+                                                           || r_in.lfd_nr;
+                        RAISE E_Error;
+                  END   IF;
+             END  IF;
+        ELSE
+             l_dyn_sel := l_dyn_sel || r_in.source_field;
+        END  IF;
+        --
+   END  LOOP;
+   --
+   -- Statements complete
+   --
+   l_dyn_ins := l_dyn_ins || ')';
+   --
+   l_dyn_sel := l_dyn_sel ||  ' FROM nw_vormenge_zb' || pi_db_link        ||
+                             ' WHERE trans_in_kz = ' || k_trans_kz.offen  ||
+                               ' AND trans_nr LIKE '''     || pi_trans_nr || '''' ||
+                               ' AND hier_lfd_von in('||pi_bkz_workload||')';
+   --
+   IF   pi_trans_dat IS NOT  NULL
+   THEN
+        l_dyn_sel := l_dyn_sel ||
+                     ' AND trans_dat = TO_DATE(''' || TO_CHAR(pi_trans_dat,'DD.MM.YYYY') || ''',''DD.MM.YYYY'')';
+   END  IF;
+   --
+   -- Create import
+   --
+   po_dyn_insert := l_dyn_ins || l_dyn_sel;
+   --
+EXCEPTION
+  --
+  WHEN E_Error THEN
+       ROLLBACK;
+       RETURN;
+  --
+  WHEN OTHERS THEN
+       po_rc := SQLERRM;
+       ROLLBACK;
+       RETURN;
+  --
+END create_insert;
+--
+
+--
+--
+-- Import Daten von MDKS
+--
+FUNCTION import_from_mdls(  pi_filename IN VARCHAR2
+                          , pi_datum          IN DATE    DEFAULT SYSDATE
+                          ) RETURN VARCHAR2
+IS
+
+  --==============================================================================
+  --*    Name      : import_from_mdls
+  --*    Autor     : Hartmut Kalk Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Import Daten von MDLS
+  --*    Parameter : pi_filenama       muss      FQN der Importdatei
+  --*                pi_datum          kann      Datum der �bermittlung
+  --*    R�ckgabe  : keine
+  --*
+  --*   �nderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     01.09.2008  HKa     Erstellt
+  --*   #2     10.11.2008  Hka     Markdown-Code Handling angepasst
+  --*   #3     08.12.2008  Hka     Anpassung fuer Unix-Pfad
+  --*   #4     29.10.2010  US      weitere Messages f�r ZB_T_MELDUNGEN
+  --*   #5     14.07.2011  DCA     defect 9374, VAR und GEBI_NR vertauscht
+  --*   #6     15.12.2011  DCA     defect 10966 Umrechnung fuer GR-Mengen
+  --*   #7     11.06.2012  HWE     US 1510 - Adaption UFM Plus Tables.
+  --*   #8     25.07.2012  HWE     Defect 14872 changing EXISTS with IN
+  --*   #9     23.08.2012  Beeram  1EGT 112979
+  --*   #10    10.01.2013  Naren   1EGT 124834 autostock with box info
+  --*   #11    12.07.2013  Naren   IM20750323 commit for each record so data is not locked for user actions
+  -- *==============================================================================
+/*
+Name-UFM                       Size                    Field SAP
+Warehouse-Supplier number     Num-5                    ZDL_UMSCHL_BKZVZ-LIEF_NR
+Platform/DC                   Num-5                    ZDL_UMSCHL_BKZVZ-LIEF_NR
+Article-number                Num-13                   MSEG-MATNR
+Order-number                  Num-10                   MSEG-EBELN
+Stock                         Num-6                    MSEG-MENGE
+Up- and Down-Marks            Num-6                    MSEG-MENGE
+Flag Down-Mark Positiv        Char-1                   calculated
+*/
+
+
+---#9
+/*
+Name-UFM                       Size                    Field SAP
+Warehouse-Supplier number     Num-5                    ZDL_UMSCHL_BKZVZ-LIEF_NR
+Platform/DC                   Num-5                    ZDL_UMSCHL_BKZVZ-LIEF_NR
+Article-number                Num-13                   MSEG-MATNR  ( art_nr => 7; var => 3 ; gebi Nr => 3 )
+Order-number                  Num-10                   MSEG-EBELN
+-ve or +ve                         Char-1               -ve stock or +ve stock  ( for type 4 only )
+Stock                         Num-11                    MSEG-MENGE
+Up- and Down-Marks            Num-11                    MSEG-MENGE
+Flag Down-Mark Positiv        Char-1                   calculated
+Store order number            Num-12                    Store order number
+Hier LFD    number            Num-7                     Store  number
+flag                          Num-1                     flag to identifiy  WE/BV/WA/Stock
+*/
+
+  l_filename                    VARCHAR2(120) := pi_filename;
+  l_pfad                        VARCHAR2(128);
+  l_line                        VARCHAR2(2000);
+  V_FILE                        UTL_FILE.FILE_TYPE;
+  l_liefermenge                 ZB_LIEF_BESTELLUNG.liefer_menge%type;
+  l_md_menge                    number;
+  l_updatable_rows              number;
+  l_line_nr                     number := 1;
+  l_sql_fehler                  varchar2(4000);
+  L_GEBI												NUMBER;
+  l_liefermenge_ek              ZB_LIEF_BESTELLUNG.liefer_menge%type;
+  l_mld_typ                 VARCHAR2(20) := k_mld_typ.IMP_FROM_MDLS;
+  l_mdls_rec                    t_mdls_rec;
+
+
+BEGIN
+    ZB010K01.log_msg(l_mld_typ ,'START',k_prio.INFO);
+     -- ermitteln Pfad win
+    IF instr(pi_filename, '\') > 0 THEN
+        l_pfad := substr(pi_filename, 1, instr(pi_filename, '\', -1)-1) ; --ZB010K01.get_c_value('IMPORT_GR_DIR');
+        -- ermitteln Dateiname
+        l_filename := substr(pi_filename, instr(pi_filename, '\', -1)+1);
+    END IF;
+    -- ermitteln Pfad unix
+    IF instr(pi_filename, '/') > 0 THEN
+        l_pfad := substr(pi_filename, 1, instr(pi_filename, '/', -1)-1) ; --ZB010K01.get_c_value('IMPORT_GR_DIR');
+        -- ermitteln Dateiname
+        l_filename := substr(pi_filename, instr(pi_filename, '/', -1)+1);
+    END IF;
+    --
+    ZB010K01.log_msg(l_mld_typ ,'Pfad: ' || l_pfad || ' -  Datei' || l_filename,k_prio.INFO);
+    --
+    DBMS_OUTPUT.put_line('Pfad: ' || l_pfad || ' - ' || l_filename);
+    -- Filehandler �ffnen
+    v_file := UTL_FILE.FOPEN(l_pfad, l_filename, 'r');
+    BEGIN
+        LOOP
+          BEGIN
+            UTL_FILE.get_line(v_file,l_line);
+            -- valid length?
+            IF length(l_line) not in ( 88,124)  THEN
+              ZB010K01.log_msg(l_mld_typ ,'Line: ' || to_char(l_line_nr)  ||'found length '||length(l_line)|| ' Content: ' || l_line || ' not processed because of invalid length!',k_prio.ERROR);
+              dbms_output.put_line('ERROR: Line: ' || to_char(l_line_nr)  || ' Content: ' || l_line || ' not processed because of invalid length!');
+            ELSE
+
+                l_mdls_rec.lief           :=TRIM(SUBSTR(l_line,1,5));
+                l_mdls_rec.dc             :=TRIM(SUBSTR(l_line,6,5));
+                l_mdls_rec.art            :=TRIM(SUBSTR(l_line,11,7));
+                l_mdls_rec.var          	:=TRIM(SUBSTR(l_line,18,3));
+                l_mdls_rec.gebi           :=TRIM(SUBSTR(l_line,21,3));
+                l_mdls_rec.bestell        :=TRIM(SUBSTR(l_line,24,10));
+                l_mdls_rec.sign           :=TRIM(SUBSTR(l_line,34,1));
+                l_mdls_rec.menge          :=TRIM(SUBSTR(l_line,35,11));
+                l_mdls_rec.corr_menge     :=TRIM(SUBSTR(l_line,46,11));
+                l_mdls_rec.corr_typ       :=TRIM(upper(SUBSTR(l_line,57,1)));
+                l_mdls_rec.markt_bestell  :=TRIM(SUBSTR(l_line,58,12));
+                l_mdls_rec.markt   		    :=TRIM(SUBSTR(l_line,70,7));
+                l_mdls_rec.flag           :=TRIM(SUBSTR(l_line,77,1));
+                l_mdls_rec.box            :=TRIM(SUBSTR(l_line,78,11));
+                 l_mdls_rec.DELIVERY_INDICATOR   		:=TRIM(SUBSTR(l_line,89,1));
+                l_mdls_rec.supplier   		:=replace(SUBSTR(l_line,90,5),' ',0);
+--                l_mdls_rec.DELIVERY_INDICATOR   		:=TRIM(SUBSTR(l_line,94,1));
+                l_mdls_rec.price          :=replace( SUBSTR(l_line,95,20),' ',0); --to_char(n,999.999)           
+                l_mdls_rec.delivery_date  :=replace(SUBSTR(l_line,115,11),' ',0);
+                l_mdls_rec.line_length    :=length(l_line);
+-- QC 18955: commented unnecessary dbms outputs as import is stopped due to buffer overflow.
+--                DBMS_OUTPUT.put_line('== Line: '|| to_char(l_line_nr) ||' === ' || l_mdls_rec.bestell || ' ================' );
+--                DBMS_OUTPUT.put_line('Warehouse Supplier      : ' || l_mdls_rec.lief);
+--                DBMS_OUTPUT.put_line('DC                      : ' || l_mdls_rec.dc);
+--                DBMS_OUTPUT.put_line('ART NR                  : ' || l_mdls_rec.art );
+--                DBMS_OUTPUT.put_line('VARIANT                 : ' || l_mdls_rec.var);
+--                DBMS_OUTPUT.put_line('GEBI NR                 : ' || l_mdls_rec.gebi);
+--                DBMS_OUTPUT.put_line('ORDER NR                : ' || l_mdls_rec.bestell );
+--                DBMS_OUTPUT.put_line('SIGN                    : ' || l_mdls_rec.sign );
+--                DBMS_OUTPUT.put_line('QUANTITY VK             : ' || l_mdls_rec.menge);
+--                DBMS_OUTPUT.put_line('mark_down_quan_str      : ' || l_mdls_rec.corr_menge );
+--                DBMS_OUTPUT.put_line('mark_down_code          : ' || l_mdls_rec.corr_typ);
+--                DBMS_OUTPUT.put_line('sales_ord_nr_str        : ' || l_mdls_rec.markt_bestell);
+--                DBMS_OUTPUT.put_line('store_hier_lfd_str      : ' || l_mdls_rec.markt);
+--                DBMS_OUTPUT.put_line('flag                    : ' || l_mdls_rec.flag);
+--                DBMS_OUTPUT.put_line('box                     : ' || l_mdls_rec.box);
+
+                zb010k01.log_msg(l_mld_typ ,
+                  'Warehouse Supplier      : ' || l_mdls_rec.lief
+                  ||'DC                      : ' || l_mdls_rec.dc
+                  ||'ART NR                  : ' || l_mdls_rec.art
+                  ||'VARIANT                 : ' || l_mdls_rec.var
+                  ||'GEBI NR                 : ' || l_mdls_rec.gebi
+                  ||'ORDER NR                : ' || l_mdls_rec.bestell
+                  ||'SIGN                    : ' || l_mdls_rec.sign
+                  ||'QUANTITY VK             : ' || l_mdls_rec.menge
+                  ||'mark_down_quan_str      : ' || l_mdls_rec.corr_menge
+                  ||'mark_down_code          : ' || l_mdls_rec.corr_typ
+                  ||'sales_ord_nr_str        : ' || l_mdls_rec.markt_bestell
+                  ||'store_hier_lfd_str      : ' || l_mdls_rec.markt
+                  ||'flag                    : ' || l_mdls_rec.flag
+                  ||'box                     : ' || l_mdls_rec.box
+                  ||'NREF delivery_indicator      : ' || l_mdls_rec.DELIVERY_INDICATOR 
+                  ||'NREF supplier                : ' || l_mdls_rec.supplier
+                  ||'NREF price                   : ' || l_mdls_rec.price
+                  ||'NREF delivery_date           : ' || l_mdls_rec.delivery_date
+                  ||'line_lenth              : ' || l_mdls_rec.line_length
+                  , k_prio.INFO
+                  );
+
+                /*
+                1 =>   WE      goods receipt
+                2 =>   BV      stock movement
+                3 =>   WA      goods issue
+                4 =>   Stock   physical stoc
+                */
+            IF (l_mdls_rec.flag  = 1) THEN                                 ---WE
+              autostocorr_goods_receive_we (l_mdls_rec);
+            ELSIF (l_mdls_rec.flag  = 2) THEN                               --BV
+              autostocorr_stocorr_bv (l_mdls_rec);
+            ELSIF (l_mdls_rec.flag  = 3) THEN                               --WA
+              autostocorr_goodsissue_wa (l_mdls_rec);
+            ELSIF (l_mdls_rec.flag  = 4) THEN                           ---Stock
+              autostocorr_physical_stock (l_mdls_rec);
+            END IF;                                           -- l_flag check if
+          END IF;                                        --- length check if end
+
+           EXCEPTION
+              WHEN NO_DATA_FOUND THEN
+                  ZB010K01.log_msg(l_mld_typ ,'EOF '||l_filename,k_prio.INFO);
+                     EXIT;
+              WHEN OTHERS THEN
+                  ZB010K01.log_msg(l_mld_typ ,'IGNORED : EXCEPTION while processing record skipped '||sqlerrm,k_prio.ERROR);
+           END;
+           l_line_nr := l_line_nr +1;
+           COMMIT;
+        END LOOP;  -- end loop of the line reading from the file
+        COMMIT;
+        ZB010K01.log_msg(l_mld_typ ,'ENDE',k_prio.INFO);
+    END;
+    -- File schliessen
+    UTL_FILE.FCLOSE(v_file);
+    -- File umnennen
+--  UTL_FILE.frename(l_pfad,l_filename,l_pfad,l_filename || '.PROCESSED',true);
+    RETURN NULL;
+EXCEPTION
+   WHEN UTL_FILE.INVALID_PATH THEN
+      DBMS_OUTPUT.PUT_LINE('INVALID_PATH');
+      ZB010K01.log_msg(l_mld_typ ,'INVALID_PATH',k_prio.FATAL);
+      RETURN 'ERROR: INVALID_PATH ' || pi_filename;
+   WHEN UTL_FILE.INVALID_MODE THEN
+      DBMS_OUTPUT.PUT_LINE('INVALID_MODE');
+      ZB010K01.log_msg(l_mld_typ ,'INVALID_MODEv',k_prio.FATAL);
+      RETURN 'ERROR: INVALID_MODE ' || pi_filename;
+   WHEN UTL_FILE.INVALID_FILEHANDLE THEN
+      DBMS_OUTPUT.PUT_LINE('INVALID_filehandle');
+      ZB010K01.log_msg(l_mld_typ ,'INVALID_filehandle',k_prio.FATAL);
+      RETURN 'ERROR: INVALID_filehandle ' || pi_filename;
+   WHEN UTL_FILE.INVALID_OPERATION THEN
+      DBMS_OUTPUT.PUT_LINE('INVALID_OPERATION');
+      ZB010K01.log_msg(l_mld_typ ,'INVALID_filehandle',k_prio.FATAL);
+      RETURN 'ERROR: INVALID_OPERATION ' || pi_filename;
+   WHEN UTL_FILE.WRITE_ERROR THEN
+      DBMS_OUTPUT.PUT_LINE('WRITE_ERROR ');
+      ZB010K01.log_msg(l_mld_typ ,'WRITE_ERROR',k_prio.FATAL);
+      RETURN 'ERROR: WRITE_ERROR ' || pi_filename;
+   WHEN UTL_FILE.READ_ERROR THEN
+      DBMS_OUTPUT.PUT_LINE('READ_ERROR');
+      ZB010K01.log_msg(l_mld_typ ,'READ_ERROR',k_prio.FATAL);
+      RETURN 'ERROR: READ_ERROR ' || pi_filename;
+   WHEN UTL_FILE.INTERNAL_ERROR THEN
+      DBMS_OUTPUT.PUT_LINE('INTERNAL_ERROR');
+      ZB010K01.log_msg(l_mld_typ ,'INTERNAL_ERROR',k_prio.FATAL);
+      RETURN 'ERROR: INTERNAL_ERROR ' || pi_filename;
+   WHEN OTHERS THEN
+      DBMS_OUTPUT.PUT_LINE('UNKNOWN'||sqlerrm);
+      ZB010K01.log_msg(l_mld_typ ,'UNKNOWN',k_prio.FATAL);
+      RETURN 'ERROR: UNKNOWN ' || pi_filename;
+END import_from_mdls;
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+PROCEDURE adjust_stock (
+  p_dc     NUMBER,
+  p_art    NUMBER,
+  p_var    NUMBER,
+  p_gebi   NUMBER,
+  p_adj    IN OUT NUMBER,
+  p_typ    VARCHAR2,
+  p_corr_neg BOOLEAN DEFAULT TRUE,
+  p_length VARCHAR2 DEFAULT ''
+)
+IS
+--==============================================================================
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     18.10.2013  Naren   IM20795680 - Autostock changes in BV and PHY
+  --*   #2     12.11.2013  Naren   IM20884891 - Added exception handling
+  --*   #3     26.11.2013  Naren   IM20900926 - Positive stock corrections should first consider open orders
+  --*   #4     18.03.2014  Naren   IM21004488 - if p_corr_neg is FALSE then adjustment from negative stock will not be done
+ --==============================================================================
+  l_mld_typ   VARCHAR2 (20)  := k_mld_typ.imp_from_mdls;
+  --l_box_size  NUMBER := get_box_size (p_art, p_gebi, p_dc);
+
+  l_bundle BOOLEAN default false;
+  CURSOR bv_1 (
+    cp_lager_lief_nr   NUMBER,
+    cp_art_nr          NUMBER,
+    cp_var             NUMBER,
+    cp_gebi_nr         NUMBER
+  )
+  IS
+    SELECT   *
+        FROM (SELECT zb.bestell_nr, zb.liefer_dat, NVL(zlb.liefer_menge,0) liefer_menge,
+                     NVL(zlb.verteilte_menge,0) verteilte_menge, NVL(zlb.we_menge,0) we_menge, zlb.we_box,
+                     NULL AS wa_menge,
+                     greatest(nvl(liefer_menge,0) - nvl(verteilte_menge,0),0) possible_correction
+                FROM zb_bestellung zb, zb_lief_bestellung zlb
+               WHERE 1 = 1
+                 AND zb.tid = zlb.tid
+                 AND zb.bestell_status = 'EXP'
+                 AND zb.bestell_typ = 'STOC'
+                 AND zb.lager_lief_nr = cp_lager_lief_nr
+                 AND zlb.art_nr = cp_art_nr
+                 AND zlb.var = cp_var
+                 AND zlb.gebi_nr = cp_gebi_nr
+                 AND zlb.artikel_status = 'GRE') bv1
+       WHERE (liefer_menge > verteilte_menge OR p_adj >0)
+    ORDER BY liefer_dat;
+
+  CURSOR bv_2 (
+    cp_lager_lief_nr   NUMBER,
+    cp_art_nr          NUMBER,
+    cp_var             NUMBER,
+    cp_gebi_nr         NUMBER
+  )
+  IS
+    SELECT   bv2.*, greatest(nvl(liefer_menge,0) - wa_menge,0) possible_correction
+        FROM (SELECT zb.bestell_nr, zb.liefer_dat, NVL(zlb.liefer_menge,0) liefer_menge,
+                     NVL(zlb.verteilte_menge,0), NVL(zlb.we_menge,0) we_menge, zlb.we_box,
+                     NVL ((SELECT SUM (wa_menge)
+                             FROM zb_bkz_verteilung
+                            WHERE tid_lief = zb.tid AND art_nr = zlb.art_nr AND var = zlb.var AND gebi_nr = zlb.gebi_nr),
+                          0
+                         ) wa_menge
+                FROM zb_bestellung zb, zb_lief_bestellung zlb
+               WHERE 1 = 1
+                 AND zb.tid = zlb.tid
+                 AND zb.bestell_status = 'EXP'
+                 AND zb.bestell_typ = 'STOC'
+                 AND zb.lager_lief_nr = cp_lager_lief_nr
+                 AND zlb.art_nr = cp_art_nr
+                 AND zlb.var = cp_var
+                 AND zlb.gebi_nr = cp_gebi_nr
+                 AND zlb.artikel_status = 'GRE') bv2
+       WHERE (liefer_menge > NVL(wa_menge,0) OR p_adj >0)
+    ORDER BY liefer_dat;
+
+  CURSOR bv_3 (
+    cp_lager_lief_nr   NUMBER,
+    cp_art_nr          NUMBER,
+    cp_var             NUMBER,
+    cp_gebi_nr         NUMBER
+  )
+  IS
+-- get the latest closed order for correction
+--IM20741042 : Closed orders will be reopened only if project_article_id is valid.
+    SELECT *
+      FROM (SELECT   zb.bestell_nr, zb.liefer_dat, NVL(zlb.liefer_menge,0) liefer_menge,
+                     NVL(zlb.verteilte_menge,0), NVL(zlb.we_menge,0) we_menge, zlb.we_box,
+                     NULL AS wa_menge,
+                     greatest(nvl(liefer_menge,0) - nvl(verteilte_menge,0),0) possible_correction
+                FROM zb_bestellung zb, zb_lief_bestellung zlb
+               WHERE 1 = 1
+                 AND zb.bestell_typ = 'STOC'
+                 AND zb.tid = zlb.tid
+                 AND zb.bestell_status = 'EXP'
+                 AND zb.lager_lief_nr = cp_lager_lief_nr
+                 AND zlb.artikel_status = 'CLO'
+                 AND zlb.art_nr = cp_art_nr
+                 AND zlb.var = cp_var
+                 AND zlb.gebi_nr = cp_gebi_nr
+                 AND NVL (zlb.liefer_menge, 0) >= 0
+                 AND zb.liefer_dat <= TRUNC (SYSDATE)
+                 AND zlb.projektartikel_xd_id =
+                       (SELECT projektartikel_xd_id
+                          FROM zb_projektartikel_xd pa
+                         WHERE pa.art_nr = cp_art_nr
+                           AND pa.var = cp_var
+                           AND pa.gebi_nr = cp_gebi_nr
+                           AND TRUNC (SYSDATE) BETWEEN pa.gueltig_ab AND pa.gueltig_bis)
+            ORDER BY zb.liefer_dat DESC) bv3
+     WHERE ROWNUM = 1;
+
+  r_bv        bv_1%ROWTYPE;
+
+  PROCEDURE adjust_lm (rec_bv bv_1%ROWTYPE, l_mark_down_quan IN OUT NUMBER)
+  IS
+    l_correction    NUMBER;
+    l_liefermenge   NUMBER;
+    l_we_menge      NUMBER;
+    l_we_box        NUMBER;
+    l_box_size      NUMBER;
+  BEGIN
+    IF (rec_bv.possible_correction + l_mark_down_quan >= 0) THEN
+      l_liefermenge := rec_bv.liefer_menge + l_mark_down_quan;
+      zb010k01.log_msg(l_mld_typ ,' adjusted stock for  [DC,ART,VAR,GEBI,ADJ QTY]: ['
+              ||p_dc||','||p_art||','|| p_var||','||p_gebi||','||l_mark_down_quan||'] in order '||rec_bv.bestell_nr
+              ,k_prio.INFO);
+      l_mark_down_quan := 0;
+    ELSE
+      l_liefermenge := rec_bv.liefer_menge - rec_bv.possible_correction;
+      l_mark_down_quan := rec_bv.possible_correction + l_mark_down_quan;
+      zb010k01.log_msg(l_mld_typ ,' adjusted stock for  [DC,ART,VAR,GEBI,ADJ QTY]: ['
+              ||p_dc||','||p_art||','|| p_var||','||p_gebi||','||-rec_bv.possible_correction||'] in order '||rec_bv.bestell_nr
+              ,k_prio.INFO);
+    END IF;
+
+    l_correction := l_liefermenge - rec_bv.liefer_menge;
+    l_we_menge := rec_bv.we_menge + l_correction;
+
+    IF (rec_bv.we_box IS NULL OR rec_bv.we_box = 0 ) THEN
+      l_we_box := NULL;
+    ELSE
+      l_box_size  := get_box_size (p_art, p_var, p_gebi, p_dc);
+      
+      l_bundle := isBundleArticle(p_art,p_gebi);
+      
+      if(l_bundle=true) then l_we_box := rec_bv.we_box + l_correction;
+      else
+      l_we_box := rec_bv.we_box + (l_correction / l_box_size);
+      end if;
+    END IF;
+    -- adjustment to moq value
+    --l_liefermenge := ceil(l_liefermenge/rec_bv.box_size)*rec_bv.box_size;
+
+
+    update_liefer_menge (l_liefermenge,
+                         l_we_menge,
+                         l_we_box,
+                         rec_bv.bestell_nr,
+                         p_art,
+                         p_var,
+                         p_gebi,
+                         p_typ,
+                         p_length
+                        );
+  END adjust_lm;
+BEGIN
+
+
+  IF (p_adj = 0) THEN
+    GOTO stop_adjustment;
+  END IF;
+
+-- 1) negative adjustments done on stock that is still available for distribution
+  OPEN bv_1 (p_dc, p_art, p_var, p_gebi);
+
+  LOOP
+    FETCH bv_1 INTO r_bv;
+    EXIT WHEN bv_1%NOTFOUND;
+
+    adjust_lm (r_bv, p_adj);
+
+    IF (p_adj = 0) THEN
+      GOTO stop_adjustment;
+    END IF;
+  END LOOP;
+
+-- 2) negative adjustments done on stock that is for distributed but GI not yet done
+--      this orders should be corrected only if the flag p_corr_neg is TRUE
+  IF  NOT p_corr_neg  THEN
+    GOTO stop_adjustment;
+  END IF;
+
+  OPEN bv_2 (p_dc, p_art, p_var, p_gebi);
+
+  LOOP
+    FETCH bv_2 INTO r_bv;
+    EXIT WHEN bv_2%NOTFOUND;
+
+    adjust_lm (r_bv, p_adj);
+
+    IF (p_adj = 0) THEN
+      GOTO stop_adjustment;
+    END IF;
+  END LOOP;
+
+-- 3) adjustments done on stock already CLOSED (used for only positive corrections)
+  IF (p_adj <= 0) THEN
+    GOTO stop_adjustment;
+  END IF;
+  OPEN bv_3 (p_dc, p_art, p_var, p_gebi);
+
+  LOOP
+    FETCH bv_3 INTO r_bv;
+    EXIT WHEN bv_3%NOTFOUND;
+
+    adjust_lm (r_bv, p_adj);
+  END LOOP;
+
+  <<stop_adjustment>>
+  NULL;
+
+EXCEPTION
+  WHEN OTHERS THEN
+  zb010k01.log_msg(l_mld_typ ,' unable to adjust stock for  [DC,ART,VAR,GEBI,ADJ QTY]: ['
+              ||p_dc||','||p_art||','|| p_var||','||p_gebi||','||p_adj||'] This adjustment is not processed'
+              ,SQLERRM,k_prio.INFO);
+  p_adj := 0;
+END adjust_stock;
+--------------------------------------------------------------------------------
+PROCEDURE nonref_goodsreceive (pi_bestell NUMBER,
+ pi_liefer_dat varchar2,
+ pi_art_nr   NUMBER,
+ pi_var      NUMBER,
+ pi_gebi     NUMBER,
+ pi_lief     NUMBER,
+ pi_dc       NUMBER,
+ pi_menge    NUMBER,
+ pi_price    NUMBER,
+ pi_box      NUMBER,
+ pi_mdls_bestell_nr NUMBER DEFAULT NULL
+)
+
+IS
+ l_tid       NUMBER;
+ l_user      VARCHAR2(20)        DEFAULT 'AUTO';
+ l_vl_id     NUMBER;
+ l_mld_typ          VARCHAR2 (20)                    := k_mld_typ.imp_from_mdls;
+
+ TYPE projartvl_type IS RECORD (
+  projektartikel_xd_id   zb_projektartikel_xd.projektartikel_xd_id%TYPE,
+  projekt_xd_id          zb_projekte_xd.projekt_xd_id%TYPE,
+  projekt_vl_xd_id       zb_projekte_vl_xd.projekt_vl_xd_id%TYPE,
+  eksg_xd_id             zb_projekte_xd.eksg_xd_id%TYPE,
+  subsys                 zb_t_markt_best_temp_art_xd.subsys_art_nr%TYPE,
+  kz_sortiment_typ       zb_projekte_xd.kz_sortiment_typ%TYPE,
+  is_split_allowed       zb_projekte_xd.is_split_allowed%TYPE
+ );
+
+
+ l_projart   projartvl_type;
+ l_bestell_dat date default trunc(sysdate);
+
+BEGIN
+ SELECT vl_id
+   INTO l_vl_id
+   FROM zb_vl
+  WHERE 1 = 1 AND sub_in_hier_lfd IS NULL AND kz_aktiv = 1;
+
+ SELECT tid_seq.NEXTVAL AS tid
+   INTO l_tid
+   FROM DUAL;
+
+ SELECT projart.projektartikel_xd_id,
+        proj.projekt_xd_id,
+        projvl.projekt_vl_xd_id,
+        proj.eksg_xd_id,
+        (SELECT s.subsys_art_nr
+           FROM ma_subsys_zuord s, rt_vl2 rwb
+          WHERE rwb.kz_wws = s.wws_sl
+            AND s.art_nr = projart.art_nr
+            AND s.var = projart.var
+            AND s.gebi_nr =
+                 NVL (zb300k01.get_vk_gebi_nr (projart.art_nr,
+                                               projart.var,
+                                               projart.gebi_nr,
+                                               l_bestell_dat
+                                              ),
+                      projart.gebi_nr
+                     )
+            AND l_bestell_dat BETWEEN rwb.gueltig_ab AND rwb.gueltig_bis
+            AND ROWNUM = 1) AS subsys,
+        proj.kz_sortiment_typ,
+        proj.is_split_allowed
+   INTO l_projart
+   FROM zb_projekte_xd proj,
+        zb_projekte_vl_xd projvl,
+        zb_projektartikel_xd projart,
+        zb_projekt_art_vl_xd projartvl,
+        zb_eksg_xd eksg
+  WHERE 1 = 1
+    AND projart.art_nr = pi_art_nr
+    AND projart.var = pi_var
+    AND projart.gebi_nr = pi_gebi
+    AND projvl.vl_id = l_vl_id
+    AND projartvl.projekt_vl_xd_id = projvl.projekt_vl_xd_id
+    AND projartvl.projektartikel_xd_id = projart.projektartikel_xd_id
+    AND proj.projekt_xd_id = projart.projekt_xd_id
+    AND eksg.eksg_xd_id = proj.eksg_xd_id
+    AND TRUNC (l_bestell_dat) BETWEEN projartvl.gueltig_ab
+                                   AND projartvl.gueltig_bis
+    AND TRUNC (l_bestell_dat) BETWEEN proj.zeitr_von AND proj.zeitr_bis
+    AND TRUNC (l_bestell_dat) BETWEEN projart.gueltig_ab AND projart.gueltig_bis;
+    
+     
+ INSERT INTO zb_bestellung
+             (tid, bestell_nr, bestell_typ, eksg_xd_id,
+              projekt_xd_id, projekt_vl_xd_id,
+              bestell_dat, liefer_dat, lief_nr, lager_lief_nr,
+              erste_zweite_lief_kz, liefer_dat_naechst,
+              lief_dat_naechst_markt_abw, bestell_status, fax_status,
+              erst_pers_nr, erst_dat, aend_pers_nr, letz_aend_dat, hier_lfd,
+              status
+             )
+      VALUES (l_tid, pi_bestell, 'STOC', l_projart.eksg_xd_id,
+              l_projart.projekt_xd_id, l_projart.projekt_vl_xd_id,
+              l_bestell_dat,pi_liefer_dat, pi_lief, pi_dc,
+              NULL, NULL,
+              NULL, 'EXP', 'OPEN',
+              l_user, SYSDATE, l_user, SYSDATE, NULL,
+              NULL
+             );
+
+if pi_mdls_bestell_nr is not null 
+then
+DBMS_OUTPUT.PUT_LINE('non ref started not null: '||pi_mdls_bestell_nr);
+ INSERT INTO zb_lief_bestellung
+             (tid, bestell_nr, bestell_typ, art_nr, var, gebi_nr,
+              subsys_art_nr, bestell_menge, ek_preis_eur, artikel_status,
+              projektartikel_xd_id, erst_pers_nr, erst_dat, aend_pers_nr,
+              letz_aend_dat, liefer_menge, we_menge, we_box, markt_bestell_art_xd_id
+             )
+      VALUES (l_tid, pi_bestell, 'STOC', pi_art_nr, pi_var, pi_gebi,
+              l_projart.subsys, NULL, pi_price, NULL,
+              l_projart.projektartikel_xd_id, l_user, SYSDATE, NULL,
+              SYSDATE, NULL, NULL, NULL, pi_mdls_bestell_nr  --  UFM-674 : inserting pi_mdls_bestell_nr to markt_bestell_art_xd_id
+             );
+else
+DBMS_OUTPUT.PUT_LINE('non ref started  null: '||pi_mdls_bestell_nr);
+
+ INSERT INTO zb_lief_bestellung
+             (tid, bestell_nr, bestell_typ, art_nr, var, gebi_nr,
+              subsys_art_nr, bestell_menge, ek_preis_eur, artikel_status,
+              projektartikel_xd_id, erst_pers_nr, erst_dat, aend_pers_nr,
+              letz_aend_dat, liefer_menge, we_menge, we_box
+             )
+      VALUES (l_tid, pi_bestell, 'STOC', pi_art_nr, pi_var, pi_gebi,
+              l_projart.subsys, NULL, pi_price, NULL,
+              l_projart.projektartikel_xd_id, l_user, SYSDATE, NULL,
+              SYSDATE, NULL, NULL, NULL
+             );
+end if;
+
+DBMS_OUTPUT.PUT_LINE('non ref end ');
+
+commit;             
+
+EXCEPTION
+WHEN no_data_found 
+THEN
+ zb010k01.log_msg (l_mld_typ, 'No data found for nonref_goodsreceive() for  [order,ART,VAR,GEBI,dc,supplier,box: ['
+              ||pi_bestell||','||pi_art_nr||','|| pi_var||','||pi_gebi||','||pi_dc||','||pi_lief||','||pi_box|| '] ' || SQLERRM);
+              
+ WHEN OTHERS
+ THEN
+    zb010k01.log_msg (l_mld_typ,'error in nonref_goodsreceive() ' || SQLERRM);
+END;
+
+--------------------------------------------------------------------------------
+
+function nonref_goodsissue (
+ pi_lief            NUMBER,
+ pi_liefer_dat      VARCHAR2,
+ pi_dc              NUMBER,
+ pi_art             NUMBER,
+ pi_var             NUMBER,
+ pi_gebi            NUMBER,
+ pi_gi_menge        NUMBER,
+ pi_hier_lfd        NUMBER,
+ pi_box             NUMBER,
+ pi_markt_bestell  NUMBER
+)   RETURN NUMBER
+IS
+ t_assortment_type   zb001k01.t_assortment_type;
+ t_order_type        zb001k01.t_order_type;
+ l_order_type        VARCHAR2 (4);
+ l_cot               NUMBER;
+ l_vl_id             NUMBER;
+ l_vl_hier_lfd       NUMBER;
+ l_tid_sales               NUMBER;
+ l_tid_order         NUMBER;
+ l_island_group      NUMBER                     DEFAULT NULL;
+ l_rc                VARCHAR2 (512);
+ l_miab              NUMBER;
+ l_vielfach          NUMBER;
+ l_marktbest_pos     NUMBER;
+ l_order_tid         NUMBER;
+ l_order_number      NUMBER;
+ l_baseordernumber   NUMBER;
+ lmarkt_bestell      NUMBER;
+ pi_bestell_dat      DATE                       DEFAULT TRUNC (SYSDATE);
+ l_mld_typ           VARCHAR2 (20)              := k_mld_typ.imp_from_mdls;
+ e_error             EXCEPTION;
+ l_sqlerrm  VARCHAR2(2000);
+ l_soll_menge              NUMBER;
+ l_gi_menge                NUMBER;
+ lbestell_nr               NUMBER;
+ leksg                     NUMBER;
+ l_user      VARCHAR2(20)        DEFAULT 'AUTO';
+
+ TYPE projartvl_type IS RECORD (
+  projektartikel_xd_id   zb_projektartikel_xd.projektartikel_xd_id%TYPE,
+  art_nr                 zb_projektartikel_xd.art_nr%TYPE,
+  var                    zb_projektartikel_xd.var%TYPE,
+  gebi_nr                zb_projektartikel_xd.gebi_nr%TYPE,
+  projekt_xd_id          zb_projekte_xd.projekt_xd_id%TYPE,
+  projekt_vl_xd_id       zb_projekte_vl_xd.projekt_vl_xd_id%TYPE,
+  eksg_xd_id             zb_projekte_xd.eksg_xd_id%TYPE,
+  eksg                   zb_eksg_xd.eksg%TYPE,
+  subsys                 zb_t_markt_best_temp_art_xd.subsys_art_nr%TYPE,
+  kz_sortiment_typ       zb_projekte_xd.kz_sortiment_typ%TYPE,
+  is_split_allowed       zb_projekte_xd.is_split_allowed%TYPE
+ );
+
+ --
+ l_projart           projartvl_type;
+ v_count      NUMBER;
+BEGIN
+ SELECT vl_id
+   INTO l_vl_id
+   FROM zb_vl
+  WHERE 1 = 1 AND sub_in_hier_lfd IS NULL AND kz_aktiv = 1;
+
+ SELECT projart.projektartikel_xd_id,
+        projart.art_nr,
+        projart.var,
+        projart.gebi_nr,
+        proj.projekt_xd_id,
+        projvl.projekt_vl_xd_id,
+        proj.eksg_xd_id,
+        eksg.eksg,
+        (SELECT s.subsys_art_nr
+           FROM ma_subsys_zuord s, rt_vl2 rwb
+          WHERE rwb.kz_wws = s.wws_sl
+            AND s.art_nr = projart.art_nr
+            AND s.var = projart.var
+            AND s.gebi_nr =
+                 NVL (zb300k01.get_vk_gebi_nr (projart.art_nr,
+                                               projart.var,
+                                               projart.gebi_nr,
+                                               pi_bestell_dat
+                                              ),
+                      projart.gebi_nr
+                     )
+            AND pi_bestell_dat BETWEEN rwb.gueltig_ab AND rwb.gueltig_bis
+            AND ROWNUM = 1) AS subsys,
+        proj.kz_sortiment_typ,
+        proj.is_split_allowed
+   INTO l_projart
+   FROM zb_projekte_xd proj,
+        zb_projekte_vl_xd projvl,
+        zb_projektartikel_xd projart,
+        zb_projekt_art_vl_xd projartvl,
+        zb_eksg_xd eksg
+  WHERE 1 = 1
+    -- projart.projektartikel_xd_id = pi_projektartikel_xd_id
+    AND projart.art_nr = pi_art
+    AND projart.var = pi_var
+    AND projart.gebi_nr = pi_gebi
+    AND projvl.vl_id = l_vl_id
+    AND projartvl.projekt_vl_xd_id = projvl.projekt_vl_xd_id
+    AND projartvl.projektartikel_xd_id = projart.projektartikel_xd_id
+    AND proj.projekt_xd_id = projart.projekt_xd_id
+    AND eksg.eksg_xd_id = proj.eksg_xd_id
+    AND proj.kz_sortiment_typ IN (1,2)
+    AND TRUNC (pi_bestell_dat) BETWEEN projartvl.gueltig_ab
+                                   AND projartvl.gueltig_bis
+    AND TRUNC (pi_bestell_dat) BETWEEN proj.zeitr_von AND proj.zeitr_bis
+    AND TRUNC (pi_bestell_dat) BETWEEN projart.gueltig_ab AND projart.gueltig_bis;
+
+ IF l_projart.kz_sortiment_typ IN (t_assortment_type.stock_assign)
+ THEN
+  l_order_type := t_order_type.stas;
+
+ SELECT vl2.vl, vl2.hier_lfd
+   INTO l_vl_id, l_vl_hier_lfd
+   FROM zb_rt_bkz2_view bkz2, rt_vl2 vl2
+  WHERE bkz2.hier_lfd = pi_hier_lfd
+    AND pi_bestell_dat BETWEEN bkz2.gueltig_ab AND bkz2.gueltig_bis
+    AND bkz2.vl = vl2.vl
+    AND pi_bestell_dat BETWEEN vl2.gueltig_ab AND vl2.gueltig_bis;
+    
+ l_cot := 1;
+
+ SELECT tid_seq.NEXTVAL AS sales_tid
+   INTO l_tid_sales
+   FROM DUAL;
+   
+SELECT eksg INTO leksg FROM zb_eksg_xd WHERE eksg_xd_id=l_projart.eksg_xd_id;
+ zb450k01.create_sales (l_order_type,
+                        l_projart.eksg_xd_id,
+                        l_projart.projekt_xd_id,
+                        l_projart.projekt_vl_xd_id,
+                        pi_bestell_dat ,                                -- mdls
+                        pi_liefer_dat                                  -- mdls
+                                     ,
+                        pi_hier_lfd,
+                        pi_dc,
+                        l_cot,
+                        NULL,
+                        NULL,
+                        NULL,                             -- store import time
+                        l_tid_sales,
+                        l_rc,
+                        l_projart.is_split_allowed,
+                        l_island_group
+                       );
+ zb020k01.get_miab_menge_vielfach (pi_art,
+                                   pi_var,
+                                   pi_gebi,
+                                   l_vl_hier_lfd,
+                                   pi_lief,                         -- MDLS
+                                   pi_liefer_dat ,                       -- MDLS
+                                   l_miab,
+                                   l_vielfach
+                                  );
+ zb450k01.create_sales_article (l_tid_sales,
+                                pi_art,
+                                pi_var,
+                                pi_gebi,
+                                l_projart.projektartikel_xd_id,
+                                l_projart.subsys,
+                                l_miab,
+                                l_vielfach,
+                                NULL                              -- sollmenge
+                                    ,
+                                NULL                         -- market_bestell
+                                    ,
+                                NULL                              --market_pos
+                                    ,
+                                l_rc
+                               );
+end if;                               
+                               
+      l_gi_menge:=pi_gi_menge;
+    
+ SELECT COUNT (*)
+   INTO v_count
+        FROM zb_bestellung o, zb_lief_bestellung oa
+       WHERE o.tid = oa.tid
+         AND oa.projektartikel_xd_id = l_projart.projektartikel_xd_id
+         AND o.bestell_typ = 'STOC'
+         AND o.bestell_status = 'EXP'
+         AND o.lager_lief_nr = pi_dc
+--    AND (o.liefer_dat <= pi_liefer_dat OR pi_liefer_dat IS NULL)
+    AND (pi_lief IS NULL OR o.lief_nr = pi_lief)
+         AND NVL (oa.artikel_status, 'NEW') IN ( 'EXP','GRE');
+         
+ IF v_count = 0
+ THEN
+  --  generate order tid for linkup sales tid
+  SELECT tid_seq.NEXTVAL AS order_tid
+   INTO l_tid_order
+   FROM DUAL; 
+
+   -- generate dummay order nr
+  SELECT (  hbj_seq02.NEXTVAL
+          + (c02k01.c02p02_get_par_n ('ZB', 'BEST_NR_ADD', 99000000) - 1)
+         )
+    INTO lbestell_nr
+    FROM DUAL;
+  
+ INSERT INTO zb_bestellung
+             (tid, bestell_nr, bestell_typ, eksg_xd_id,
+              projekt_xd_id, projekt_vl_xd_id,
+              bestell_dat, liefer_dat, lief_nr, lager_lief_nr,
+              erste_zweite_lief_kz, liefer_dat_naechst,
+              lief_dat_naechst_markt_abw, bestell_status, fax_status,
+               erst_pers_nr, erst_dat, aend_pers_nr, letz_aend_dat, hier_lfd,
+               status
+              )
+      VALUES (l_tid_order, lbestell_nr,'STOC',l_projart.eksg_xd_id,
+              l_projart.projekt_xd_id, l_projart.projekt_vl_xd_id,
+              pi_bestell_dat,pi_liefer_dat, pi_lief, pi_dc,
+              NULL, NULL,
+              NULL, 'EXP', 'OPEN',
+               l_user, SYSDATE, l_user, SYSDATE, NULL,
+               NULL
+              );
+
+ INSERT INTO zb_lief_bestellung
+             (tid, bestell_nr, bestell_typ, art_nr, var, gebi_nr,
+               subsys_art_nr, bestell_menge, ek_preis_eur, artikel_status,
+              projektartikel_xd_id, erst_pers_nr, erst_dat, aend_pers_nr,
+               letz_aend_dat, liefer_menge, verteilte_menge, we_menge, we_box
+             )
+      VALUES (l_tid_order, lbestell_nr, 'STOC', pi_art, pi_var, pi_gebi,
+               l_projart.subsys, null, NULL, 'GRE',
+               l_projart.projektartikel_xd_id, l_user, SYSDATE, NULL,
+               SYSDATE, pi_gi_menge, null, NULL, NULL
+             );
+
+
+ ELSE
+  SELECT o.tid
+    INTO l_tid_order
+        FROM zb_bestellung o, zb_lief_bestellung oa
+       WHERE o.tid = oa.tid
+         AND oa.projektartikel_xd_id = l_projart.projektartikel_xd_id
+         AND o.bestell_typ = 'STOC'
+         AND o.bestell_status = 'EXP'
+         AND o.lager_lief_nr = pi_dc
+--     AND (o.liefer_dat = pi_liefer_dat OR pi_liefer_dat IS NULL)
+     AND (pi_lief IS NULL OR o.lief_nr = pi_lief)
+     AND NVL (oa.artikel_status, 'NEW') IN ('EXP', 'GRE')
+     AND ROWNUM < 2;
+ 
+END IF;		
+
+ zb450k01.link_order_2_sales (l_tid_order,
+                              l_tid_sales,
+                              l_projart.projektartikel_xd_id,
+                              pi_gi_menge,
+                              'AUTO'
+                             );
+  IF pi_markt_bestell is null or pi_markt_bestell=0 THEN   
+  
+             lmarkt_bestell := TO_NUMBER(SUBSTR(TO_CHAR(pi_bestell_dat, 'YYYY'),0,3) || '000000000')
+                  + zb020k01.get_new_ordernumber(
+                      pi_bestell_dat,l_vl_hier_lfd,pi_hier_lfd,leksg,
+                      pi_liefer_dat,-1,1, 'STAS' ,pi_dc);
+                      
+     else
+     lmarkt_bestell:=pi_markt_bestell;
+                      
+             END IF;                            
+                 
+IF lmarkt_bestell>0 THEN
+
+  l_marktbest_pos := zb150k01.getnextmarktbestpos_ufmplus (lmarkt_bestell, pi_bestell_dat, pi_liefer_dat, 1 );
+  
+END IF;                                       
+    
+    UPDATE zb_bkz_verteilung
+    SET export_nummer = 1,
+        akt_menge_1=pi_gi_menge,
+        status_export_mdls = 'EXP',
+        status_export_store = 'EXP',
+        markt_bestell_nr_1 = lmarkt_bestell,
+        markt_bestell_pos_1 = l_marktbest_pos,
+        bestellung_zugeordnet = 1
+  WHERE 1 = 1
+    AND tid = l_tid_sales
+    AND art_nr = pi_art
+    AND var = pi_var
+    AND gebi_nr = pi_gebi;
+   
+     adjust_verteilte_menge (pi_gi_menge,l_tid_order,
+                                  pi_art,pi_var,pi_gebi,'MDLS-WA');
+                                  
+     UPDATE zb_lief_bestellung zlb
+     SET zlb.LIEFER_MENGE = zlb.verteilte_menge,zlb.we_menge=zlb.verteilte_menge,
+         artikel_status =
+           (CASE
+              WHEN artikel_status IS NULL AND liefer_menge > 0 THEN 'GRE'
+              WHEN artikel_status IS NULL AND liefer_menge = 0 THEN 'EXP'
+              ELSE artikel_status
+            END
+           ),
+        letz_aend_dat = SYSDATE
+   WHERE 1 = 1
+     AND zlb.tid = l_tid_order
+     AND zlb.art_nr = pi_art
+     AND zlb.var = pi_var
+     AND zlb.gebi_nr = pi_gebi
+     AND 'STOC' = (SELECT bestell_typ FROM zb_bestellung WHERE tid = l_tid_order);                                  
+   
+   COMMIT;     
+    RETURN lmarkt_bestell; 
+EXCEPTION 
+WHEN no_data_found 
+THEN
+ zb010k01.log_msg (l_mld_typ, 'No data found nonref_goodsissue() for  [ART,VAR,GEBI,dc,supplier,sales_order,store,box: ['
+              ||pi_art||','|| pi_var||','||pi_gebi||','||pi_dc||','||pi_lief||','||pi_markt_bestell||','||pi_hier_lfd||','||pi_box|| '] ' || SQLERRM);
+           
+      
+
+ WHEN OTHERS
+ THEN
+           l_sqlerrm := SQLERRM;
+  zb010k01.log_msg (l_mld_typ,' nonref_goodsissue() '||l_sqlerrm, k_prio.info);
+END;    
+
+/*
+    To update the stoc order del day to current day when mdls sends GRE before actual/planned del date of stoc order
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     18.06.2020  Manoj     
+  */
+ PROCEDURE updateDelDay(p_bestell_nr     NUMBER,p_lief_dat Date,p_dc number)
+is
+l_mld_typ   VARCHAR2 (20)   := k_mld_typ.imp_from_mdls;
+ l_subject varchar2(500);
+  l_notif_id number(10);
+  l_notify zb_notification_xd.message%type;
+  l_puar_count number := 0;
+  l_bkz_count number := 0;
+  l_messageid varchar2(100);
+  l_puarlist varchar2(4000);
+  l_targetpuars varchar2(4000);
+  l_isbuyer varchar2(400);
+  l_relavent varchar2(400);
+  l_storeslist varchar2(4000);
+  l_prio number(1);
+  l_priority  varchar2(100);
+  l_headline varchar2(500);
+  l_message varchar2(4000);
+  l_from  varchar2(100);
+  l_eksg  number(10);
+begin
+    select e.eksg
+      into l_eksg
+      from zb_bestellung b, zb_eksg_xd e
+     where 1 = 1
+       and b.eksg_xd_id = e.eksg_xd_id
+       and b.bestell_nr = p_bestell_nr;
+
+    update zb_bestellung 
+       set liefer_dat=trunc(sysdate),
+           aend_pers_nr='GRDELDAY_UPD',
+           liefer_dat_letzt=p_lief_dat 
+     where bestell_nr = p_bestell_nr;
+
+     zb010k01.log_msg(l_mld_typ ,
+                      'Early GRE information received for order '|| p_bestell_nr|| ' of DC '||p_dc||'. Del date is updated to today, original del date is  '|| to_char(p_lief_dat,'dd.mm.yyyy'),
+                      k_prio.INFO);
+
+-- insert notification message 
+    l_notif_id := zb_notification_seq.nextval;
+
+    l_messageid := '{"messageId":' || l_notif_id ||',' ;
+    l_isbuyer :=  '"isBuyer":"true","isStores":"false",';
+    l_relavent :=  '"relaventDate":"' ||to_char(sysdate,'dd.mm.yyyy')||'",';
+    l_priority :=  '"priority":"2",';
+    l_headline :=  '"headLine":"Early information of GRE ",';
+    l_message :=  '"message":"Early GRE information received for order '|| p_bestell_nr||  ' of DC '||p_dc||'. Del date is updated to today, original del date is  '|| to_char(p_lief_dat,'dd.mm.yyyy')||' ",';
+    l_subject := 'Early information of GRE ' ;
+    l_from      :=  '"from":"MDLS_Import"}';
+    l_puarlist  :=  '"puarList":[{"puar":"' || l_eksg || '","isread":"false"}],';
+    l_targetpuars := '"targetPuars":[{"targetPuar":"'|| l_eksg || '"}],';
+    l_storeslist := '"storesList":[],';
+            
+         l_notify := l_messageid || l_puarlist || l_targetpuars || l_isbuyer || l_relavent || l_storeslist || l_priority || l_headline || l_message || l_from;   
+      
+       insert into zb_notification_xd
+          values ( l_notif_id, l_subject, l_notify,
+                   'DELDAY_UPD', l_prio, trunc(sysdate),
+                   trunc(sysdate), 'AUTO', sysdate);
+                   
+commit;
+
+ EXCEPTION
+    WHEN OTHERS THEN
+       zb010k01.log_msg(l_mld_typ ,'Error while updateDelDay in autostocorr_goods_receive_we() : '
+                ||p_bestell_nr||' => ERROR :'   ||sqlerrm,k_prio.INFO);
+
+end updateDelDay;
+
+/*
+ author :BSR
+ date : 27.aug.2012
+ description: autostocorr_goods_receive
+
+*/
+PROCEDURE autostocorr_goods_receive_we (p_mdls_rec t_mdls_rec)
+IS
+--==============================================================================
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     18.10.2012  BSR     QC16309
+  --*   #2     10.01.2013  Naren   1EGT 124834 autostock with box info
+  --*   #3     08.07.2013  Naren   IM20739591 GR should be processed even for CLOSED orders and the order should be set  back to GRE
+  --*   #4     29.11.2013  Naren   QC22661:After GR close the order if it is already distributed
+ --==============================================================================
+
+  l_updatable_rows   NUMBER;
+  l_liefermenge      zb_lief_bestellung.liefer_menge%TYPE :=0;
+  l_gr_menge         NUMBER;
+  l_wh_supplier      NUMBER;
+  l_dc               NUMBER;
+  l_order_nr         NUMBER;
+  l_mdls_order_nr    NUMBER;
+  l_new_order_nr         NUMBER;
+  
+  l_art              NUMBER;
+  l_var              NUMBER;
+  l_gebi             NUMBER;
+  l_gebi_qty         NUMBER;
+  l_liefermenge_ek   zb_lief_bestellung.liefer_menge%TYPE;
+  l_mld_typ          VARCHAR2 (20)                    := k_mld_typ.imp_from_mdls;
+  l_param            VARCHAR2 (500);
+  l_box              NUMBER;
+  l_box_size         NUMBER;
+  l_we_menge         NUMBER;
+  l_we_box           NUMBER;
+ l_supplier            NUMBER;
+ l_delivery_date       DATE;
+ l_price               NUMBER;
+ l_precision           NUMBER:=0;
+ l_scale               NUMBER:=4;
+ l_line_length         NUMBER;
+ lbestell_nr           NUMBER;
+ l_bundle              BOOLEAN default false;
+ l_create_pseudo       VARCHAR2(2):=null;
+ l_bestell_typ        VARCHAR2 (20);
+ l_lief_dat 			date;
+ l_akt_menge             NUMBER;
+ 
+ procedure convert2StockType(
+ p_bestell_nr     NUMBER,
+ p_art NUMBER,
+ P_VAR NUMBER,
+ P_GEBI_NR NUMBER) 
+is
+
+begin
+SELECT sum(nvl(akt_menge_1,0)) into l_akt_menge FROM ZB_BKZ_VERTEILUNG
+where tid_lief = (select distinct tid from zb_bestellung where bestell_nr=p_bestell_nr)
+and art_nr=p_art
+and var=P_VAR
+and gebi_nr=P_GEBI_NR
+;
+update zb_bestellung set bestell_typ='STOC' ,aend_pers_nr='WE_TYP_CHANG' where bestell_nr = p_bestell_nr;
+update zb_lief_bestellung set bestell_typ='STOC' ,VERTEILTE_MENGE =l_akt_menge, artikel_status='EXP',aend_pers_nr='WE_TYP_CHANG'
+where bestell_nr = p_bestell_nr and art_nr=p_art and var=P_VAR and gebi_nr=P_GEBI_NR;
+
+zb010k01.log_msg(l_mld_typ ,'BBXD order is converted into Stock type due to GR info received. order no: '
+                ||p_bestell_nr,k_prio.INFO);
+                
+ EXCEPTION
+    WHEN OTHERS THEN
+       zb010k01.log_msg(l_mld_typ ,'Error while convert2StockType in autostocorr_goods_receive_we() : '
+                ||p_bestell_nr||' => ERROR :'   ||sqlerrm,k_prio.INFO);
+                
+end convert2StockType;
+BEGIN
+
+   l_param :=    ' BESTELL_NR [' || p_mdls_rec.bestell||']'
+                ||' lief ['     || p_mdls_rec.lief||']'
+                || ' dc ['     || p_mdls_rec.dc||']'
+                ||' ART_NR ['     || p_mdls_rec.art||']'
+                ||' VAR ['        || p_mdls_rec.var||']'
+                ||' GEBI_NR ['    || p_mdls_rec.gebi||']'
+                ||' LIEF ['       || p_mdls_rec.lief||']'
+                ||' DC ['         || p_mdls_rec.dc||']'
+                ||' GR QTY ['     || p_mdls_rec.menge|| ']'
+                ||' BOX ['        || p_mdls_rec.box|| ']'
+                ||' NREF DELIVERY_INDICATOR ['   || p_mdls_rec.DELIVERY_INDICATOR  || ']'
+                ||' NREF SUPPLIER ['   || p_mdls_rec.supplier|| ']'
+                ||' NREF PRICE ['        || p_mdls_rec.price|| ']'
+                ||' NREF DELIVERY_DATE ['|| p_mdls_rec.delivery_date|| ']'
+                ||' line_length ['  || p_mdls_rec.line_length|| ']';
+                  
+                -- #1
+  BEGIN
+
+    l_wh_supplier := TO_NUMBER (p_mdls_rec.lief);
+    l_dc := TO_NUMBER (p_mdls_rec.dc);
+    l_order_nr := TO_NUMBER (p_mdls_rec.bestell);
+    l_mdls_order_nr := TO_NUMBER (p_mdls_rec.bestell);
+    l_gr_menge := TO_NUMBER (p_mdls_rec.menge);
+    l_art := TO_NUMBER (p_mdls_rec.art);
+    l_var := TO_NUMBER (p_mdls_rec.var);
+    l_gebi := TO_NUMBER (p_mdls_rec.gebi);
+    l_box := TO_NUMBER (NVL(TRIM(p_mdls_rec.box),0))/100;
+ 
+--    l_delivery_date:= to_date(to_char(p_mdls_rec.delivery_date),'dd.mm.yyyy');
+  
+    
+    l_line_length:=TO_NUMBER(p_mdls_rec.line_length);
+    
+     l_create_pseudo := c02k01.c02p01_get_par_c ('ZB'
+                              ,'MDLS_PSEUDO_CREATE','N'
+                              );
+  EXCEPTION
+    WHEN OTHERS THEN
+       zb010k01.log_msg(l_mld_typ ,'IGNORED autostocorr_goods_receive_we() : '
+                ||l_param||' => ERROR :'   ||sqlerrm,k_prio.INFO);
+
+      GOTO skip_next_steps;
+  END;
+
+	zb010k01.log_msg(l_mld_typ ,'Record Data [autostocorr_goods_receive_we] '||l_param,k_prio.INFO);
+	l_gr_menge := get_ek_quantity(l_gr_menge,l_art,l_gebi);
+l_bundle := isBundleArticle(l_art,l_gebi);
+  begin
+  
+  
+  BEGIN
+
+SELECT NVL(bestell_typ,'RUSU')
+INTO l_bestell_typ
+FROM zb_lief_bestellung oa
+WHERE 1=1
+AND (bestell_nr      = l_order_nr OR BESTELL_NR IS NULL)
+AND art_nr          =l_art
+AND var             =l_var
+AND gebi_nr            =l_gebi
+AND EXISTS (SELECT 1 FROM ZB_BESTELLUNG o
+             WHERE O.TID=OA.TID
+             AND   o.BESTELL_NR= l_order_nr
+             AND O.BESTELL_TYP IN ('BBSU','RUSU','STOC'))
+             AND ROWNUM<2;
+
+ if(l_bestell_typ='STOC') then 
+  select liefer_dat into l_lief_dat from zb_bestellung where bestell_typ='STOC' and bestell_nr = l_order_nr ;
+  
+ if(trunc(l_lief_dat)>trunc(sysdate)) then
+  updateDelDay(l_order_nr,l_lief_dat,l_dc);
+ end if;
+end if;
+ 
+  IF l_bestell_typ IN ('BBSU','RUSU') THEN
+--  l_is_bbxd:=true;
+  convert2StockType(l_order_nr,l_art,l_var,l_gebi);
+  end if;
+   EXCEPTION
+    WHEN OTHERS THEN
+       zb010k01.log_msg(l_mld_typ ,'IGNORED convert2StockType autostocorr_goods_receive_we() : '
+                ||l_param||' => ERROR :'   ||sqlerrm,k_prio.INFO);
+     
+  END;
+  SELECT NVL (orderpos.liefer_menge, 0),NVL (orderpos.we_menge, 0),NVL (orderpos.we_box, 0)
+    INTO l_liefermenge,l_we_menge,l_we_box
+    FROM zb_bestellung ordertype, zb_lief_bestellung orderpos
+   WHERE 1 = 1
+     AND ordertype.bestell_typ = 'STOC'
+     AND ordertype.tid = orderpos.tid
+     AND ordertype.bestell_status in ( 'EXP', 'CLO')
+         AND nvl( orderpos.artikel_status,'NEW') != 'CLO'
+     AND ordertype.bestell_nr = l_order_nr
+     AND ordertype.lager_lief_nr = l_wh_supplier
+     AND orderpos.art_nr = l_art
+     AND orderpos.var = l_var
+     AND orderpos.gebi_nr = l_gebi;
+
+  zb010k01.log_msg(l_mld_typ ,'goods_receive_we old values  '
+                   ||' liefermenge:'||l_liefermenge
+                   ||' ,l_we_menge:'||l_we_menge,k_prio.INFO);
+
+
+    exception 
+    when no_data_found then
+	   begin
+    --1EGT 189123 UFM article exchange  assortment  (de_mcc)
+      SELECT orderpos.bestell_nr,NVL (orderpos.liefer_menge, 0),NVL (orderpos.we_menge, 0),NVL (orderpos.we_box, 0)
+        INTO l_new_order_nr,l_liefermenge,l_we_menge,l_we_box
+        FROM zb_bestellung ordertype, zb_lief_bestellung orderpos
+       WHERE 1 = 1
+         AND ordertype.bestell_typ = 'STOC'
+         AND ordertype.tid = orderpos.tid
+         AND ordertype.bestell_status in ( 'EXP', 'CLO')
+         AND nvl( orderpos.artikel_status,'NEW') != 'CLO'
+         AND ordertype.vorbest_xd_id = l_order_nr  -- order will be looked up on vorbest_xd_id due to article move into different assortment
+         AND ordertype.lager_lief_nr = l_wh_supplier
+         AND orderpos.art_nr = l_art
+         AND orderpos.var = l_var
+         AND orderpos.gebi_nr = l_gebi;
+         
+         l_order_nr:=l_new_order_nr;
+
+         zb010k01.log_msg(l_mld_typ ,'goods_receive_we old values for the article moved order  '||l_order_nr
+                       ||' liefermenge:'||l_liefermenge
+                       ||' ,l_we_menge:'||l_we_menge,k_prio.INFO);
+  exception 
+  when no_data_found then
+  
+  IF l_line_length=124 then
+   begin
+
+SELECT to_date(p_mdls_rec.delivery_date,'dd.mm.yyyy')
+INTO l_delivery_date
+FROM dual;
+
+IF TO_NUMBER(p_mdls_rec.price)>0 THEN
+  l_precision                :=LENGTH(p_mdls_rec.price)-l_scale;
+  l_price                    := SUBSTR(p_mdls_rec.price,1,l_precision)||'.'||SUBSTR(p_mdls_rec.price,l_precision+1);
+  l_price                    :=TO_NUMBER(l_price);
+END IF;
+
+l_supplier:=TO_NUMBER(p_mdls_rec.supplier);
+ IF NVL(l_supplier,0)=0 THEN
+  l_supplier       :=l_dc;
+  END IF;
+   -- generate dummay order nr for maintain order sequenct in UFM ( not considering MDLS order nr)
+  SELECT (  hbj_seq02.NEXTVAL
+          + (c02k01.c02p02_get_par_n ('ZB', 'BEST_NR_ADD', 99000000) - 1)
+         )
+    INTO lbestell_nr
+    FROM DUAL;
+    
+  l_order_nr:=lbestell_nr;
+  
+  nonref_goodsreceive (l_order_nr,l_delivery_date, l_art, l_var,l_gebi,l_supplier,l_dc,l_gr_menge,l_price,l_box,l_mdls_order_nr);
+  
+  l_wh_supplier:=l_dc;
+  
+   SELECT NVL (orderpos.liefer_menge, 0),NVL (orderpos.we_menge, 0),NVL (orderpos.we_box, 0)
+    INTO l_liefermenge,l_we_menge,l_we_box
+    FROM zb_bestellung ordertype, zb_lief_bestellung orderpos
+   WHERE 1 = 1
+     AND ordertype.bestell_typ = 'STOC'
+     AND ordertype.tid = orderpos.tid
+     AND ordertype.bestell_status in ( 'EXP', 'CLO')
+         AND nvl( orderpos.artikel_status,'NEW') != 'CLO'
+     AND ordertype.bestell_nr = l_order_nr
+     AND ordertype.lager_lief_nr = l_wh_supplier
+     AND orderpos.art_nr = l_art
+     AND orderpos.var = l_var
+     AND orderpos.gebi_nr = l_gebi;
+     
+  zb010k01.log_msg(l_mld_typ ,'goods_receive_we nonref info :
+                   bestell_nr:'||l_order_nr||'  avg:'|| l_art||l_var||l_gebi||' deldate :'||l_delivery_date||' supplier: '||l_supplier,k_prio.INFO);
+ EXCEPTION
+ WHEN OTHERS THEN
+ zb010k01.log_msg('NONREF_GR_MDLS' ,' error message:   ' ||sqlerrm , k_prio.ERROR);
+   goto skip_next_steps;         
+END;                   
+ 
+  END IF;
+      
+    end ;
+end;
+
+
+  IF (l_box > 0) THEN
+  -- in case of boxes liefermenge based on box and we_menge has actual received quantity
+    l_box_size := get_box_size (l_art, l_var, l_gebi, l_dc);
+    if(l_gr_menge/100 = l_box or l_bundle)
+    then 
+	l_liefermenge := l_liefermenge * 100;
+    l_liefermenge := l_liefermenge + l_gr_menge;
+    l_liefermenge := l_liefermenge / 100;
+    l_we_menge := l_liefermenge;
+    
+    l_we_box :=  l_liefermenge;
+    else 
+    l_we_box := l_liefermenge/l_box_size ;
+    
+    l_liefermenge := l_liefermenge + (l_box * l_box_size);
+    l_we_menge := l_we_menge * 100;
+    l_we_menge := l_we_menge + l_gr_menge;
+    l_we_menge := l_we_menge / 100;
+    
+    l_we_box := l_we_box + l_box;
+   end if ;
+  ELSE
+  -- in case of no boxes liefermenge is same as we_menge
+    l_we_box := null;
+                        l_liefermenge := l_liefermenge * 100;
+    l_liefermenge := l_liefermenge + l_gr_menge;
+                        l_liefermenge := l_liefermenge / 100;
+    l_we_menge := l_liefermenge;
+                            END IF;
+
+  -- update the order with new calculated lifer menge
+  update_liefer_menge (l_liefermenge,
+                       l_we_menge,
+                       l_we_box,
+                       l_order_nr,
+                       l_art,
+                       l_var,
+                       l_gebi,
+                       'MDLS-WE',
+                      l_bestell_typ,
+                      l_line_length
+                      );
+
+  zb010k01.log_msg(l_mld_typ ,'mdls gr info:l_liefermenge'|| l_liefermenge
+                   ||' ,l_we_menge:'||l_we_menge||'  avg:'|| l_art||l_var||l_gebi,k_prio.INFO);
+    <<skip_next_steps>>
+  NULL;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+  	ZB010K01.log_msg(l_mld_typ ,'No order for ORDER-NR: ' || l_order_nr || ' found!',k_prio.WARN);
+  WHEN OTHERS THEN
+    zb010k01.log_msg (l_mld_typ,'error in autostocorr_goods_receive_we() ' || SQLERRM);
+END autostocorr_goods_receive_we;
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+
+/*
+ author :BSR
+ date : 27.aug.2012
+ description: autostocorr_stocorr_bv
+
+*/
+
+  PROCEDURE autostocorr_stocorr_bv (p_mdls_rec t_mdls_rec)
+IS
+--==============================================================================
+  --*   Index  Datum       Name       Beschreibung
+  --*   #1     18.10.2012  BSR        QC16309
+  --*   #2     30.11.2012  Narendra   QC16816 : Stock movement should be booked on oldest open order or latest closed order
+  --*   #3     10.01.2013  Narendra   1EGT 124834 autostock with box info
+  --*   #4     28.01.2013  Narendra   1EGT 124834 Box info can be missing in stock correction,
+  --*                                 orders will be corrected basing on matching Box info
+  --*   #5     08.07.2013  Narendra   IM20739591 : Stock Correction should be done only for orders with GR
+--==============================================================================
+  l_tid                  zb_bestellung.tid%TYPE;
+  l_bestell_nr           zb_bestellung.bestell_nr%TYPE;
+  l_liefermenge          zb_lief_bestellung.liefer_menge%TYPE;
+  l_updatable_rows       NUMBER;
+  l_line_nr              NUMBER                                 := 1;
+  l_wh_supplier          NUMBER;
+  l_dc                   NUMBER;
+  l_art                  NUMBER;
+  l_var                  NUMBER;
+  l_gebi                 NUMBER;
+  l_gebi_qty             NUMBER;
+  l_mark_down_quan       NUMBER;
+  l_mark_down_code       CHAR (1);
+  l_sql_fehler           VARCHAR2 (4000);
+  l_liefermenge_ek       zb_lief_bestellung.liefer_menge%TYPE;
+  l_mld_typ              VARCHAR2 (20)               := k_mld_typ.imp_from_mdls;
+  l_sales_ord_nr_str     VARCHAR2 (30);
+  l_param                VARCHAR2 (500);
+  l_box                  NUMBER;
+  l_box_size             NUMBER;
+  l_we_menge             NUMBER;
+  l_we_box               NUMBER;
+  l_supplier            NUMBER;
+  l_delivery_date       DATE;
+  l_price               NUMBER;
+  l_count               NUMBER;
+  l_line_length         NUMBER;
+  l_OrderNumber         NUMBER;
+ l_precision           NUMBER:=0;
+ l_scale               NUMBER:=4;
+ l_create_pseudo      varchar2(2):=null;
+
+BEGIN
+
+              
+     l_param :=   ' ART_NR ['     || p_mdls_rec.art|| ']'
+                ||' VAR ['        || p_mdls_rec.var|| ']'
+                ||' GEBI_NR ['    || p_mdls_rec.gebi|| ']'
+                ||' mark_down_quan ['    || p_mdls_rec.corr_menge|| ']'
+                ||' mark_down_code ['        || p_mdls_rec.corr_typ|| ']'
+                ||' LIEF ['       || p_mdls_rec.lief|| ']'
+                ||' DC ['         || p_mdls_rec.dc|| ']'
+                ||' BOX ['        || p_mdls_rec.box|| ']'
+                ||' NREF DELIVERY_INDICATOR ['   || p_mdls_rec.DELIVERY_INDICATOR  || ']'
+                ||' NREF SUPPLIER ['   || p_mdls_rec.supplier|| ']'
+                ||' NREF PRICE ['        || p_mdls_rec.price|| ']'
+                ||' NREF DELIVERY_DATE ['|| p_mdls_rec.delivery_date|| ']'
+                ||' line_length ['  || p_mdls_rec.line_length|| ']';
+
+  -- #1
+  BEGIN
+  
+    l_wh_supplier := TO_NUMBER (p_mdls_rec.lief);
+    l_dc := TO_NUMBER (p_mdls_rec.dc);
+    l_art := TO_NUMBER (p_mdls_rec.art);
+    l_var := TO_NUMBER (p_mdls_rec.var);
+    l_gebi := TO_NUMBER (p_mdls_rec.gebi);
+    l_box := TO_NUMBER (NVL(TRIM(p_mdls_rec.box),0))/100;
+    l_mark_down_quan := TO_NUMBER (NVL(TRIM(p_mdls_rec.corr_menge),0))/100;
+    l_mark_down_code := p_mdls_rec.corr_typ;
+  
+    l_box := TO_NUMBER (NVL(TRIM(p_mdls_rec.box),0))/100;
+    l_line_length:=TO_NUMBER(p_mdls_rec.line_length);
+       
+        l_create_pseudo := c02k01.c02p01_get_par_c ('ZB'
+                              ,'MDLS_PSEUDO_CREATE','N'
+                              );
+  EXCEPTION
+    WHEN OTHERS THEN
+        zb010k01.log_msg(l_mld_typ ,'IGNORED autostocorr_stocorr_bv() : '
+                ||l_param ||' => ERROR :'||sqlerrm,k_prio.INFO);
+            goto skip_next_steps;
+  END ;
+
+  zb010k01.log_msg(l_mld_typ ,'Record Data [autostocorr_stocorr_bv]  ' ||l_param ,k_prio.INFO);
+  l_mark_down_quan := get_ek_quantity(l_mark_down_quan,l_art,l_gebi);
+
+  IF INSTR ('YJ', l_mark_down_code) > 0 THEN
+    l_mark_down_quan := -1 * l_mark_down_quan;
+    l_box := -1 * l_box;
+  END IF;
+
+begin
+
+  IF l_line_length=124 and l_create_pseudo ='J' then
+   
+SELECT count(*)
+    INTO l_count
+    FROM zb_bestellung ordertype, zb_lief_bestellung orderpos
+   WHERE 1 = 1
+     AND ordertype.bestell_typ = 'STOC'
+--     AND ordertype.liefer_dat=l_delivery_date
+--     and ordertype.lief_nr=l_supplier
+     AND ordertype.tid = orderpos.tid
+     AND ordertype.bestell_status in ( 'EXP')
+     AND ordertype.lager_lief_nr = l_dc
+     AND orderpos.art_nr = l_art
+     AND orderpos.var = l_var
+     AND orderpos.gebi_nr = l_gebi
+     AND orderpos.artikel_status = 'GRE' ;
+else
+    SELECT count(*)
+    INTO l_count
+    FROM zb_bestellung ordertype, zb_lief_bestellung orderpos
+   WHERE 1 = 1
+     AND ordertype.bestell_typ = 'STOC'
+--     AND ordertype.liefer_dat=l_delivery_date
+--     and ordertype.lief_nr=l_supplier
+     AND ordertype.tid = orderpos.tid
+     AND ordertype.bestell_status in ( 'EXP', 'CLO')
+     AND ordertype.lager_lief_nr = l_dc
+     AND orderpos.art_nr = l_art
+     AND orderpos.var = l_var
+     AND orderpos.gebi_nr = l_gebi
+     AND (   orderpos.artikel_status = 'GRE' or (orderpos.artikel_status = 'CLO'
+                     AND NVL (orderpos.liefer_menge, 0) > 0
+               AND orderpos.projektartikel_xd_id =
+                       (SELECT projektartikel_xd_id
+                          FROM zb_projektartikel_xd pa
+                         WHERE pa.art_nr = l_art
+                           AND pa.var = l_var
+                           AND pa.gebi_nr = l_gebi
+                           AND TRUNC (SYSDATE) BETWEEN pa.gueltig_ab AND pa.gueltig_bis)  )  );
+end if;
+
+IF l_count=0 then
+
+IF l_line_length=124 THEN
+
+ SELECT to_date(p_mdls_rec.delivery_date,'dd.mm.yyyy')
+INTO l_delivery_date
+FROM dual;
+
+IF TO_NUMBER(p_mdls_rec.price)>0 THEN
+  l_precision                :=LENGTH(p_mdls_rec.price)-l_scale;
+  l_price                    := SUBSTR(p_mdls_rec.price,1,l_precision)||'.'||SUBSTR(p_mdls_rec.price,l_precision+1);
+  l_price                    :=TO_NUMBER(l_price);
+END IF;
+
+l_supplier:=TO_NUMBER(p_mdls_rec.supplier);  
+
+ IF NVL(l_supplier,0)=0 THEN
+  l_supplier       :=l_dc;
+  END IF;
+  SELECT (  hbj_seq02.NEXTVAL
+          + (c02k01.c02p02_get_par_n ('ZB', 'BEST_NR_ADD', 99000000) - 1)
+         )
+    INTO l_bestell_nr
+    FROM DUAL;
+
+nonref_goodsreceive(l_bestell_nr,l_delivery_date, l_art, l_var,l_gebi,l_supplier,l_dc,l_mark_down_quan,l_price,l_box);
+  
+UPDATE ZB_LIEF_BESTELLUNG A
+SET A.LIEFER_MENGE=0 ,
+  VERTEILTE_MENGE =0 ,WE_MENGE=0,
+  ARTIKEL_STATUS  ='GRE'
+WHERE a.art_nr    = l_art
+AND a.var         = l_var
+AND a.gebi_nr     = l_gebi
+AND A.BESTELL_NR=l_bestell_nr;
+--AND A.TID        IN
+--  (SELECT B.TID
+--  FROM ZB_BESTELLUNG B
+--  WHERE TRUNC(b.LIEFER_DAT)=l_delivery_date
+--  AND b.LAGER_LIEF_NR      =l_dc
+--  AND b.bestell_typ        = 'STOC'
+--  AND b.bestell_status    IN ('EXP')
+--  AND A.TID                =B.TID
+--  );
+  
+COMMIT;
+
+END IF;
+END IF;
+
+ EXCEPTION 
+ WHEN OTHERS THEN
+  zb010k01.log_msg('NONREF_STOCKCORR_MDLS',' error message:   ' ||sqlerrm , k_prio.ERROR);
+  goto skip_next_steps;
+  END;
+--  IF l_box <> 0 THEN
+--    l_box_size := get_box_size (l_art, l_var, l_gebi, l_dc);
+--    l_mark_down_quan := l_box * l_box_size;
+--  END IF;
+
+  zb010k01.log_msg(l_mld_typ,' Correction needed:   '||l_mark_down_quan|| l_param, k_prio.info, '');
+  adjust_stock (l_dc,l_art,l_var,l_gebi,l_mark_down_quan,'MDLS_BV',TRUE,l_line_length);
+
+  IF(l_mark_down_quan <> 0) THEN
+  zb010k01.log_msg(l_mld_typ ,' autostocorr_stocorr_bv() .unable to adjust quantity  : '
+                ||l_mark_down_quan,k_prio.INFO);
+  END IF;
+
+  <<skip_next_steps>>
+  NULL;
+EXCEPTION
+  WHEN OTHERS THEN
+        zb010k01.log_msg(l_mld_typ ,' Error in autostocorr_stocorr_bv() .This record not processed : '
+                ||l_param ||' => ERROR :'||sqlerrm,k_prio.ERROR);
+END autostocorr_stocorr_bv;
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+  PROCEDURE autostocorr_goodsissue_wa (p_mdls_rec t_mdls_rec)
+  IS
+--==============================================================================
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     11.10.2012  BSR     if UFM not having the article then make that record as error.
+  --*   #2     18.10.2012  BSR     QC16309
+  --*   #3     10.01.2013  Naren   1EGT 124834 autostock with box info
+  --*   #4     25.04.2013  Naren   QC19351,IM20671414 GI information booked double
+  --*   #5     28.06.2013  Naren   QC20555 : GI should be booked for distributions with akt_menge >0
+  --*   #6     08.07.2013  Naren   IM20739591 : GI should be processed even if the actual stock order does not have GR
+  --*   #7     22.08.2013  Naren   IM20764864 : performance improvement of GI processing
+  --*   #8     25.10.2013  Naren   IM20863718 : process all GIs but adjustments to PO will be done only if they are distributed from stock orders.
+  --*   #9     26.05.2015  Manoj   IM21415687 Pending_GI<0 in the report UFM_stock.
+ --==============================================================================
+
+
+    cursor c_goods_issue(
+                            cp_hierlfd       number
+                          , cp_lager_lief_nr number
+                          , cp_art_nr        number
+                          , cp_var           number
+                          , cp_gebi_nr       number
+                          , cp_store_ord_nr  number
+                          )
+    is
+    --get the oldest orders to youngest orders
+SELECT   sa.tid_lief, sa.tid,
+         (  NVL (sa.akt_menge_1, 0)
+          + NVL (sa.akt_menge_2, 0)
+          + NVL (sa.akt_menge_3, 0)
+          + NVL (sa.akt_menge_4, 0)
+         ) AS aktmenge,
+         sa.wa_menge AS giqty,
+         sa.wa_box AS gibox
+    FROM zb_bestellung s,zb_bkz_verteilung sa
+   WHERE sa.tid = s.tid
+    -- AND s.bestell_typ in ('STAS','PRED')
+     AND sa.status_export_mdls = 'EXP'
+     AND sa.art_nr = cp_art_nr
+     AND sa.var = cp_var
+     AND sa.gebi_nr = cp_gebi_nr
+     AND sa.markt_bestell_nr_1 = cp_store_ord_nr
+     AND s.hier_lfd = cp_hierlfd
+     AND s.lager_lief_nr = cp_lager_lief_nr
+     AND (   NVL (sa.akt_menge_1, 0) > 0
+          OR NVL (sa.akt_menge_2, 0) > 0
+          OR NVL (sa.akt_menge_3, 0) > 0
+          OR NVL (sa.akt_menge_4, 0) > 0
+         )
+ORDER BY s.bestell_typ desc,s.liefer_dat, sa.tid;
+
+
+
+  l_updatable_rows              number;
+  l_line_nr                     number := 1;
+
+  l_wh_supplier             number;
+  l_dc                      number;
+  l_gi_menge                number;
+  l_art                     number;
+  l_var                     number;
+  l_gebi                    number;
+  l_sales_ord_nr            number;
+  l_store_hier_lfd          number;
+
+
+  l_sql_fehler                  varchar2(4000);
+
+  l_mld_typ                 VARCHAR2(20) := k_mld_typ.IMP_FROM_MDLS;
+
+  l_wa     number default 0;
+  lCnt     number default 0;
+
+  lCheckLastRec     number default 0;
+
+  lUpdDistQty       number default 0;
+  lAdj              number default 0;
+  l_param                VARCHAR2 (500);
+  l_box                  NUMBER;
+  l_box_size             NUMBER;
+  l_wa_box               NUMBER;
+l_bundle boolean default false;
+ lstore_order_number NUMBER:=0;
+ l_supplier            NUMBER;
+ l_delivery_date       DATE;
+ l_price               NUMBER;
+ l_line_length         NUMBER;
+ l_akt_menge           NUMBER;
+begin
+
+       l_param:=  ' ART_NR ['       || p_mdls_rec.art||']'
+                ||' VAR ['          || p_mdls_rec.var||']'
+                ||' GEBI_NR ['      || p_mdls_rec.gebi||']'
+                ||' MARKT BESTELL ['|| p_mdls_rec.markt_bestell||']'
+                ||' MARKT ['      || p_mdls_rec.markt||']'
+                ||' LIEF ['       || p_mdls_rec.lief|| ']'
+                ||' DC ['         || p_mdls_rec.dc|| ']'
+                ||' GI QTY ['     || p_mdls_rec.menge||']'
+                ||' BOX ['         || p_mdls_rec.box|| ']'
+                ||' NREF SUPPLIER ['   || p_mdls_rec.supplier|| ']'
+                ||' NREF PRICE ['        || p_mdls_rec.price|| ']'
+                ||' NREF DELIVERY_DATE ['|| p_mdls_rec.delivery_date|| ']'
+                ||' LINE_LENGTH ['  || p_mdls_rec.line_length|| ']';
+        -- #2
+    BEGIN
+      l_wh_supplier := TO_NUMBER (p_mdls_rec.lief);
+      l_dc := TO_NUMBER (p_mdls_rec.dc);
+      l_gi_menge := TO_NUMBER (p_mdls_rec.menge) / 100;
+      l_art := TO_NUMBER (p_mdls_rec.art);
+      l_var := TO_NUMBER (p_mdls_rec.var);
+      l_gebi := TO_NUMBER (p_mdls_rec.gebi);
+      l_sales_ord_nr := TO_NUMBER (p_mdls_rec.markt_bestell);
+      l_store_hier_lfd := TO_NUMBER (p_mdls_rec.markt);
+      l_box := TO_NUMBER (NVL(TRIM(p_mdls_rec.box),0))/100;
+ 
+      l_line_length :=TO_NUMBER(p_mdls_rec.line_length);
+      
+    EXCEPTION
+      WHEN OTHERS THEN
+        zb010k01.log_msg
+          (l_mld_typ,'IGNORED autostocorr_goodsissue_wa() : '
+           || l_param|| ' => ERROR : '|| SQLERRM,k_prio.INFO);
+    END;
+
+    zb010k01.log_msg(l_mld_typ ,'Record Data [autostocorr_goodsissue_wa]  ' ||l_param ,k_prio.INFO);
+    l_gi_menge := get_ek_quantity(l_gi_menge,l_art,l_gebi);
+
+    l_bundle := isBundleArticle(l_art,l_gebi);
+  SELECT count(*)
+      INTO lcnt
+    FROM zb_bestellung s,zb_bkz_verteilung sa
+   WHERE sa.tid = s.tid
+   --  AND s.bestell_typ in ('STAS','PRED')
+     AND sa.status_export_mdls = 'EXP'
+     AND sa.art_nr = l_art
+     AND sa.var = l_var
+     AND sa.gebi_nr = l_gebi
+     AND sa.markt_bestell_nr_1 = l_sales_ord_nr
+     AND s.hier_lfd = l_store_hier_lfd
+     AND s.lager_lief_nr = l_wh_supplier
+     AND (   NVL (sa.akt_menge_1, 0) > 0
+          OR NVL (sa.akt_menge_2, 0) > 0
+          OR NVL (sa.akt_menge_3, 0) > 0
+          OR NVL (sa.akt_menge_4, 0) > 0
+         );
+
+    IF (lcnt = 0) THEN                                                       ---#1
+    if l_line_length=124 then
+    
+   begin
+  
+  SELECT to_date(p_mdls_rec.delivery_date,'dd.mm.yyyy')
+      INTO l_delivery_date
+        FROM dual;
+
+   l_supplier:=TO_NUMBER(p_mdls_rec.supplier); 
+  IF NVL(l_supplier,0)=0 THEN
+  l_supplier       :=l_dc;
+  END IF;
+   
+IF(l_bundle OR l_box  =0) THEN
+  lstore_order_number:=nonref_goodsissue(l_supplier,l_delivery_date,l_dc,l_art,l_var,l_gebi,l_gi_menge,l_store_hier_lfd,l_box,l_sales_ord_nr);
+ELSE
+      l_box_size := get_box_size (l_art, l_var, l_gebi, l_dc);
+      l_akt_menge := l_box_size*l_box;
+  lstore_order_number:=nonref_goodsissue(l_supplier,l_delivery_date,l_dc,l_art,l_var,l_gebi,l_akt_menge,l_store_hier_lfd,l_box,l_sales_ord_nr);
+END IF;
+     
+    
+   l_wh_supplier:=l_dc;
+   l_sales_ord_nr:=lstore_order_number;
+   
+    l_param:=    ' ART_NR ['       || l_art||']'
+                ||' VAR ['          || l_var||']'
+                ||' GEBI_NR ['      || l_gebi||']'
+                ||' MARKT BESTELL ['|| l_sales_ord_nr||']'
+                ||' MARKT ['      || l_store_hier_lfd||']'
+                ||' LIEF ['       || l_dc|| ']'
+                ||' DC ['         || l_dc|| ']'
+                ||' GI QTY ['     || l_gi_menge||']'
+                ||' BOX ['         || l_box|| ']'
+                ||' DELIVERY_DATE ['|| l_delivery_date|| ']';
+    
+     zb010k01.log_msg(l_mld_typ ,'Record Data nonref [autostocorr_goodsissue_wa]  ' ||l_param ,k_prio.INFO);
+     
+     exception 
+    when others then
+   zb010k01.log_msg('NONREF_GI_MDLS',' error message:   ' ||sqlerrm , k_prio.ERROR);
+   goto skip_next_steps;
+   end;
+   end if;
+    
+                      
+    ELSE
+      zb010k01.log_msg (l_mld_typ,' step -1 AUTOSTOCORR_GOODSISSUE_WA'
+                      || ' MARKT BESTELL ['|| p_mdls_rec.markt_bestell||']'
+                      || '  Number of records will process ['|| lcnt|| ']',
+                      k_prio.info
+                     );
+    END IF;
+
+    FOR r_gi IN c_goods_issue (l_store_hier_lfd,
+                               l_dc,
+                               l_art,
+                               l_var,
+                               l_gebi,
+                               l_sales_ord_nr)
+    LOOP
+      BEGIN
+        lchecklastrec := lchecklastrec + 1;
+
+        IF(l_box <> 0) THEN
+          l_box_size := get_box_size (l_art, l_var, l_gebi, l_dc);
+          -- calculation for adjusting WA based on boxes
+      if(l_bundle) then 
+      
+       IF (lcnt =1 OR lcnt = lchecklastrec OR l_box <= (r_gi.aktmenge - nvl(r_gi.gibox,0)) ) THEN
+          -- if total count is 1 or this is last record or GI is less than akt_menge of the current record
+        
+            l_wa_box := l_box + nvl(r_gi.gibox,0);
+            l_wa := l_gi_menge + nvl(r_gi.giqty,0);
+            l_box := 0;  -- no boxes left for remaining records
+            ladj := l_wa - NVL( r_gi.gibox , r_gi.aktmenge);
+                            
+          ELSIF (l_box > (ceil(r_gi.aktmenge ) - nvl(r_gi.gibox,0))) THEN
+          
+                 
+           if ((r_gi.aktmenge) - nvl(r_gi.gibox,0)=0) then 
+            zb010k01.log_msg (l_mld_typ,' AUTOSTOCORR_GOODSISSUE_WA'
+                      || ' skip_wa_adj ['|| r_gi.aktmenge||']r_gi.gibox ['||r_gi.gibox|| ']',k_prio.info);
+               goto skip_wa_adj;
+           else 
+          
+            l_wa_box := (ceil(r_gi.aktmenge) - nvl(r_gi.gibox,0));
+            l_wa := r_gi.aktmenge;
+            l_gi_menge := l_gi_menge - (r_gi.aktmenge-nvl(r_gi.giqty,0));
+            l_box := l_box - l_wa_box;
+            l_wa_box := r_gi.aktmenge;
+            ladj := (l_wa) - NVL( r_gi.gibox, r_gi.aktmenge);
+           
+                  
+           end if;
+           
+           
+          END IF;
+      else 
+          
+          IF (lcnt =1 OR lcnt = lchecklastrec OR l_box <= (r_gi.aktmenge / l_box_size - nvl(r_gi.gibox,0)) ) THEN
+          -- if total count is 1 or this is last record or GI is less than akt_menge of the current record
+         
+            l_wa_box := l_box + nvl(r_gi.gibox,0);
+            l_wa := l_gi_menge + nvl(r_gi.giqty,0);
+            l_box := 0;  -- no boxes left for remaining records
+            ladj := (l_wa_box * l_box_size) - NVL( r_gi.gibox * l_box_size, r_gi.aktmenge);
+                            
+          ELSIF (l_box > (ceil(r_gi.aktmenge / l_box_size) - nvl(r_gi.gibox,0))) THEN
+          
+           if ((r_gi.aktmenge / l_box_size) - nvl(r_gi.gibox,0)=0) then 
+               goto skip_wa_adj;
+           else 
+            l_wa_box := (ceil(r_gi.aktmenge / l_box_size) - nvl(r_gi.gibox,0));
+            l_wa := r_gi.aktmenge;
+            l_gi_menge := l_gi_menge - (r_gi.aktmenge-nvl(r_gi.giqty,0));
+            l_box := l_box - l_wa_box;
+            l_wa_box := r_gi.aktmenge / l_box_size;
+            ladj := (l_wa) - NVL( r_gi.gibox * l_box_size, r_gi.aktmenge);
+           
+           end if;
+           
+           
+          END IF;
+       END IF;    
+          
+          
+
+        ELSIF (TO_NUMBER (NVL(TRIM(p_mdls_rec.box),0))/100 = 0) THEN
+          -- calculation for adjusting WA based on quantity
+          IF (lcnt =1 OR lcnt = lchecklastrec OR l_gi_menge <= (r_gi.aktmenge-nvl(r_gi.giqty,0)) ) THEN
+          -- if total count is 1 or this is last record or GI is less than akt_menge of the current record
+            l_wa := l_gi_menge + nvl(r_gi.giqty,0);
+            ladj := l_wa - nvl(r_gi.giqty,r_gi.aktmenge);
+            l_gi_menge := 0;  -- no GI left for remaining records
+             
+          ELSIF (l_gi_menge > (r_gi.aktmenge-nvl(r_gi.giqty,0))) THEN
+            
+          if (r_gi.aktmenge-nvl(r_gi.giqty,0)=0) then 
+               goto skip_wa_adj;
+           else 
+            l_wa := r_gi.aktmenge;
+            l_gi_menge := l_gi_menge - (r_gi.aktmenge-nvl(r_gi.giqty,0));
+            ladj := l_wa - nvl(r_gi.giqty,r_gi.aktmenge);
+            
+            end if;
+          END IF;
+
+        ELSE
+              l_wa_box := 0;
+              l_wa := 0;
+              ladj :=(l_wa_box * l_box_size) - NVL( r_gi.gibox * l_box_size, r_gi.aktmenge); 
+
+        END IF;
+
+        BEGIN  ----update WA
+          zb010k01.log_msg (l_mld_typ,' step -2 AUTOSTOCORR_GOODSISSUE_WA'
+                            || 'tid,tid_lief '||r_gi.tid||','||r_gi.tid_lief
+                            || ' lAdj '|| ladj
+                                ||' adjustable  WA '         || l_wa
+                            || ' aktMenge '|| r_gi.aktmenge,
+                            k_prio.info);
+
+          UPDATE zb_bkz_verteilung zbv
+             SET wa_menge = l_wa,
+                 wa_box = l_wa_box,
+                 aend_pers_nr = 'MDLS-WA',
+                 letz_aend_dat = SYSDATE
+           WHERE zbv.tid = r_gi.tid
+             AND zbv.tid_lief = r_gi.tid_lief
+             AND zbv.art_nr = l_art
+             AND zbv.var = l_var
+             AND zbv.gebi_nr = l_gebi
+             AND zbv.markt_bestell_nr_1 = l_sales_ord_nr;
+                        EXCEPTION
+                            WHEN OTHERS THEN
+            l_sql_fehler := SQLERRM;
+            zb010k01.log_msg (l_mld_typ, 'Updating zb_bkz_verteilung ##WA'
+                              || l_param || ' aktMenge ' || r_gi.aktmenge,
+                              k_prio.error,l_sql_fehler);
+                        END;
+
+        -- corrections are needed in commercial order
+        IF (nvl(ladj,0) <> 0 ) THEN
+
+          zb010k01.log_msg(l_mld_typ,' step -3 AUTOSTOCORR_GOODSISSUE_WA'
+                          || ' r_gi.lAdj: '|| ladj
+                          || ' r_gi.tid_lief '|| r_gi.tid_lief
+                          || l_param,k_prio.info);
+
+          adjust_verteilte_menge (ladj,r_gi.tid_lief,
+                                  l_art,l_var,l_gebi,'MDLS-WA');
+        END IF; --- end of l_wa != r_gi.akt_menge_1
+
+
+    EXCEPTION
+      WHEN OTHERS THEN
+        l_sql_fehler := SQLERRM;
+        zb010k01.log_msg
+               (l_mld_typ,
+                   'autostocorr_goodsissue_wa() Updating status STORE_ORD_NR '
+                || TO_NUMBER (l_sales_ord_nr),
+                k_prio.error,
+                l_sql_fehler);
+            
+                                               
+           END;
+       <<skip_wa_adj>> 
+       Null;
+  END LOOP;                                              -- end of c_goods_issue
+  <<skip_next_steps>>
+  null;
+commit;
+exception
+when others then
+ZB010K01.log_msg(l_mld_typ ,'error in autostocorr_goodsissue_wa() ' ||sqlerrm);
+end autostocorr_goodsissue_wa;
+
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+
+  PROCEDURE autostocorr_physical_stock (p_mdls_rec t_mdls_rec)
+  IS
+--==============================================================================
+  --*   Index  Datum       Name      Beschreibung
+  --*   #1     11.10.2012  BSR       QC16194
+  --*   #2     18.10.2012  BSR       QC16309
+  --*   #3     30.11.2012  Narendra  QC16817 when there are no open orders latest closed order is corrected for physical stock
+  --*   #4     10.01.2013  Narendra  1EGT 124834 autostock with box info
+  --*   #5     31.01.2013  Narendra  QC 17874 PS correction should be done for orders with GRE first
+  --*   #6     05.08.2013  Narendra  IM20771251:ignore if UFM stock (liefer_menge-wa_menge) = MDLS stock (calculated stock in for box items)
+  --*   #7     05.11.2013  Karthik   QC 22439 : The select query is rectified by replacing the art,var,gebi,dc values with the variables
+  --*	#8		01.10.2020	BMK			UFM-510: consistency between ufm and mdls stocks	
+ --==============================================================================
+  l_updatable_rows              number;
+  l_line_nr                     number := 1;
+  l_order_nr_str                number;
+  l_liefermenge                 number;
+  l_verteilte_menge  NUMBER;
+  l_bestell_nr           zb_bestellung.bestell_nr%TYPE;
+  l_wh_supplier      NUMBER;
+  l_dc               NUMBER;
+  l_order_nr         NUMBER;
+  l_art              NUMBER;
+  l_var              NUMBER;
+  l_gebi             NUMBER;
+  l_sign             char(1);
+  l_mdls_stock       NUMBER;
+  l_ufm_stock        NUMBER;
+
+
+  l_sql_fehler                  varchar2(4000);
+
+  l_mld_typ                 VARCHAR2(20) := k_mld_typ.IMP_FROM_MDLS;
+
+  l_wa     number default 0;
+  lCnt     number default 0;
+
+  lSumGR   number default 0;
+  lSumLM   number default 0;
+  lSumVM   number default 0;
+  lSumWA   number default 0;
+  lbestell_nr number default 0;
+
+  lClosedOrdCnt   number default 0;
+
+  lCorrGRClo   number default 0;
+  lSumGRClo     number default 0;
+  lSumWAClo     number default 0;
+  lGREExists    boolean default false;
+
+  lupdGRQty      number default 0;
+  lupdCloGRQty   number default 0;
+  l_param        VARCHAR2 (500);
+  l_we_menge     NUMBER;
+  l_we_box       NUMBER;
+  l_box_size     NUMBER;
+  l_corr         NUMBER;
+  l_bundle        BOOLEAN default false;
+  l_precision    NUMBER;
+  l_scale        NUMBER:=4;
+  l_price        NUMBER;
+  l_delivery_date DATE;
+  l_line_length  NUMBER;
+  l_count        NUMBER :=0;
+  l_supplier     NUMBER default 0;
+  l_box          NUMBER;
+  l_create_pseudo VARCHAR2(2):=null;
+  
+
+begin
+            l_param :=' ART_NR ['     || p_mdls_rec.art|| ']'
+                    ||' VAR ['        || p_mdls_rec.var||']'
+                    ||' GEBI_NR ['    || p_mdls_rec.gebi||']'
+                    ||' LIEF [' || p_mdls_rec.lief||']'
+                ||' DC ['         || p_mdls_rec.dc|| ']'
+                ||' MDLS_STOCK ['         || p_mdls_rec.menge|| ']'
+                ||' BOX ['        || p_mdls_rec.box|| ']'
+                ||' NREF SUPPLIER ['   || p_mdls_rec.supplier|| ']'
+                ||' NREF PRICE ['        || p_mdls_rec.price|| ']'
+                ||' NREF DELIVERY_DATE ['|| p_mdls_rec.delivery_date|| ']'
+                ||' line_length ['  || p_mdls_rec.line_length|| ']';
+
+    BEGIN
+ 
+      l_art := TO_NUMBER (p_mdls_rec.art);
+      l_var := TO_NUMBER (p_mdls_rec.var);
+      l_gebi := TO_NUMBER (p_mdls_rec.gebi);
+      l_wh_supplier := TO_NUMBER (p_mdls_rec.lief);
+      l_dc := TO_NUMBER (p_mdls_rec.dc);
+      l_mdls_stock := TO_NUMBER (p_mdls_rec.menge) / 100;
+      l_sign := p_mdls_rec.SIGN;
+   
+      l_box := TO_NUMBER (NVL(TRIM(p_mdls_rec.box),0))/100;
+      l_line_length:=TO_NUMBER(p_mdls_rec.line_length);
+
+ l_create_pseudo := c02k01.c02p01_get_par_c ('ZB'
+                              ,'MDLS_PSEUDO_CREATE','N'
+                              );
+
+
+    EXCEPTION
+      WHEN OTHERS THEN
+        zb010k01.log_msg(l_mld_typ ,' Invalid record for autostocorr_physical_stock(). This record not processed : '
+                    ||l_param
+                ||' => ERROR :'||sqlerrm
+                ,k_prio.ERROR);
+        GOTO skip_next_steps;
+    END;
+
+      zb010k01.log_msg(l_mld_typ ,'Record Data [autostocorr_physical_stock] '||l_param ,k_prio.INFO);
+      l_mdls_stock := get_ek_quantity(l_mdls_stock,l_art,l_gebi);
+--#8
+    SELECT count(*) into l_count FROM zb_t_mdls_stock where art_nr=l_art and var=l_var and gebi_nr=l_gebi and lager_lief_nr=l_dc;
+    if l_count=0 then
+        insert into zb_t_mdls_stock values(l_art,l_var,l_gebi,l_dc,l_mdls_stock,l_sign,sysdate);
+    else
+        update zb_t_mdls_stock set menge= l_mdls_stock, sign=l_sign , letz_aend_dat=sysdate
+            where art_nr=l_art and var=l_var and gebi_nr=l_gebi and lager_lief_nr=l_dc;
+    end if;
+
+      IF (l_sign = '-') THEN
+        l_mdls_stock := -1 * l_mdls_stock;
+      END IF;
+      
+    BEGIN
+    l_box_size := get_box_size (l_art, l_var, l_gebi, l_dc);
+     EXCEPTION
+      WHEN OTHERS THEN
+      l_box_size := 1;
+    END;
+
+    
+  IF l_line_length=124 and l_create_pseudo ='J' then  
+   
+      SELECT COUNT(*) 
+      INTO l_count
+      FROM zb_bestellung zb, zb_lief_bestellung zlb
+             WHERE 1 = 1
+               AND zb.tid = zlb.tid
+               AND zb.bestell_status = 'EXP'
+               AND zb.bestell_typ = 'STOC'
+               AND zb.lager_lief_nr = l_dc
+               AND zlb.art_nr = l_art
+               AND zlb.var = l_var
+               AND zlb.gebi_nr = l_gebi
+               AND zlb.artikel_status = 'GRE' ;
+               
+   else
+      SELECT COUNT(*) 
+      INTO l_count
+      FROM zb_bestellung zb, zb_lief_bestellung zlb
+             WHERE 1 = 1
+               AND zb.tid = zlb.tid
+               AND zb.bestell_status = 'EXP'
+               AND zb.bestell_typ = 'STOC'
+               AND zb.lager_lief_nr = l_dc
+               AND zlb.art_nr = l_art
+               AND zlb.var = l_var
+               AND zlb.gebi_nr = l_gebi
+               AND (
+                    zlb.artikel_status = 'GRE' or (zlb.artikel_status = 'CLO'
+                     AND NVL (zlb.liefer_menge, 0) >= 0
+               AND zlb.projektartikel_xd_id =
+                       (SELECT projektartikel_xd_id
+                          FROM zb_projektartikel_xd pa
+                         WHERE pa.art_nr = l_art
+                           AND pa.var = l_var
+                           AND pa.gebi_nr = l_gebi
+                           AND TRUNC (SYSDATE) BETWEEN pa.gueltig_ab AND pa.gueltig_bis)  )  );
+               
+  end if;
+  
+   
+IF l_count=0 then
+
+IF l_line_length =124 THEN
+
+BEGIN
+ SELECT to_date(p_mdls_rec.delivery_date,'dd.mm.yyyy')
+INTO l_delivery_date
+FROM dual;
+
+IF TO_NUMBER(p_mdls_rec.price)>0 THEN
+  l_precision                :=LENGTH(p_mdls_rec.price)-l_scale;
+  l_price                    := SUBSTR(p_mdls_rec.price,1,l_precision)||'.'||SUBSTR(p_mdls_rec.price,l_precision+1);
+  l_price                    :=TO_NUMBER(l_price);
+END IF;
+
+l_supplier:=TO_NUMBER(p_mdls_rec.supplier);  
+ 
+ IF NVL(l_supplier,0)=0 THEN
+  l_supplier       :=l_dc;
+  END IF;
+ -- generate dummay order nr
+  SELECT (  hbj_seq02.NEXTVAL
+          + (c02k01.c02p02_get_par_n ('ZB', 'BEST_NR_ADD', 99000000) - 1)
+         )
+    INTO lbestell_nr
+    FROM DUAL;
+  -- insert nonreference values
+  nonref_goodsreceive(lbestell_nr,l_delivery_date, l_art, l_var,l_gebi,l_supplier,l_dc,l_mdls_stock,l_price,l_box);
+
+  UPDATE ZB_LIEF_BESTELLUNG A
+  SET A.artikel_status = 'GRE'
+  ,a.liefer_menge=0,a.we_menge=0
+  WHERE a.art_nr       = l_art
+  AND a.var            = l_var
+  AND a.gebi_nr        = l_gebi
+  AND a.bestell_nr=lbestell_nr;
+--  AND A.TID           IN
+--    (SELECT B.TID
+--    FROM ZB_BESTELLUNG B
+--    WHERE TRUNC(b.LIEFER_DAT)=l_delivery_date
+--    AND b.LAGER_LIEF_NR      =l_dc
+--    AND b.bestell_typ        = 'STOC'
+--    AND b.bestell_status    IN ('EXP')
+--    AND A.TID                =B.TID
+--    );
+    
+  COMMIT;
+ EXCEPTION 
+ WHEN OTHERS THEN
+  zb010k01.log_msg('Nonref_physical_stock_MDLS',' error message:   ' ||sqlerrm , k_prio.ERROR);
+  goto skip_next_steps;
+  END;
+END IF;
+
+END IF;
+    l_bundle := isBundleArticle(l_art,l_gebi);
+    
+    if (l_bundle = false) then 
+    SELECT SUM (lm), SUM (wa)
+      INTO lSumLM,lSumWA
+      FROM (SELECT CASE
+                     WHEN NVL (zlb.we_box, 0) = 0 THEN zlb.liefer_menge
+                     ELSE ((zlb.liefer_menge / l_box_size) * (zlb.we_menge / zlb.we_box))
+                   END lm,
+                   (SELECT SUM (wa_menge)
+                      FROM zb_bkz_verteilung
+                     WHERE tid_lief = zb.tid AND art_nr = zlb.art_nr AND var = zlb.var AND gebi_nr = zlb.gebi_nr) wa
+              FROM zb_bestellung zb, zb_lief_bestellung zlb
+             WHERE 1 = 1
+               AND zb.tid = zlb.tid
+               AND zb.bestell_status = 'EXP'
+               AND zb.bestell_typ = 'STOC'
+               AND zb.lager_lief_nr = l_dc
+               AND zlb.art_nr = l_art
+               AND zlb.var = l_var
+               AND zlb.gebi_nr = l_gebi
+               AND zlb.artikel_status = 'GRE');
+else 
+    SELECT SUM (lm), SUM (wa)
+      INTO lSumLM,lSumWA
+      FROM (SELECT  zlb.liefer_menge lm,
+                   (SELECT SUM (wa_menge)
+                      FROM zb_bkz_verteilung
+                     WHERE tid_lief = zb.tid AND art_nr = zlb.art_nr AND var = zlb.var AND gebi_nr = zlb.gebi_nr) wa
+              FROM zb_bestellung zb, zb_lief_bestellung zlb
+             WHERE 1 = 1
+               AND zb.tid = zlb.tid
+               AND zb.bestell_status = 'EXP'
+               AND zb.bestell_typ = 'STOC'
+               AND zb.lager_lief_nr = l_dc
+               AND zlb.art_nr = l_art
+               AND zlb.var = l_var
+               AND zlb.gebi_nr = l_gebi
+               AND zlb.artikel_status = 'GRE');
+  end if;             
+
+    zb010k01.log_msg(l_mld_typ,' Old values sum : LieferMenge:'||lSumLM||' , GI:'||lSumWA
+				         || l_param, k_prio.info, '');
+
+
+
+    l_ufm_stock := nvl(lSumLM,0) - nvl(lsumwa,0);
+
+    zb010k01.log_msg(l_mld_typ,'UFM available stock (LieferMenge - GI) is'||l_ufm_stock
+            || ', MDLS stock is '||l_mdls_stock || l_param, k_prio.info, '');
+
+    IF (l_ufm_stock = l_mdls_stock) THEN
+      zb010k01.log_msg(l_mld_typ,'UFM stock = MDLS stock, so record skipped'
+            || l_param, k_prio.info, l_sql_fehler);
+			 if(l_mdls_stock=0) then
+             cleanup_order(l_dc,l_art,l_var,l_gebi,'MDLS_PHY');
+            end if;
+      GOTO skip_next_steps;
+    END IF;
+
+    l_corr :=  l_mdls_stock - l_ufm_stock;
+		zb010k01.log_msg(l_mld_typ,' COrrection needed:   '||l_corr|| l_param, k_prio.info, '');
+
+    adjust_stock (l_dc,l_art,l_var,l_gebi,l_corr,'MDLS_PHY',TRUE,l_line_length);
+
+    IF(l_corr <> 0) THEN
+    zb010k01.log_msg(l_mld_typ ,' autostocorr_physical_stock() .unable to adjust quantity  : '
+                  ||l_corr||' as there is no open stock left '||l_param,k_prio.INFO);
+    END IF;
+
+    --IM21104864 : adjust negative distributions from other open orders during Physical stock
+	cleanup_order(l_dc,l_art,l_var,l_gebi,'MDLS_PHY');
+<<skip_next_steps>>
+null;
+exception
+when others then
+ZB010K01.log_msg(l_mld_typ ,'error in autostocorr_physical_stock() ' ||sqlerrm);
+end autostocorr_physical_stock;
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+PROCEDURE cleanup_order (
+  pi_dc           NUMBER,
+  pi_art          NUMBER,
+  pi_var          NUMBER,
+  pi_gebi         NUMBER,
+  pi_aend_per     VARCHAR2
+)
+IS
+-- This procedure is used to automatically adjust the negative distributions from any other existing order
+-- if the GR quantity is less than already distributed quantity.
+--07.09.2015  Prem  IM21517731- While adjustment happening , along with liefer_menge , we_menge and we_box quantities also be adjusted.
+  l_param   VARCHAR2 (300);
+  l_order   NUMBER;
+  l_GR      NUMBER;
+  l_dist    NUMBER;
+  l_unexp   NUMBER;
+  l_corr    NUMBER;
+  l_adj     NUMBER;
+  l_bestell NUMBER;
+  l_box_size number;
+  l_box number;
+  l_liefer_menge number;
+  l_we_box number;
+  l_bundle boolean default false;
+  
+  CURSOR c_neg_orders
+  IS
+    SELECT all_stocks.*,
+           verteilte_menge - unexported_dist exported_dist,
+           liefer_menge - (verteilte_menge - unexported_dist) corr
+      FROM (SELECT o.lager_lief_nr, o.bestell_nr, oa.liefer_menge,
+                   NVL(oa.verteilte_menge,0) verteilte_menge,
+                   (SELECT NVL (SUM (sa.akt_menge_1), 0)
+                      FROM zb_bkz_verteilung sa
+                     WHERE sa.tid_lief = oa.tid
+                       AND sa.akt_menge_1 > 0
+                       AND sa.status_export_mdls NOT IN ('EXP', 'EPR')) unexported_dist
+              FROM zb_bestellung o, zb_lief_bestellung oa
+             WHERE o.tid = oa.tid
+               AND oa.artikel_status = 'GRE'
+               AND o.lager_lief_nr = pi_dc
+               AND oa.art_nr = pi_art
+               AND oa.var = pi_var
+               AND oa.gebi_nr = pi_gebi) all_stocks
+     WHERE liefer_menge < verteilte_menge - unexported_dist;
+BEGIN
+
+  l_param :=
+       ' DC ['       || pi_dc  || ']'
+    || ' ART_NR ['   || pi_art      || ']'
+    || ' VAR ['      || pi_var      || ']'
+    || ' GEBI_NR ['  || pi_gebi     || ']'
+    || ' UPD_TYP ['  || pi_aend_per || ']';
+
+
+  FOR r_neg_order IN c_neg_orders
+  LOOP
+    l_bestell := r_neg_order.bestell_nr;
+    l_corr := r_neg_order.corr;
+	  l_adj  := l_corr;
+
+    zb010k01.log_msg (k_mld_typ.IMP_FROM_MDLS, 'Negative distribution exists in order:' ||l_bestell
+	                  ||' GR '|| r_neg_order.liefer_menge
+                    ||' , distribution already exported:'||r_neg_order.exported_dist
+	                  ||' , correction needed:'||l_corr
+	                  || l_param, k_prio.info);
+-- the stock correction is needed only from any other stock order with positive stock
+    adjust_stock (pi_dc,pi_art,pi_var,pi_gebi,l_corr,'MDLS_WE',FALSE);
+
+	l_adj := l_corr - l_adj;  -- quantity corrected from open orders
+    l_box_size  := get_box_size (pi_art, pi_var, pi_gebi, pi_dc);
+    
+  IF ( l_adj >0 ) THEN
+  SELECT nvl(we_box,0),liefer_menge into l_box,l_liefer_menge FROM zb_lief_bestellung 
+   WHERE 1 = 1
+       AND bestell_nr = l_bestell
+       AND art_nr = pi_art
+       AND var = pi_var
+       AND gebi_nr = pi_gebi;
+       
+       if(l_box =0) then 
+       l_we_box :=null ;
+       else 
+       l_bundle := isBundleArticle(pi_art,pi_gebi);
+          if(l_bundle = true) then l_we_box:= (l_liefer_menge + l_adj); 
+       else l_we_box:= (l_liefer_menge + l_adj)/l_box_size; 
+       end if;
+       end if;
+       
+    UPDATE zb_lief_bestellung
+       SET liefer_menge = liefer_menge + l_adj,
+           aend_pers_nr = 'MDLS_WE',
+           letz_aend_dat = SYSDATE,
+           we_menge = liefer_menge + l_adj,
+           we_box =  nvl(l_we_box,we_box)
+     WHERE 1 = 1
+       AND bestell_nr = l_bestell
+       AND art_nr = pi_art
+       AND var = pi_var
+       AND gebi_nr = pi_gebi;
+  
+      zb010k01.log_msg (k_mld_typ.IMP_FROM_MDLS, 'Qty adjusted in open orders is :'
+                      ||l_adj||' , so increasing GR qty in order :'||l_bestell
+                      ||' correction needed:'||l_adj
+                      || l_param, k_prio.info);       
+  END IF;
+  
+  IF(l_corr < 0) THEN
+  zb010k01.log_msg(k_mld_typ.IMP_FROM_MDLS ,' cleanup_order() .unable to adjust quantity : '
+                ||l_corr||' as no open orders '|| l_param,k_prio.INFO);
+  END IF;
+  
+  END LOOP;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN
+    NULL;
+  WHEN OTHERS THEN
+    zb010k01.log_msg (k_mld_typ.IMP_FROM_MDLS,
+                      'Error in cleanup_order' || l_param,
+                      k_prio.error, SQLERRM );
+END cleanup_order;
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+PROCEDURE adjust_verteilte_menge (
+  pi_adj        NUMBER,
+  pi_tid_lief   NUMBER,
+  pi_art        NUMBER,
+  pi_var        NUMBER,
+  pi_gebi       NUMBER,
+  pi_aend_per   VARCHAR2
+)
+IS
+  l_mld_typ     VARCHAR2 (20) := k_mld_typ.imp_from_mdls;
+BEGIN
+  UPDATE zb_lief_bestellung zlb
+     SET zlb.verteilte_menge = greatest(NVL(zlb.verteilte_menge,0) + pi_adj,0),
+         artikel_status =
+           (CASE
+              WHEN artikel_status IS NULL AND liefer_menge > 0 THEN 'GRE'
+              WHEN artikel_status IS NULL AND liefer_menge = 0 THEN 'EXP'
+              ELSE artikel_status
+            END
+           ),
+         aend_pers_nr = pi_aend_per,
+         letz_aend_dat = SYSDATE
+   WHERE 1 = 1
+     AND zlb.tid = pi_tid_lief
+     AND zlb.art_nr = pi_art
+     AND zlb.var = pi_var
+     AND zlb.gebi_nr = pi_gebi
+     AND 'STOC' = (SELECT bestell_typ FROM zb_bestellung WHERE tid = pi_tid_lief);
+
+  --IM20741042 : Closed orders will be reopened only if project_article_id is valid.
+  UPDATE zb_lief_bestellung zlb
+     SET artikel_status =
+           (CASE
+              WHEN artikel_status = 'CLO' AND liefer_menge > 0 THEN 'GRE'
+              WHEN artikel_status = 'CLO' AND liefer_menge = 0 THEN 'EXP'
+              ELSE artikel_status
+            END
+           ),
+         aend_pers_nr = pi_aend_per,
+         letz_aend_dat = SYSDATE
+   WHERE 1 = 1
+     AND zlb.tid = pi_tid_lief
+     AND zlb.art_nr = pi_art
+     AND zlb.var = pi_var
+     AND zlb.gebi_nr = pi_gebi
+     AND 'STOC' = (SELECT bestell_typ FROM zb_bestellung WHERE tid = pi_tid_lief)
+	 AND zlb.artikel_status = 'CLO'
+	 AND zlb.projektartikel_xd_id =
+	   (SELECT projektartikel_xd_id
+		  FROM zb_projektartikel_xd pa
+		 WHERE pa.art_nr = pi_art
+		   AND pa.var = pi_var
+		   AND pa.gebi_nr = pi_gebi
+		   AND TRUNC (SYSDATE) BETWEEN pa.gueltig_ab AND pa.gueltig_bis);
+EXCEPTION
+  WHEN OTHERS THEN
+    zb010k01.log_msg (l_mld_typ, 'error in adjust_verteilte_menge() ' || SQLERRM );
+END adjust_verteilte_menge;
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+PROCEDURE update_liefer_menge (
+  pi_new_menge   NUMBER,
+  pi_we_menge    NUMBER,
+  pi_we_box      NUMBER,
+  pi_bestell     NUMBER,
+  pi_art         NUMBER,
+  pi_var         NUMBER,
+  pi_gebi        NUMBER,
+  pi_aend_per    VARCHAR2,
+  pi_is_BBXD    VARCHAR2 default '',
+  pi_length     VARCHAR2 default ''
+)
+IS
+  lparam   VARCHAR2 (300);
+  
+BEGIN
+
+  lparam :=
+       ' NEW MENGE ['|| pi_new_menge|| ']'
+    || ' WE MENGE [' || pi_we_menge || ']'
+    || ' BESTELL ['  || pi_bestell  || ']'
+    || ' ART_NR ['   || pi_art      || ']'
+    || ' VAR ['      || pi_var      || ']'
+    || ' GEBI_NR ['  || pi_gebi     || ']'
+    || ' UPD_TYP ['  || pi_aend_per || ']';
+
+
+
+ UPDATE zb_lief_bestellung
+     SET liefer_menge = pi_new_menge,
+         we_menge = pi_we_menge,
+         we_box = nvl(pi_we_box,we_box),  -- when the box is passed as null old value remains
+         artikel_status =
+           (CASE
+              WHEN artikel_status = 'CLO' AND pi_new_menge = 0 THEN 'EXP'
+			 -- WHEN liefer_menge is null AND pi_new_menge = 0 THEN 'CLO'
+              ELSE 'GRE'
+            END
+           ),
+           bestell_menge =
+           (CASE 
+            when (pi_is_BBXD='BBSU') or (pi_length=124 and bestell_menge is null)  THEN pi_new_menge
+           else bestell_menge
+           end
+           ),
+         aend_pers_nr = pi_aend_per,
+         letz_aend_dat = SYSDATE
+   WHERE 1 = 1
+     AND bestell_nr = pi_bestell
+     AND art_nr = pi_art
+     AND var = pi_var
+     AND gebi_nr = pi_gebi;
+
+
+
+  IF SQL%ROWCOUNT = 0 THEN
+    zb010k01.log_msg (k_mld_typ.IMP_FROM_MDLS, 'NO Record found for update'
+                      || lparam, k_prio.warn);
+  END IF;
+EXCEPTION
+  WHEN OTHERS THEN
+    zb010k01.log_msg (k_mld_typ.IMP_FROM_MDLS,
+                      'Error in update_liefer_menge' || lparam,
+                      k_prio.error, SQLERRM );
+END update_liefer_menge;
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--
+--
+-- export data to GMS
+--
+FUNCTION export_to_gms RETURN VARCHAR2
+IS
+
+  --==============================================================================
+  --*    Name      : export_to_gms
+  --*    Autor     : Stefan Keul, MGI
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Export data to GMS
+  --*    Parameter : no
+  --*    R�ckgabe  : no
+  --*
+  --*   �nderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     12.08.2010  SKE     created
+  --*   #2     02.09.2010  US      Doppelpunkte aus dem generierten Dateinamen entfernt
+  --*   #3     26.10.2010  US      Export to TD nur f�r Datenkenn 152
+  --*   #4     13.11.2012  HWE     Adaption OS 1EGT 116305
+  --*   #5     05.02.2013  HWE     Defect 17633 - subsitute '0' with ' '
+  -- *==============================================================================
+
+
+  l_filename                    VARCHAR2(80);
+  l_filename_compl              VARCHAR2(80);
+  l_mask                        VARCHAR2(80);
+  l_pfad                        VARCHAR2(128);
+  l_line                        VARCHAR2(2000);
+  v_file                        UTL_FILE.FILE_TYPE;
+  l_sql_fehler                  varchar2(4000);
+  l_stmt                        number;
+  l_mld_typ                 VARCHAR2(20) := k_mld_typ.EXP_TO_GMS;
+  --
+  -- Cursor for records in zb_t_export_gms
+  --
+  CURSOR c_export_gms
+   IS
+         SELECT *
+         FROM zb_t_export_gms
+         WHERE trans_in_kz = 1
+         and daten_kenn = 152
+         FOR UPDATE
+         ORDER BY TRANS_DAT, TRANS_NR, VORGANGS_NR, SERIAL_NR
+   ;
+
+BEGIN
+    ZB010K01.log_msg(l_mld_typ ,'START',k_prio.INFO);
+    -- get path unix
+    l_pfad := zb010k01.get_c_value( 'FILE_PATH_GMS_EXP', NULL, NULL );
+    -- get file name
+    l_filename_compl := zb010k01.get_c_value( 'FILE_NAME_GMS_EXP', NULL, NULL );
+
+    l_mask := substr(l_filename_compl,
+                     instr(l_filename_compl,'[')+1,
+                     (instr(l_filename_compl,']')-(instr(l_filename_compl,'[')+1)));
+    -- check if filename could be generated
+    BEGIN
+      l_filename := substr(l_filename_compl, 1, instr(l_filename_compl,'[')-1)||to_char(SYSDATE,l_mask);
+    EXCEPTION
+      WHEN OTHERS THEN
+        l_filename :='';
+    END;
+    -- use default filename in case of error
+    IF l_filename IS NULL THEN
+      l_filename := l_filename_compl||'_'||to_char(SYSDATE,'YYYYMMDD-HH24MISS');
+    END IF;
+    --
+    ZB010K01.log_msg(l_mld_typ ,'Pfad: ' || l_pfad || ' -  Datei: ' || l_filename,k_prio.INFO);
+    --
+    DBMS_OUTPUT.put_line('Pfad: ' || l_pfad || ' - ' || l_filename);
+    -- generate a file only if parameters FILE_PATH_GMS_EXP and FILE_NAME_GMS_EXP are not null
+    IF l_filename_compl IS NOT NULL AND l_pfad IS NOT NULL THEN
+        -- open file
+        v_file := UTL_FILE.FOPEN(l_pfad, l_filename, 'w');
+           FOR r_export_gms in c_export_gms LOOP
+                -- buid line for file
+                l_line:='';
+                l_stmt := 1;
+                l_line := l_line || nvl(rpad(r_export_gms.SEND_KZ,3),'   '); --1
+                l_stmt := 2;
+                l_line := l_line || nvl(rpad(r_export_gms.ZIEL_KZ,3),'   '); --2
+                l_stmt := 3;
+                l_line := l_line || nvl(rpad(r_export_gms.SA,2),'  '); --3
+                l_stmt := 4;
+                l_line := l_line || nvl(to_char(r_export_gms.TRANS_DAT,'YYYYMMDD'),'        '); --4
+                l_stmt := 5;
+                l_line := l_line || nvl(lpad(r_export_gms.TRANS_NR,12,0),'000000000000'); --5
+                l_stmt := 6;
+                l_line := l_line || nvl(lpad(r_export_gms.VORGANGS_NR,7,0),'0000000'); --6
+                l_stmt := 7;
+                l_line := l_line || nvl(lpad(r_export_gms.SERIAL_NR,7,0),'0000000'); --7
+                l_stmt := 8;
+                l_line := l_line || nvl(rpad(r_export_gms.DATEN_KENN,3),'   ');
+                l_stmt := 9;
+                l_line := l_line || nvl(rpad(r_export_gms.AENDER_KZ,1),' ');
+                l_stmt := 10;
+                l_line := l_line || nvl(lpad(r_export_gms.IHDS_VERSION,10,0),'0000000000');
+                l_stmt := 11;
+                l_line := l_line || nvl(lpad(r_export_gms.TRANS_IN_KZ,1,0),'0');
+                l_stmt := 12;
+                l_line := l_line || nvl(lpad(r_export_gms.TRANS_OUT_KZ,1,0),'0');
+                l_stmt := 13;
+                l_line := l_line || nvl(lpad(r_export_gms.HIER_LFD_VON,7,0),'0000000');
+                l_stmt := 14;
+                l_line := l_line || nvl(lpad(r_export_gms.HIER_LFD_AN,7,0),'0000000');
+                l_stmt := 15;
+                l_line := l_line || nvl(lpad(r_export_gms.ART_NR,7,0),'0000000');
+                l_stmt := 16;
+                l_line := l_line || nvl(lpad(r_export_gms.VAR,3,0),'000');
+                l_stmt := 17;
+                l_line := l_line || nvl(lpad(r_export_gms.VK_GEBI_NR,3,0),'000');
+                l_stmt := 18;
+                l_line := l_line || nvl(lpad(r_export_gms.EK_GEBI_NR,3,0),'000');
+                l_stmt := 19;
+                l_line := l_line || nvl(lpad(r_export_gms.SUBSYS_ART_NR,13,0),'0000000000000');
+                l_stmt := 20;
+                l_line := l_line || nvl(lpad(r_export_gms.SORTEN_SL,3,0),'000');
+                l_stmt := 21;
+                l_line := l_line || nvl(lpad(r_export_gms.TP_SATZ_ART,2,0),'00');
+                l_stmt := 22;
+                l_line := l_line || nvl(lpad(r_export_gms.BKZ,5,0),'00000');
+                l_stmt := 23;
+                l_line := l_line || nvl(to_char(r_export_gms.GUELTIG_AB,'YYYYMMDD'),'        ');
+                l_stmt := 24;
+                l_line := l_line || nvl(to_char(r_export_gms.GUELTIG_BIS,'YYYYMMDD'),'        ');
+                l_stmt := 25;
+                l_line := l_line || nvl(lpad(r_export_gms.DISPO_TAG_MO,1,0),'0');
+                l_stmt := 26;
+                l_line := l_line || nvl(lpad(r_export_gms.DISPO_TAG_DI,1,0),'0');
+                l_stmt := 27;
+                l_line := l_line || nvl(lpad(r_export_gms.DISPO_TAG_MI,1,0),'0');
+                l_stmt := 28;
+                l_line := l_line || nvl(lpad(r_export_gms.DISPO_TAG_DO,1,0),'0');
+                l_stmt := 29;
+                l_line := l_line || nvl(lpad(r_export_gms.DISPO_TAG_FR,1,0),'0');
+                l_stmt := 30;
+                l_line := l_line || nvl(lpad(r_export_gms.DISPO_TAG_SA,1,0),'0');
+                l_stmt := 31;
+                l_line := l_line || nvl(lpad(r_export_gms.DISPO_TAG_SO,1,0),'0');
+                l_stmt := 32;
+                l_line := l_line || nvl(lpad(r_export_gms.LIEF_ZEIT,3,0),'000');
+                l_stmt := 33;
+                l_line := l_line || nvl(lpad(r_export_gms.LIEFDAT_SA_KZ,1,0),'0');
+                l_stmt := 34;
+                l_line := l_line || nvl(lpad(r_export_gms.LIEFDAT_SO_KZ,1,0),'0');
+                l_stmt := 35;
+                l_line := l_line || nvl(lpad(r_export_gms.DISPODAT_SA_KZ,1,0),'0');
+                l_stmt := 36;
+                l_line := l_line || nvl(lpad(r_export_gms.DISPODAT_SO_KZ,1,0),'0');
+                l_stmt := 37;
+                l_line := l_line || nvl(lpad(r_export_gms.LT2_MO,1,0),'0');
+                l_stmt := 38;
+                l_line := l_line || nvl(lpad(r_export_gms.LT2_DI,1,0),'0');
+                l_stmt := 39;
+                l_line := l_line || nvl(lpad(r_export_gms.LT2_MI,1,0),'0');
+                l_stmt := 40;
+                l_line := l_line || nvl(lpad(r_export_gms.LT2_DO,1,0),'0');
+                l_stmt := 41;
+                l_line := l_line || nvl(lpad(r_export_gms.LT2_FR,1,0),'0');
+                l_stmt := 42;
+                l_line := l_line || nvl(lpad(r_export_gms.LT2_SA,1,0),'0');
+                l_stmt := 43;
+                l_line := l_line || nvl(lpad(r_export_gms.LT2_SO,1,0),'0');
+                l_stmt := 44;
+                if r_export_gms.LIEF_ZEIT_MO is null then
+                	l_line := l_line || '   ';
+                else
+                	l_line := l_line || lpad(r_export_gms.LIEF_ZEIT_MO,3,0);
+                end if;
+                l_stmt := 45;
+                if r_export_gms.LIEF_ZEIT_DI is null then
+                	l_line := l_line || '   ';
+                else
+                	l_line := l_line || lpad(r_export_gms.LIEF_ZEIT_DI,3,0);
+                end if;
+                l_stmt := 46;
+                if r_export_gms.LIEF_ZEIT_MI is null then
+                	l_line := l_line || '   ';
+                else
+                	l_line := l_line || lpad(r_export_gms.LIEF_ZEIT_MI,3,0);
+                end if;
+                l_stmt := 47;
+                if r_export_gms.LIEF_ZEIT_DO is null then
+                	l_line := l_line || '   ';
+                else
+                	l_line := l_line || lpad(r_export_gms.LIEF_ZEIT_DO,3,0);
+                end if;
+                l_stmt := 48;
+                if r_export_gms.LIEF_ZEIT_FR is null then
+                	l_line := l_line || '   ';
+                else
+                	l_line := l_line || lpad(r_export_gms.LIEF_ZEIT_FR,3,0);
+                end if;
+                l_stmt := 49;
+                if r_export_gms.LIEF_ZEIT_SA is null then
+                	l_line := l_line || '   ';
+                else
+                	l_line := l_line || lpad(r_export_gms.LIEF_ZEIT_SA,3,0);
+                end if;
+                l_stmt := 50;
+                if r_export_gms.LIEF_ZEIT_SO is null then
+                	l_line := l_line || '   ';
+                else
+                	l_line := l_line || lpad(r_export_gms.LIEF_ZEIT_SO,3,0);
+                end if;
+                l_stmt := 51;
+
+/*
+                l_line := l_line || nvl(lpad(r_export_gms.LIEF_ZEIT_MO,3,0),'   ');         --#4   --#5
+                l_stmt := 45;
+                l_line := l_line || nvl(lpad(r_export_gms.LIEF_ZEIT_DI,3,0),'   ');         --#4   --#5
+                l_stmt := 46;
+                l_line := l_line || nvl(lpad(r_export_gms.LIEF_ZEIT_MI,3,0),'   ');         --#4   --#5
+                l_stmt := 47;
+                l_line := l_line || nvl(lpad(r_export_gms.LIEF_ZEIT_DO,3,0),'   ');         --#4   --#5
+                l_stmt := 48;
+                l_line := l_line || nvl(lpad(r_export_gms.LIEF_ZEIT_FR,3,0),'   ');         --#4   --#5
+                l_stmt := 49;
+                l_line := l_line || nvl(lpad(r_export_gms.LIEF_ZEIT_SA,3,0),'   ');         --#4   --#5
+                l_stmt := 50;
+                l_line := l_line || nvl(lpad(r_export_gms.LIEF_ZEIT_SO,3,0),'   ');         --#4   --#5
+                l_stmt := 51;
+*/
+
+                -- write line
+                UTL_FILE.put_line(v_file,l_line);
+                -- update processed records
+                UPDATE zb_t_export_gms
+                SET trans_in_kz = 2
+                WHERE CURRENT OF c_export_gms;
+            END LOOP;
+            COMMIT;
+            ZB010K01.log_msg(l_mld_typ ,'ENDE',k_prio.INFO);
+        -- close file
+        UTL_FILE.FCLOSE(v_file);
+        -- create OK-file
+        v_file := UTL_FILE.FOPEN(l_pfad, l_filename||'.OK', 'w');
+        UTL_FILE.FCLOSE(v_file);
+    END IF;
+    RETURN NULL;
+EXCEPTION
+   WHEN UTL_FILE.INVALID_PATH THEN
+      ROLLBACK;
+      DBMS_OUTPUT.PUT_LINE('INVALID_PATH');
+      ZB010K01.log_msg(l_mld_typ ,'INVALID_PATH',k_prio.FATAL);
+      RETURN 'ERROR: INVALID_PATH ' || l_pfad || '-' || l_filename;
+   WHEN UTL_FILE.INVALID_MODE THEN
+      ROLLBACK;
+      DBMS_OUTPUT.PUT_LINE('INVALID_MODE');
+      ZB010K01.log_msg(l_mld_typ ,'INVALID_MODEv',k_prio.FATAL);
+      RETURN 'ERROR: INVALID_MODE ' || l_pfad || '-' || l_filename;
+   WHEN UTL_FILE.INVALID_FILEHANDLE THEN
+      ROLLBACK;
+      DBMS_OUTPUT.PUT_LINE('INVALID_filehandle');
+      ZB010K01.log_msg(l_mld_typ ,'INVALID_filehandle',k_prio.FATAL);
+      RETURN 'ERROR: INVALID_filehandle ' || l_pfad || '-' || l_filename;
+   WHEN UTL_FILE.INVALID_OPERATION THEN
+      ROLLBACK;
+      DBMS_OUTPUT.PUT_LINE('INVALID_OPERATION');
+      ZB010K01.log_msg(l_mld_typ ,'INVALID_filehandle',k_prio.FATAL);
+      RETURN 'ERROR: INVALID_OPERATION ' || l_pfad || '-' || l_filename;
+   WHEN UTL_FILE.WRITE_ERROR THEN
+      ROLLBACK;
+      DBMS_OUTPUT.PUT_LINE('WRITE_ERROR ');
+      ZB010K01.log_msg(l_mld_typ ,'WRITE_ERROR',k_prio.FATAL);
+      RETURN 'ERROR: WRITE_ERROR ' || l_pfad || '-' || l_filename;
+   WHEN UTL_FILE.READ_ERROR THEN
+      ROLLBACK;
+      DBMS_OUTPUT.PUT_LINE('READ_ERROR');
+      ZB010K01.log_msg(l_mld_typ ,'READ_ERROR',k_prio.FATAL);
+      RETURN 'ERROR: READ_ERROR ' || l_pfad || '-' || l_filename;
+   WHEN UTL_FILE.INTERNAL_ERROR THEN
+      ROLLBACK;
+      DBMS_OUTPUT.PUT_LINE('INTERNAL_ERROR');
+      ZB010K01.log_msg(l_mld_typ ,'INTERNAL_ERROR',k_prio.FATAL);
+      RETURN 'ERROR: INTERNAL_ERROR ' || l_pfad || '-' || l_filename;
+   WHEN OTHERS THEN
+      ROLLBACK;
+      DBMS_OUTPUT.PUT_LINE('UNKNOWN');
+      DBMS_OUTPUT.PUT_LINE(SQLERRM||l_stmt||'   '||l_line);
+      ZB010K01.log_msg(l_mld_typ ,'UNKNOWN',k_prio.FATAL);
+      IF UTL_FILE.IS_OPEN(v_file) THEN
+        UTL_FILE.FCLOSE(v_file);
+      END IF;
+      BEGIN
+        UTL_FILE.FREMOVE(l_pfad, l_filename);
+      EXCEPTION
+        WHEN OTHERS THEN
+          DBMS_OUTPUT.PUT_LINE('UNKNOWN_FREMOVE');
+          DBMS_OUTPUT.PUT_LINE(SQLERRM||l_stmt||'   '||l_line);
+          ZB010K01.log_msg(l_mld_typ ,'UNKNOWN',k_prio.FATAL);
+      END;
+      RETURN 'ERROR: UNKNOWN ' || l_pfad || '-' || l_filename;
+END export_to_gms;
+
+
+/*
+FUNCTION mfr_resend_os_test ( pi_stichtag        DATE   DEFAULT SYSDATE
+                                , pi_store_hier_lfd             NUMBER
+                                ) RETURN VARCHAR2
+IS
+BEGIN
+  RETURN NULL;
+EXCEPTION
+WHEN OTHERS THEN
+  NULL;
+END;
+*/
+
+FUNCTION os_resend ( pi_stichtag        DATE   DEFAULT SYSDATE
+                   , pi_store_hier_lfd             NUMBER DEFAULT NULL
+                   ) RETURN VARCHAR2
+IS
+
+l_stmt NUMBER(9)              := 0;
+l_mld_typ VARCHAR2(20)        := k_mld_typ.OS_RESEND;
+l_rc  VARCHAR2(4000)          := NULL;
+l_ret_value VARCHAR2(4000)    := NULL;
+
+TYPE c_valid_bkz_type IS REF CURSOR;
+TYPE r_valid_bkz_type IS RECORD (
+      vl              rt_bkz2.vl%TYPE
+    , hier_lfd        rt_bkz2.hier_lfd%TYPE
+    );
+
+c_valid_bkz  c_valid_bkz_type;
+r_valid_bkz  r_valid_bkz_type;
+l_valid_sl      VARCHAR2(512) := NULL;
+l_statement     VARCHAR2(2000) := NULL;
+l_stichtag      DATE := NULL;
+
+BEGIN
+	-- write Start Message into ZB_T_MELDUNGEN
+  ZB010K01.log_msg(l_mld_typ ,'OS Resend START - pi_stichtag='||to_char(pi_stichtag,
+  'dd.mm.yyyy')||' / pi_store_hier_lfd='||pi_store_hier_lfd,k_prio.INFO);
+
+  l_stmt := 10;
+
+  --if stichtag was not given then use the current day
+  IF pi_stichtag IS NULL THEN
+    l_stichtag := TRUNC(SYSDATE);
+  ELSE
+    l_stichtag := pi_stichtag;
+  END IF;
+
+  -- if no store has been given, then export OS to all available stores else
+  -- only to the given store
+  IF pi_store_hier_lfd IS NULL THEN
+    l_stmt := 20;
+    ZB010K01.log_msg(l_mld_typ ,'Resend OS to multiple stores',k_prio.INFO);
+    -- Get all stores which are available in this country for UFM
+
+    -- first select the valid SLs from the C02_PARAMETERS table because
+    -- from those we need to find the BKZs
+    l_valid_sl := c02k01.c02p01_get_par_c ('ZB'
+                              ,'VALID_SL'
+                              ,NULL);
+    l_stmt := 30;
+    IF l_valid_sl IS NULL THEN
+      l_stmt := 40;
+      -- If there are no valid SLs we cannot return any Store hier_lfds. So return with an error.
+      l_rc := 'ERROR: No valid SLs given in C02_PARAMETERS => VALID_SL. So no SIDs were possible to determine to send the OS to!';
+      ZB010K01.log_msg(l_mld_typ ,l_rc,k_prio.ERROR);
+      RETURN l_rc;
+    ELSE
+      l_stmt := 50;
+      ZB010K01.log_msg(l_mld_typ ,'Valid SLs from C02_PARAMETERS => VALID_SL are: '||l_valid_sl,k_prio.INFO);
+    END IF;
+
+    IF l_rc IS NULL THEN
+      -- no error until now so now start the retrieving the SIDs
+      l_stmt := 60;
+      l_statement := 'SELECT vl, hier_lfd'
+                    ||' FROM zb_rt_bkz2_view'
+                    ||' WHERE TRUNC(to_date('''||to_char(l_stichtag,'DD.MM.YYYY')||''',''DD.MM.YYYY'')) BETWEEN gueltig_ab AND gueltig_bis'
+                    ||' AND kz_wws != 899'
+                    ||' AND vl IN ('||l_valid_sl||')'  -- valid SLs from c02_parameter VALID_SL
+                    ||' AND NVL(kz_schliessung , 0) = 0' -- BKZ is not closed
+                    ||' ORDER BY vl, hier_lfd';
+      l_stmt := 70;
+      OPEN c_valid_bkz FOR l_statement;
+      LOOP
+        FETCH c_valid_bkz INTO r_valid_bkz.vl
+                              ,r_valid_bkz.hier_lfd;
+        EXIT WHEN c_valid_bkz%NOTFOUND;
+        -- export for each found store
+        l_stmt := 80;
+        ZB010K01.log_msg(l_mld_typ ,'Resend OS to multiple stores: Export store: '||r_valid_bkz.hier_lfd,k_prio.INFO);
+        l_ret_value := zb150k01.export_152_orderscheme_resend (l_stichtag, r_valid_bkz.hier_lfd);
+        --l_ret_value := mfr_resend_os_test (l_stichtag, r_valid_bkz.hier_lfd);
+        IF l_rc IS NOT NULL THEN
+          ZB010K01.log_msg(l_mld_typ ,'Error resend OS to multiple stores: Store: '||r_valid_bkz.hier_lfd||' - '||l_ret_value,k_prio.ERROR);
+          l_rc := 'ERROR during the resend of Orderschemas to multiple stores. Please check ZB_T_MELDUNGEN table!';
+        END IF;
+      END LOOP;
+      CLOSE c_valid_bkz;
+    END IF;
+  ELSE
+    l_stmt := 90;
+    --export for a single store
+    ZB010K01.log_msg(l_mld_typ ,'Resend single store: Export store: '||pi_store_hier_lfd,k_prio.INFO);
+    l_ret_value := zb150k01.export_152_orderscheme_resend (l_stichtag, pi_store_hier_lfd);
+    --l_ret_value := mfr_resend_os_test (l_stichtag, pi_store_hier_lfd);
+    l_stmt := 100;
+    IF l_rc IS NOT NULL THEN
+      ZB010K01.log_msg(l_mld_typ ,'Error resend single store: pi_store_hier_lfd: '||pi_store_hier_lfd||' - '||l_ret_value,k_prio.ERROR);
+      l_rc := 'ERROR during the resend of an Orderschema to a single store. Please check ZB_T_MELDUNGEN table!';
+    END IF;
+  END IF;
+  l_stmt := 110;
+ 	-- write End Message into ZB_T_MELDUNGEN
+  ZB010K01.log_msg(l_mld_typ ,'OS Resend END - pi_stichtag='||to_char(pi_stichtag,
+  'dd.mm.yyyy')||' / l_stichtag='||to_char(l_stichtag,'dd.mm.yyyy')||' / pi_store_hier_lfd='||pi_store_hier_lfd,k_prio.INFO);
+
+  RETURN l_rc;
+
+EXCEPTION
+  WHEN OTHERS THEN
+    l_rc := 'WHEN OTHERS (l_stmt='||l_stmt||'): '||SQLERRM;
+  	ZB010K01.log_msg(l_mld_typ ,l_rc,k_prio.FATAL);
+    RETURN l_rc;
+END os_resend;
+
+FUNCTION find_best_menge (pi_menge NUMBER,pi_art NUMBER, pi_gebi NUMBER)
+ RETURN NUMBER
+  IS
+  l_gebi     NUMBER;
+BEGIN
+        select gebi
+       into l_gebi
+       from ma_gebinde c
+      WHERE art_nr = pi_art AND gebi_nr = pi_gebi;
+
+       return pi_menge * l_gebi *100;
+EXCEPTION
+  WHEN OTHERS THEN
+    zb010k01.log_msg ('UFM_STK_CHECK', 'Error in find_best_menge art:'
+                  || pi_art || ' ,gebi: ' || pi_gebi||' menge:'||pi_menge,
+                  k_prio.error, SQLERRM);
+    RETURN pi_menge*100;
+  END find_best_menge;
+  
+procedure checkUFMStock
+is 
+--================================================
+--*   Index  Datum       Name      Beschreibung
+--*     1   15.10.2020     Manoj        UFM-510:Consistency between ufm and mdls stocks
+--=================================================
+l_mld_typ varchar2(20) :='UFM_STK_CHECK';
+l_menge NUMBER(11,2);
+L_MDLS_REC T_MDLS_REC;
+
+cursor c_rec
+is 
+select us.* ,ms.menge,ms.SIGN from zb_t_mdls_stock ms, (
+SELECT   MIN (best.sortierung) , 
+         best.art_nr ,
+         best.var  ,
+         best.gebi_nr,
+        best.lager_lief_nr,
+         SUM (best.bestell_menge),
+         SUM (best.liefer_menge),
+         SUM (best.verteilte_menge),
+         SUM (best.gi) ,
+         SUM (best.verteilte_menge) - SUM (best.gi) "pending gi" ,
+         SUM (best.liefer_menge) - SUM (best.gi)  "STOCK",
+         SUM (best.liefer_menge) - SUM (best.gi) - (SUM (best.verteilte_menge) - SUM (best.gi)) "stas" 
+    FROM (
+    SELECT    zpa.sortierung,
+                    zlb.art_nr,
+                    zlb.var,
+                    zlb.gebi_nr,
+                    zlb.subsys_art_nr,
+                    zb.lager_lief_nr,
+                    zb.bestell_nr,
+                    zb.liefer_dat,
+                    zpa.projekt_xd_id,
+                    zlb.bestell_menge,
+                    zlb.liefer_menge,
+                    zlb.verteilte_menge,
+                    (SELECT   NVL(SUM (wa_menge),0)
+                       FROM   zb_bkz_verteilung
+                      WHERE   tid_lief = zb.tid AND art_nr = zlb.art_nr AND var = zlb.var AND gebi_nr = zlb.gebi_nr) gi
+            FROM zb_bestellung zb, zb_lief_bestellung zlb, zb_projektartikel_xd zpa
+           WHERE 1 = 1
+             AND zb.bestell_status = 'EXP'
+             AND zb.bestell_typ = 'STOC'
+
+             AND zlb.tid = zb.tid
+             AND zlb.artikel_status = 'GRE'
+             AND zpa.art_nr = zlb.art_nr
+             AND zpa.var = zlb.var
+             AND zpa.gebi_nr = zlb.gebi_nr 
+             AND zpa.projektartikel_xd_id = zlb.projektartikel_xd_id
+             AND TRUNC(SYSDATE) BETWEEN zpa.gueltig_ab and zpa.gueltig_bis  ) best
+             GROUP BY best.art_nr, best.var, best.gebi_nr,best.lager_lief_nr) us
+             
+             where  1 = 1
+         AND ms.art_nr = us.art_nr
+         AND ms.var = us.var
+         AND ms.gebi_nr = us.gebi_nr
+         AND ms.lager_lief_nr = us.lager_lief_nr
+         and us.stock!=ms.menge
+         and ms.sign='+'
+             ;
+Begin
+zb010k01.log_msg(l_mld_typ ,'START checkUFMStock ' ,k_prio.INFO);
+for n_rec in c_rec
+loop
+ zb010k01.log_msg(l_mld_typ ,'checkUFMStock: found the difference between ufm and mdls stock for the article : '
+                ||n_rec.art_nr||'|'||n_rec.var||'|'||n_rec.gebi_nr||'|'||n_rec.lager_lief_nr||'. ufm stock:'|| n_rec.stock|| ', mdls stock:'|| n_rec.menge||
+                ', sign:'||n_rec.sign||'. Calling AUTOSTOCORR_PHYSICAL_STOCK to correct',k_prio.INFO);
+   l_menge:= find_best_menge(n_rec.menge,n_rec.art_nr,n_rec.gebi_nr);
+
+                l_mdls_rec.lief           :=n_rec.lager_lief_nr;
+                l_mdls_rec.dc             :=n_rec.lager_lief_nr;
+                l_mdls_rec.art            :=trim(to_char(n_rec.art_nr,'0000000'));
+                l_mdls_rec.var            :=trim(to_char(n_rec.var,'000'));
+                l_mdls_rec.gebi           :=trim(to_char(n_rec.gebi_nr,'000'));
+                l_mdls_rec.bestell        :='0000000000';
+                l_mdls_rec.sign           :=n_rec.sign;
+                l_mdls_rec.menge          :=trim(to_char(l_menge,'00000000000'));
+                l_mdls_rec.corr_menge     :='00000000000';
+                l_mdls_rec.corr_typ       :=' ';
+                l_mdls_rec.markt_bestell  :='000000000000';
+                l_mdls_rec.markt   		    :='0000000';
+                l_mdls_rec.flag           :='4';
+                l_mdls_rec.box            :='00000000000';
+                
+                AUTOSTOCORR_PHYSICAL_STOCK(
+    P_MDLS_REC => L_MDLS_REC
+  );
+  
+end loop;
+
+zb010k01.log_msg(l_mld_typ ,'END checkUFMStock ' ,k_prio.INFO);
+EXCEPTION
+    WHEN OTHERS THEN
+       zb010k01.log_msg(l_mld_typ ,'Error while checkUFMStock : '
+                ||' => ERROR :'   ||sqlerrm,k_prio.INFO);
+
+end checkUFMStock;
+
+END ZB100K01;
+/

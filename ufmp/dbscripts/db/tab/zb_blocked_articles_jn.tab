@@ -1,0 +1,49 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_BLOCKED_ARTICLES_JN.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_BLOCKED_ARTICLES_JN
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 16.04.2018  18.1.000   Kalyan           create ZB_BLOCKED_ARTICLES_JN
+
+DECLARE
+  table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_BLOCKED_ARTICLES_JN' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+		CREATE TABLE ZB_BLOCKED_ARTICLES_JN 
+		(
+		JN_OPERATION      CHAR(3 CHAR),
+		JN_ORACLE_USER    VARCHAR2(30 CHAR),
+		JN_DATETIME       DATE,
+		JN_NOTES          VARCHAR2(240 CHAR),
+		JN_APPLN          VARCHAR2(35 CHAR),
+		JN_SESSION        NUMBER(38),
+		ART_NR            NUMBER(7),
+		VAR               NUMBER(3),
+		GEBI_NR           NUMBER(3),
+		HIER_LFD          NUMBER(7),
+		ERST_PERS_NR      VARCHAR2(12),
+		ERST_DAT          DATE,      
+		AEND_PERS_NR      VARCHAR2(12),
+		LETZ_AEND_DAT     DATE
+		)
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+  END;
+
+/

@@ -1,0 +1,304 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_t_markt_sales.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  zb_t_markt_sales
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 22.02.2017  17.2.000   PREM             1EGT224632 - create markt sales
+REM 05.09.2017  17.3.000   PREM             Defect# 42237 -NT prepared suppliers with comma separated.
+REM 10.08.2021   21.2.002  PREM             UFM-667 -GMS store details
+
+DECLARE
+  table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_T_MARKT_SALES' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+  CREATE TABLE zb_t_markt_sales
+  (
+    TRANS_DAT DATE,
+    ART_NR          NUMBER(10,0),
+    VAR             NUMBER(3,0),
+    GEBI_NR         NUMBER(3,0),
+    HIER_LFD        NUMBER(10,0),
+    TOT_SALES       NUMBER(15,3),
+    PROMO_SALES     NUMBER(15,3),
+    STD_SALES       NUMBER(15,3),
+    LAST_RECPT      NUMBER(15,3),
+    LAST_RECPT_CORR NUMBER(15,3),
+    LAST_STK_CORR   NUMBER(15,3),
+    LAST_RECPT_DAT DATE,
+    LAST_RECPT_CORR_DAT DATE,
+    LAST_STK_DAT DATE,
+    NEXT_ORD_DAT DATE,
+    OVER_NEXT_ORD_DAT DATE,
+    NEXT_DEL_DAT_1 DATE,
+    OVER_NEXT_DEL_DAT_1 DATE,
+	 NEXT_DEL_DAT_2 DATE,
+    OVER_NEXT_DEL_DAT_2 DATE,
+    LEAD_TIME       NUMBER,
+    ORDER_DAYS_FLAG VARCHAR2(20 BYTE),
+    DEL_DAYS_FLAG   VARCHAR2(20 BYTE),
+    LIEF_NR         NUMBER(7,0),
+    DEPOT_TRANSFER  NUMBER(7,0),
+    CONSTRAINT HHMS_PK PRIMARY KEY (TRANS_DAT, ART_NR, VAR, GEBI_NR, HIER_LFD))
+   TABLESPACE ZB_D PARTITION BY RANGE
+  (
+    TRANS_DAT
+  )
+  INTERVAL
+  (
+    numtodsinterval(1,''DAY'')
+  )
+   (
+    PARTITION P1 VALUES LESS THAN (TO_DATE('' 2017-02-16 00:00:00'', ''SYYYY-MM-DD HH24:MI:SS'', ''NLS_CALENDAR=GREGORIAN'')) ,
+    PARTITION p2 VALUES LESS THAN (TO_DATE('' 2017-02-17 00:00:00'', ''SYYYY-MM-DD HH24:MI:SS'', ''NLS_CALENDAR=GREGORIAN''))
+   )
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+  END;
+  
+  BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SG_NR') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SG_NR NUMBER(7)';
+		 END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'EKSG_XD_ID') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD EKSG_XD_ID NUMBER(19)';
+    END IF;
+
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'MENGE_STK') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD MENGE_STK NUMBER(15,3)';
+    END IF;
+
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'GMS_ST_NO') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD GMS_ST_NO NUMBER(7)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'PROMO_ID') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD PROMO_ID NUMBER(10)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'PROMO_BUDGET') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD PROMO_BUDGET NUMBER(20,4)';
+    END IF;
+	
+
+  column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SELLOUT_STOCK') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SELLOUT_STOCK NUMBER(20,4)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SELLOUT_STOCK_SALES') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD  SELLOUT_STOCK_SALES NUMBER(20,4)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SELLOUT_DMS') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SELLOUT_DMS NUMBER(20,4)';
+    END IF;
+	
+    column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SHRINKAGE_PRICE_VAL_7') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SHRINKAGE_PRICE_VAL_7 NUMBER(38,4)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SHRINKAGE_PRICE_VAL_28') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SHRINKAGE_PRICE_VAL_28 NUMBER(38,4)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SHRINKAGE_STOC_VAL_7') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SHRINKAGE_STOC_VAL_7 NUMBER(38,4)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SHRINKAGE_STOC_VAL_28') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SHRINKAGE_STOC_VAL_28 NUMBER(38,4)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SHRINKAGE_STOC_QTY_7') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SHRINKAGE_STOC_QTY_7 NUMBER(38,4)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SHRINKAGE_STOC_QTY_28') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SHRINKAGE_STOC_QTY_28 NUMBER(38,4)';
+    END IF;
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SALES_CURR_MON') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SALES_CURR_MON NUMBER(15,3)';
+    END IF;
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SALES_LAST_MON') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SALES_LAST_MON NUMBER(15,3) ';
+    END IF;
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SALES_2_MON_AGO') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SALES_2_MON_AGO NUMBER(15,3)';
+    END IF;
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SALES_THIS_YR') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SALES_THIS_YR NUMBER(15,3)';
+    END IF;
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SALES_LAST_YR') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SALES_LAST_YR NUMBER(15,3)';
+    END IF;
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SALES_11_MON_AGO') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SALES_11_MON_AGO NUMBER(15,3)';
+    END IF;
+	 column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SALES_12_MON_AGO') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+   
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SALES_12_MON_AGO NUMBER(15,3)';
+    END IF;
+	 column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_SALES' AND column_name = 'SALES_13_MON_AGO') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_SALES ADD SALES_13_MON_AGO NUMBER(15,3)';
+    END IF;
+
+	
+	END;
+	
+END;
+/
+
+

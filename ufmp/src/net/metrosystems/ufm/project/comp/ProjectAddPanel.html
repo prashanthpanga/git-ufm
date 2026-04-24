@@ -1,0 +1,115 @@
+<html>
+  <head>
+  </head>
+<wicket:panel>
+	<div class="margin1em">
+		<form wicket:id="AddProForm" name="form">
+				<table class="alignleft width98per valigncenter ufmTable" cellpadding="10">
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="proName"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="proName" class="width220px"></input> </td>
+	         
+	        </tr>        
+	        <tr class="height35">
+	          <td class="width40per"><span class="b"> <wicket:message key="puar"> </wicket:message> </span> </td>
+	          <td>            
+	            <select wicket:id="puar" class="width200px">
+	               <option>116</option>
+	               <option>117</option>
+	            </select> 
+	          </td>
+	          
+	        </tr>
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="validFrom"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="validFrom"></input> </td>
+	        </tr>
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="validUntil"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="validUntil" /> </td>
+	        </tr>  
+	        
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"><wicket:message key="acot1Lnk"/></span>  </td>
+	          <td> <input wicket:id="ascotTime1" class="width70px"></input>
+	          <span  wicket:id ="puarCot1"></span></td>
+	        </tr>
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"><wicket:message key="acot2Lnk"/></span>  </td>
+	          <td> <input wicket:id="ascotTime2" class="width70px"></input>
+	           <span   wicket:id ="puarCot2"></span></td>
+	        </tr>
+	         <tr class="height35">
+	          <td class="width40per"> <span class="b"><wicket:message key="port1"/></span> </td>
+	         <td>  <input wicket:id="cotTime1" class="width70px"></input>
+	          <span   wicket:id ="puarPort1"></span> </td>
+	        </tr> 
+	        
+	         <tr class="height35">
+	          <td class="width40per"> <span class="b"><wicket:message key="port2"/></span></td>
+	          <td><input wicket:id="cotTime2" class="width70px"></input>
+	            <span   wicket:id ="puarPort2"></span></td>
+	        </tr> 
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b" wicket:id="activeSl"></span> </td>
+	          <td> <input type="checkbox" disabled  wicket:id="isActiveSl"></input> </td>
+	        </tr>  
+	         <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="holApprovial"> </wicket:message> </span> </td>
+	          <td> <input type="checkbox"  wicket:id="isApproval"></input> </td>
+	        </tr>  
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="isSplitAllowed"> </wicket:message> </span> </td>
+	          <td> <input type="checkbox"  wicket:id="isSplitAllowed"></input> </td>
+	        </tr>  
+	         <tr class="height35">
+	          <td class="width40per"> <span class="b"> IS AUTOEXPORT</span> </td>
+	          <td> <input type="checkbox"  wicket:id="isAutoExport"></input> </td>
+	        </tr> 
+	        
+	        
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="proType"> </wicket:message> </span> </td>
+	          <td>            
+	            <select wicket:id="proType" class="width200px">
+	               <option>116</option>
+	               <option>117</option>
+	            </select> 
+	          </td>
+	        </tr>  
+	        <tr class="height35">
+	        <td class="width40per"> <span class="b"> <wicket:message key="pushThroughForStas"> </wicket:message> </span> </td>
+	          <td> <input type="checkbox"  wicket:id="pushThroughForStas"></input> </td>
+	        </tr> 
+	         <tr class="height35">
+	        <td class="width40per"> <span class="b"> <wicket:message key="wsexportcheck"> </wicket:message> </span> </td>
+	          <td> <input type="checkbox"  wicket:id="wsexportcheck"></input> </td>
+	        </tr> 
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="moqPercentage"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="moqPercent"/> </td>
+	        </tr> 
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="sqsBoxesAllowed"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="sqsBoxes"/> </td>
+	        </tr>      
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="sqsMultipleDMS"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="sqsDMS"/> </td>
+	        </tr> 
+	        
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="sqsMaxSB"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="sqsSB"/> </td>
+	        </tr> 
+	      </table>
+	      <br/>
+	      		      
+      <table class="alignleft width98per valigncenter ufmTable">
+         <tr>  <td class="centerAligned"> <a href="#" wicket:id="Save"><img src="./img/icons/button_ok.png" /></a> &nbsp;&nbsp; 
+             <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a> </td> </tr>
+      </table> 			
+		</form>
+	</div>
+</wicket:panel>
+</html>

@@ -1,0 +1,525 @@
+CREATE OR REPLACE PACKAGE BODY ZB600K01
+IS
+
+/*==============================================================================
+
+Version      Date          Name            Details
+15.1.200.1   06.04.2015    B.Oprea         1EGT155780 - UFM Process exclude not operative stores (such as MMS DC, Siebel etc)
+											 Replaced rt_bkz2 with zb_rt_bkz2_view
+==============================================================================*/
+  cursor c_max_lead_time( pi_project_id in number, pi_hier_lfd in number, pi_eksg in number, pi_date in date)
+                                        is
+    select nvl(MAX(orderschem0_.lieferzeit2), MAX(orderschem0_.lieferzeit1))
+    from ZB_BEST_SCHEMA_HIER_LIEF_WO_XD orderschem0_,
+      ZB_BEST_SCHEMA_ART_VL_XD orderschem1_
+    inner join ZB_BEST_SCHEMA_ARTIKEL_XD orderschem4_
+    on orderschem1_.BEST_SCHEMA_ARTIKEL_XD_ID=orderschem4_.BEST_SCHEMA_ARTIKEL_XD_ID
+    inner join ZB_BEST_SCHEMA_XD orderschem6_
+    on orderschem4_.BEST_SCHEMA_XD_ID=orderschem6_.BEST_SCHEMA_XD_ID
+    inner join ZB_BEST_SCHEMA_GRP_XD orderschem7_
+    on orderschem6_.BEST_SCHEMA_GRP_XD_ID=orderschem7_.BEST_SCHEMA_GRP_XD_ID
+    inner join ZB_BEST_SCHEMA_GRP_VL_XD orderschem5_
+    on orderschem1_.BEST_SCHEMA_GRP_VL_XD_ID=orderschem5_.BEST_SCHEMA_GRP_VL_XD_ID,
+      ZB_PROJEKTARTIKEL_XD projectxda2_
+    inner join ZB_PROJEKTE_XD projectxd8_
+    on projectxda2_.PROJEKT_XD_ID=projectxd8_.PROJEKT_XD_ID,
+      ZB_PROJEKT_ART_VL_XD projectxda3_
+    inner join ZB_PROJEKTE_VL_XD projectxds9_
+    on projectxda3_.PROJEKT_VL_XD_ID=projectxds9_.PROJEKT_VL_XD_ID,
+      ZB_VL saleslineu10_,
+      ZB_VL saleslineu11_,
+      ZB_EKSG_XD puarused12_,
+      ZB_EKSG_XD puarused13_
+    where orderschem5_.VL_ID                  =saleslineu10_.VL_ID
+    and projectxds9_.VL_ID                    =saleslineu11_.VL_ID
+    and orderschem7_.EKSG_XD_ID               =puarused12_.EKSG_XD_ID
+    and projectxd8_.EKSG_XD_ID                =puarused13_.EKSG_XD_ID
+    and orderschem4_.art_nr                   =projectxda2_.art_nr
+    and orderschem4_.gebi_nr                  =projectxda2_.gebi_nr
+    and orderschem4_.var                      =projectxda2_.var
+    and orderschem1_.BEST_SCHEMA_ARTIKEL_XD_ID=orderschem4_.BEST_SCHEMA_ARTIKEL_XD_ID
+    and saleslineu10_.hier_lfd                = pi_hier_lfd
+    and orderschem0_.BEST_SCHEMA_XD_ID        =orderschem6_.BEST_SCHEMA_XD_ID
+    and projectxda3_.PROJEKTARTIKEL_XD_ID     =projectxda2_.PROJEKTARTIKEL_XD_ID
+    and projectxd8_.PROJEKT_XD_ID             = pi_project_id
+    and saleslineu11_.hier_lfd                = pi_hier_lfd
+    and (pi_date between orderschem6_.gueltig_ab and orderschem6_.gueltig_bis)
+    and (pi_date between projectxda2_.gueltig_ab and projectxda2_.gueltig_bis)
+    and (pi_date between projectxda3_.gueltig_ab and projectxda3_.gueltig_bis)
+    and projectxda3_.export_kz <>2
+    and puarused12_.eksg        = pi_eksg
+    and puarused13_.eksg        = pi_eksg
+    and (orderschem0_.hier_lfd in
+      (select distinct store14_.HIER_LFD
+      from
+        (SELECT *
+        FROM zb_rt_bkz2_view
+        WHERE trunc(sysdate) BETWEEN gueltig_ab AND gueltig_bis
+        AND NVL(kz_schliessung,0) = 0
+        AND NVL(kz_bkz_art,0)     = 0
+        ) store14_,
+      (SELECT VL,
+        VL as VL_PK,
+        GUELTIG_AB,
+        GUELTIG_AB as GUELTIG_AB_PK,
+        GUELTIG_BIS,
+        HIER_LFD,
+        VL_BEZ,
+        KZ_WWS,
+        KZ_APPLIKATION,
+        ERST_DAT,
+        LETZ_AEND_DAT,
+        ERST_PERS_NR,
+        AEND_PERS_NR,
+        LAND_SL,
+        SPRACH_KZ
+      FROM RT_VL2
+      WHERE KZ_WWS != 899
+      ) salesline15_
+    where store14_.vl=salesline15_.vl
+    and (pi_date between salesline15_.gueltig_ab and salesline15_.gueltig_bis)
+    and (pi_date between store14_.gueltig_ab and store14_.gueltig_bis)
+    and salesline15_.hier_lfd=pi_hier_lfd
+      )
+    or orderschem0_.hier_lfd                    =pi_hier_lfd);
+    cursor c_delivery_day_markt( pi_project_id in number, pi_hier_lfd in number, pi_eksg in number, pi_date in date)
+                                               is
+      select orderschem0_.BEST_SCHEMA_HIER_LIEF_WO_XD_ID,
+        orderschem4_.art_nr ,
+        orderschem4_.var ,
+        orderschem4_.gebi_nr ,
+        orderschem6_.BEST_SCHEMA_XD_ID ,
+        --orderschem0_.BEST_SCHEMA_HIER_LIEF_WO_XD_ID     ,
+        orderschem0_.aend_pers_nr ,
+        orderschem0_.erst_dat ,
+        orderschem0_.erst_pers_nr ,
+        orderschem0_.hier_lfd ,
+        orderschem0_.kz_bestelltag_di ,
+        orderschem0_.kz_bestelltag_do ,
+        orderschem0_.kz_bestelltag_fr ,
+        orderschem0_.kz_bestelltag_mi ,
+        orderschem0_.kz_bestelltag_mo ,
+        orderschem0_.kz_bestelltag_sa ,
+        orderschem0_.kz_bestelltag_so ,
+        orderschem0_.kz_zweite_lief_di ,
+        orderschem0_.kz_zweite_lief_do ,
+        orderschem0_.kz_zweite_lief_fr ,
+        orderschem0_.kz_zweite_lief_mi ,
+        orderschem0_.kz_zweite_lief_mo ,
+        orderschem0_.kz_zweite_lief_sa ,
+        orderschem0_.kz_zweite_lief_so ,
+        orderschem0_.letz_aend_dat ,
+        orderschem0_.lieferzeit1 ,
+        orderschem0_.lieferzeit2
+        --orderschem0_.BEST_SCHEMA_XD_ID
+      from ZB_BEST_SCHEMA_HIER_LIEF_WO_XD orderschem0_,
+        ZB_BEST_SCHEMA_ART_VL_XD orderschem1_
+      inner join ZB_BEST_SCHEMA_ARTIKEL_XD orderschem4_
+      on orderschem1_.BEST_SCHEMA_ARTIKEL_XD_ID=orderschem4_.BEST_SCHEMA_ARTIKEL_XD_ID
+      inner join ZB_BEST_SCHEMA_XD orderschem6_
+      on orderschem4_.BEST_SCHEMA_XD_ID=orderschem6_.BEST_SCHEMA_XD_ID
+      inner join ZB_BEST_SCHEMA_GRP_XD orderschem7_
+      on orderschem6_.BEST_SCHEMA_GRP_XD_ID=orderschem7_.BEST_SCHEMA_GRP_XD_ID
+      inner join ZB_BEST_SCHEMA_GRP_VL_XD orderschem5_
+      on orderschem1_.BEST_SCHEMA_GRP_VL_XD_ID=orderschem5_.BEST_SCHEMA_GRP_VL_XD_ID,
+        ZB_PROJEKTARTIKEL_XD projectxda2_
+      inner join ZB_PROJEKTE_XD projectxd8_
+      on projectxda2_.PROJEKT_XD_ID=projectxd8_.PROJEKT_XD_ID,
+        ZB_PROJEKT_ART_VL_XD projectxda3_
+      inner join ZB_PROJEKTE_VL_XD projectxds9_
+      on projectxda3_.PROJEKT_VL_XD_ID=projectxds9_.PROJEKT_VL_XD_ID,
+        ZB_VL saleslineu10_,
+        ZB_VL saleslineu11_,
+        ZB_EKSG_XD puarused12_,
+        ZB_EKSG_XD puarused13_
+      where orderschem5_.VL_ID                  =saleslineu10_.VL_ID
+      and projectxds9_.VL_ID                    =saleslineu11_.VL_ID
+      and orderschem7_.EKSG_XD_ID               =puarused12_.EKSG_XD_ID
+      and projectxd8_.EKSG_XD_ID                =puarused13_.EKSG_XD_ID
+      and orderschem4_.art_nr                   =projectxda2_.art_nr
+      and orderschem4_.gebi_nr                  =projectxda2_.gebi_nr
+      and orderschem4_.var                      =projectxda2_.var
+      and orderschem1_.BEST_SCHEMA_ARTIKEL_XD_ID=orderschem4_.BEST_SCHEMA_ARTIKEL_XD_ID
+      and saleslineu10_.hier_lfd                =pi_hier_lfd
+      and orderschem0_.BEST_SCHEMA_XD_ID        =orderschem6_.BEST_SCHEMA_XD_ID
+      and projectxda3_.PROJEKTARTIKEL_XD_ID     =projectxda2_.PROJEKTARTIKEL_XD_ID
+      and projectxd8_.PROJEKT_XD_ID             =pi_project_id
+      and saleslineu11_.hier_lfd                =pi_hier_lfd
+      and (pi_date between orderschem6_.gueltig_ab and orderschem6_.gueltig_bis)
+      and (pi_date between projectxda2_.gueltig_ab and projectxda2_.gueltig_bis)
+      and (pi_date between projectxda3_.gueltig_ab and projectxda3_.gueltig_bis)
+      and projectxda3_.export_kz <>2
+      and puarused12_.eksg        =pi_eksg
+      and puarused13_.eksg        =pi_eksg
+      and (orderschem0_.hier_lfd in
+        (select distinct store14_.HIER_LFD
+        from
+          (SELECT *
+          FROM zb_rt_bkz2_view
+          WHERE trunc(sysdate) BETWEEN gueltig_ab AND gueltig_bis
+          AND NVL(kz_schliessung,0) = 0
+          AND NVL(kz_bkz_art,0)     = 0
+          ) store14_,
+        (SELECT VL,
+          VL as VL_PK,
+          GUELTIG_AB,
+          GUELTIG_AB as GUELTIG_AB_PK,
+          GUELTIG_BIS,
+          HIER_LFD,
+          VL_BEZ,
+          KZ_WWS,
+          KZ_APPLIKATION,
+          ERST_DAT,
+          LETZ_AEND_DAT,
+          ERST_PERS_NR,
+          AEND_PERS_NR,
+          LAND_SL,
+          SPRACH_KZ
+        FROM RT_VL2
+        WHERE KZ_WWS != 899
+        ) salesline15_
+      where store14_.vl=salesline15_.vl
+      and (pi_date between salesline15_.gueltig_ab and salesline15_.gueltig_bis)
+      and (pi_date between store14_.gueltig_ab and store14_.gueltig_bis)
+      and salesline15_.hier_lfd=pi_hier_lfd
+        ));
+      cursor c_delivery_day_vl( pi_project_id in number, pi_hier_lfd in number, pi_eksg in number, pi_date in date)
+                                              is
+        select distinct store4_.HIER_LFD ,
+          orderschem0_.BEST_SCHEMA_HIER_LIEF_WO_XD_ID ,
+          orderschem6_.art_nr ,
+          orderschem6_.var ,
+          orderschem6_.gebi_nr ,
+          orderschem8_.BEST_SCHEMA_XD_ID ,
+          --orderschem0_.BEST_SCHEMA_HIER_LIEF_WO_XD_ID ,
+          orderschem0_.aend_pers_nr ,
+          orderschem0_.erst_dat ,
+          orderschem0_.erst_pers_nr ,
+          --orderschem0_.hier_lfd                       ,
+          orderschem0_.kz_bestelltag_di ,
+          orderschem0_.kz_bestelltag_do ,
+          orderschem0_.kz_bestelltag_fr ,
+          orderschem0_.kz_bestelltag_mi ,
+          orderschem0_.kz_bestelltag_mo ,
+          orderschem0_.kz_bestelltag_sa ,
+          orderschem0_.kz_bestelltag_so ,
+          orderschem0_.kz_zweite_lief_di ,
+          orderschem0_.kz_zweite_lief_do ,
+          orderschem0_.kz_zweite_lief_fr ,
+          orderschem0_.kz_zweite_lief_mi ,
+          orderschem0_.kz_zweite_lief_mo ,
+          orderschem0_.kz_zweite_lief_sa ,
+          orderschem0_.kz_zweite_lief_so ,
+          orderschem0_.letz_aend_dat ,
+          orderschem0_.lieferzeit1 ,
+          orderschem0_.lieferzeit2
+          --orderschem0_.BEST_SCHEMA_XD_ID
+        from ZB_BEST_SCHEMA_HIER_LIEF_WO_XD orderschem0_,
+          ZB_BEST_SCHEMA_ART_VL_XD orderschem1_
+        inner join ZB_BEST_SCHEMA_ARTIKEL_XD orderschem6_
+        on orderschem1_.BEST_SCHEMA_ARTIKEL_XD_ID=orderschem6_.BEST_SCHEMA_ARTIKEL_XD_ID
+        inner join ZB_BEST_SCHEMA_XD orderschem8_
+        on orderschem6_.BEST_SCHEMA_XD_ID=orderschem8_.BEST_SCHEMA_XD_ID
+        inner join ZB_BEST_SCHEMA_GRP_XD orderschem9_
+        on orderschem8_.BEST_SCHEMA_GRP_XD_ID=orderschem9_.BEST_SCHEMA_GRP_XD_ID
+        inner join ZB_BEST_SCHEMA_GRP_VL_XD orderschem7_
+        on orderschem1_.BEST_SCHEMA_GRP_VL_XD_ID=orderschem7_.BEST_SCHEMA_GRP_VL_XD_ID,
+          ZB_PROJEKTARTIKEL_XD projectxda2_
+        inner join ZB_PROJEKTE_XD projectxd10_
+        on projectxda2_.PROJEKT_XD_ID=projectxd10_.PROJEKT_XD_ID,
+          ZB_PROJEKT_ART_VL_XD projectxda3_
+        inner join ZB_PROJEKTE_VL_XD projectxds11_
+        on projectxda3_.PROJEKT_VL_XD_ID=projectxds11_.PROJEKT_VL_XD_ID,
+          (SELECT *
+          FROM zb_rt_bkz2_view
+          WHERE trunc(sysdate) BETWEEN gueltig_ab AND gueltig_bis
+          AND NVL(kz_schliessung,0) = 0
+          AND NVL(kz_bkz_art,0)     = 0
+          ) store4_,
+        (SELECT VL,
+          VL as VL_PK,
+          GUELTIG_AB,
+          GUELTIG_AB as GUELTIG_AB_PK,
+          GUELTIG_BIS,
+          HIER_LFD,
+          VL_BEZ,
+          KZ_WWS,
+          KZ_APPLIKATION,
+          ERST_DAT,
+          LETZ_AEND_DAT,
+          ERST_PERS_NR,
+          AEND_PERS_NR,
+          LAND_SL,
+          SPRACH_KZ
+        FROM RT_VL2
+        WHERE KZ_WWS != 899
+        ) salesline5_,
+        ZB_VL saleslineu12_,
+        ZB_VL saleslineu13_,
+        ZB_EKSG_XD puarused14_,
+        ZB_EKSG_XD puarused15_
+      where orderschem7_.VL_ID                  =saleslineu12_.VL_ID
+      and projectxds11_.VL_ID                   =saleslineu13_.VL_ID
+      and orderschem9_.EKSG_XD_ID               =puarused14_.EKSG_XD_ID
+      and projectxd10_.EKSG_XD_ID               =puarused15_.EKSG_XD_ID
+      and orderschem6_.art_nr                   =projectxda2_.art_nr
+      and orderschem6_.gebi_nr                  =projectxda2_.gebi_nr
+      and orderschem6_.var                      =projectxda2_.var
+      and orderschem1_.BEST_SCHEMA_ARTIKEL_XD_ID=orderschem6_.BEST_SCHEMA_ARTIKEL_XD_ID
+      and saleslineu12_.hier_lfd                =pi_hier_lfd
+      and orderschem0_.BEST_SCHEMA_XD_ID        =orderschem8_.BEST_SCHEMA_XD_ID
+      and projectxda3_.PROJEKTARTIKEL_XD_ID     =projectxda2_.PROJEKTARTIKEL_XD_ID
+      and projectxd10_.PROJEKT_XD_ID            =pi_project_id
+      and saleslineu13_.hier_lfd                =pi_hier_lfd
+      and (pi_date between orderschem8_.gueltig_ab and orderschem8_.gueltig_bis)
+      and (pi_date between projectxda2_.gueltig_ab and projectxda2_.gueltig_bis)
+      and (pi_date between projectxda3_.gueltig_ab and projectxda3_.gueltig_bis)
+      and (pi_date between salesline5_.gueltig_ab and salesline5_.gueltig_bis)
+      and (pi_date between store4_.gueltig_ab and store4_.gueltig_bis)
+      and projectxda3_.export_kz<>2
+      and puarused14_.eksg       =pi_eksg
+      and puarused15_.eksg       =pi_eksg
+      and orderschem0_.hier_lfd  =pi_hier_lfd
+      and store4_.vl             =salesline5_.vl
+      and salesline5_.hier_lfd   =pi_hier_lfd;
+
+      r_delivery_day_markt c_delivery_day_markt%rowtype;
+      r_delivery_day_vl c_delivery_day_vl%rowtype;
+      --
+      -- todo
+      --
+    function is_store_holiday
+      (
+        pi_date      in date,
+        pi_date_calc in date,
+        pi_hier_lfd  in number )
+      return boolean
+    is
+      l_return              boolean;
+      l_heute_feiertag      number;
+      l_bul_heute_feiertag  number;
+      l_bkz_heute_feiertag  number;
+      l_ret                 varchar2(2000);
+    begin
+      l_return  := false;
+      for r_bkz in
+      ( SELECT DISTINCT bkz.bkz_lfd,
+        bkz.hier_lfd
+      FROM zb_rt_bkz2_view bkz,
+        rt_vl2 vl
+      WHERE bkz.vl    = vl.vl
+      AND vl.hier_lfd = pi_hier_lfd
+      AND (TRUNC(SYSDATE) BETWEEN bkz.gueltig_ab AND bkz.gueltig_bis
+      OR TRUNC(SYSDATE) <= bkz.gueltig_ab)
+      AND (TRUNC(SYSDATE) BETWEEN vl.gueltig_ab AND vl.gueltig_bis
+      OR TRUNC(SYSDATE)            <= vl.gueltig_ab)
+      AND bkz.kz_bkz_art            = 0
+      AND NVL(bkz.kz_schliessung,0) = 0
+      AND NVL(bkz.kz_bkz_art,0)     = 0
+      )
+      loop
+        BD100K00.get_heute_feiertag( pi_date, l_heute_feiertag, 7, l_ret );
+        BD100K00.GET_BUL_HEUTE_FEIERTAG( r_bkz.bkz_lfd, pi_date, l_bul_heute_feiertag, l_ret );
+        BD100K00.GET_BKZ_HEUTE_FEIERTAG( r_bkz.bkz_lfd, pi_date, l_bkz_heute_feiertag, l_ret );
+
+        if ( l_heute_feiertag = 1 or l_bul_heute_feiertag = 1 or l_bkz_heute_feiertag = 1 ) then
+          l_return := true;
+        end if;
+      end loop;
+      return l_return;
+    exception
+    when others then
+      return false;
+    end;
+    --
+    -- todo
+    --
+  function check_if_valid_order_day
+    (
+      pi_date               in date,
+      pi_date_calc          in date,
+      pi_dispo_sa           in number,
+      pi_dispo_so           in number,
+      pi_check_1st_delivery in number,
+      pi_check_2nd_delivery in number)
+    return boolean
+  is
+  begin
+    return true;
+  exception
+  when others then
+    return false;
+  end;
+  --
+procedure calculate_delivery_information
+  (
+    pi_date               in date,
+    pi_date_calc          in date,
+    pi_lead_time1         in number,
+    pi_lead_time2         in number,
+    pi_delivery_sa        in number,
+    pi_delivery_so        in number,
+    pi_dispo_sa           in number,
+    pi_dispo_so           in number,
+    pi_delivery_day_rec   in out zb600b01_rec_delivery_day )
+                          is
+  l_delivery_moved number := 0;
+  l_order_day date        := pi_date;
+  l_i number              := 0;
+begin
+  if ( pi_lead_time1 is not null and check_if_valid_order_day( pi_date, pi_date_calc, pi_dispo_sa, pi_dispo_so, 1, 0 ) ) then
+    l_i              := 0;
+    while ( l_i       < pi_lead_time1 )
+    loop
+      l_order_day                                                                                                         := l_order_day + 1;
+      l_i                                                                                                                 := l_i         + 1;
+      if ( is_store_holiday( l_order_day, pi_date_calc, pi_delivery_day_rec.storeHierLfd ) or ( to_char( l_order_day, '' ) = 'SA' and pi_delivery_sa = 1 ) or ( to_char( l_order_day, '' ) = 'SU' and pi_delivery_so = 1 ) ) then
+        l_delivery_moved                                                                                                  := 1;
+        l_i                                                                                                               := l_i - 1;
+      end if;
+    end loop;
+    pi_delivery_day_rec.firstdeliverydate      := l_order_day;
+    pi_delivery_day_rec.firstDeliveryDateMoved := l_delivery_moved;
+  else
+    pi_delivery_day_rec.firstdeliverydate      := null;
+    pi_delivery_day_rec.firstDeliveryDateMoved := 0;
+    if ( is_store_holiday( pi_date, pi_date_calc, pi_delivery_day_rec.storeHierLfd ) ) then
+      pi_delivery_day_rec.isOrderDayHoliday := 1;
+    end if;
+  end if;
+  if ( pi_lead_time2 is not null and check_if_valid_order_day( pi_date, pi_date_calc, pi_dispo_sa, pi_dispo_so, 0, 1 ) ) then
+    l_i              := 0;
+    while ( l_i       < pi_lead_time2 )
+    loop
+      l_order_day                                                                                                         := l_order_day + 1;
+      l_i                                                                                                                 := l_i         + 1;
+      if ( is_store_holiday( l_order_day, pi_date_calc, pi_delivery_day_rec.storeHierLfd ) or ( to_char( l_order_day, '' ) = 'SA' and pi_delivery_sa = 1 ) or ( to_char( l_order_day, '' ) = 'SU' and pi_delivery_so = 1 ) ) then
+        l_delivery_moved                                                                                                  := 1;
+        l_i                                                                                                               := l_i - 1;
+      end if;
+    end loop;
+    pi_delivery_day_rec.seconddeliverydate      := l_order_day;
+    pi_delivery_day_rec.secondDeliveryDateMoved := l_delivery_moved;
+  else
+    pi_delivery_day_rec.seconddeliverydate      := null;
+    pi_delivery_day_rec.secondDeliveryDateMoved := 0;
+    if ( is_store_holiday( pi_date, pi_date_calc, pi_delivery_day_rec.storeHierLfd ) ) then
+      pi_delivery_day_rec.isOrderDayHoliday := 1;
+    end if;
+  end if;
+exception
+when others then
+  null;
+end;
+--
+function get_delivery_days
+  (
+    pi_project_id in number,
+    pi_hier_lfd   in number,
+    pi_eksg       in number,
+    pi_order_date in date )
+  return zb600c01_tab_delivery_day pipelined deterministic
+                                                     is
+  l_delivery_day_rec zb600b01_rec_delivery_day       := zb600b01_rec_delivery_day;
+  l_delivery_day_rec_empty zb600b01_rec_delivery_day := zb600b01_rec_delivery_day;
+  --l_delivery_day_tab zb600c01_tab_delivery_day;
+  l_max_lead_time number;
+  l_order_date_calc date;
+  l_lead_time1  number := 0;
+  l_lead_time2  number := 0;
+  l_delivery_sa number := c02k01.c02p02_get_par_n( 'ZB', 'DELIVERYDAY_SATURDAY' );
+  l_delivery_so number := c02k01.c02p02_get_par_n( 'ZB', 'DELIVERYDAY_SUNDAY' );
+  l_dispo_sa    number := c02k01.c02p02_get_par_n( 'ZB', 'DISPODAY_SATURDAY' );
+  l_dispo_so    number := c02k01.c02p02_get_par_n( 'ZB', 'DISPODAY_SUNDAY' );
+  l_index       number := 1;
+  l_pipe        boolean := false;
+  l_stmt        NUMBER;
+begin
+l_stmt := 10;
+  open c_max_lead_time( pi_project_id, pi_hier_lfd, pi_eksg, pi_order_date );
+  fetch c_max_lead_time into l_max_lead_time;
+  close c_max_lead_time;
+l_stmt := 20;
+
+  --l_delivery_day_tab := NULL;
+  l_order_date_calc := trunc( pi_order_date + l_max_lead_time + 7 );
+  open c_delivery_day_markt( pi_project_id, pi_hier_lfd, pi_eksg, pi_order_date );
+  loop
+    fetch c_delivery_day_markt into r_delivery_day_markt;
+    EXIT when c_delivery_day_markt%notfound or c_delivery_day_markt%notfound is null;
+l_stmt := 21;
+    
+    l_delivery_day_rec                                                := l_delivery_day_rec_empty;
+    l_lead_time1                                                      := r_delivery_day_markt.lieferzeit1;
+    l_lead_time2                                                      := r_delivery_day_markt.lieferzeit2;
+    l_delivery_day_rec.isStoreException                               := 1;
+    l_delivery_day_rec.articleNumber                                  := r_delivery_day_markt.art_nr;
+    l_delivery_day_rec.variantNumber                                  := r_delivery_day_markt.var;
+    l_delivery_day_rec.bundleNumber                                   := r_delivery_day_markt.gebi_nr;
+    l_delivery_day_rec.storeHierLfd                                   := r_delivery_day_markt.hier_lfd;
+l_stmt := 25;
+
+    --l_delivery_day_rec.dcHierLfd               := 8;
+    l_delivery_day_rec.orderSchemeID     := r_delivery_day_markt.best_schema_xd_id;
+    l_delivery_day_rec.isOrderDayHoliday := 0;
+l_stmt := 27;
+
+    calculate_delivery_information( pi_order_date, l_order_date_calc, l_lead_time1, l_lead_time2, l_delivery_sa, l_delivery_so, l_dispo_sa, l_dispo_so, l_delivery_day_rec );
+    --l_delivery_day_tab( l_index ) := l_delivery_day_rec;
+    l_index := l_index + 1;
+    pipe row( l_delivery_day_rec );
+  end loop;
+  close c_delivery_day_markt;
+  --
+l_stmt := 30;
+  open c_delivery_day_vl( pi_project_id, pi_hier_lfd, pi_eksg, pi_order_date );
+  loop
+    fetch c_delivery_day_vl into r_delivery_day_vl;
+    exit
+  when c_delivery_day_vl%notfound or c_delivery_day_vl%notfound is null;
+    l_delivery_day_rec                                          := l_delivery_day_rec_empty;
+    l_lead_time1                                                := r_delivery_day_vl.lieferzeit1;
+    l_lead_time2                                                := r_delivery_day_vl.lieferzeit2;
+    l_delivery_day_rec.isStoreException                         := 0;
+    l_delivery_day_rec.articleNumber                            := r_delivery_day_vl.art_nr;
+    l_delivery_day_rec.variantNumber                            := r_delivery_day_vl.var;
+    l_delivery_day_rec.bundleNumber                             := r_delivery_day_vl.gebi_nr;
+    l_delivery_day_rec.storeHierLfd                             := r_delivery_day_vl.hier_lfd;
+    --l_delivery_day_rec.dcHierLfd               := 8;
+    l_delivery_day_rec.orderSchemeID     := r_delivery_day_vl.best_schema_xd_id;
+    l_delivery_day_rec.isOrderDayHoliday := 0;
+    calculate_delivery_information( pi_order_date, l_order_date_calc, l_lead_time1, l_lead_time2, l_delivery_sa, l_delivery_so, l_dispo_sa, l_dispo_so, l_delivery_day_rec );
+    l_pipe := true;
+    /*
+    for i in l_delivery_day_tab.first .. l_delivery_day_tab.last
+    loop
+      if ( ( l_delivery_day_tab(i).storeHierLfd = l_delivery_day_rec.storeHierLfd ) and ( l_delivery_day_tab(i).orderSchemeID = l_delivery_day_rec.orderSchemeID ) ) then
+        l_pipe := false;
+      end if;
+    end loop;
+      */
+  if ( l_pipe ) then
+    pipe row (l_delivery_day_rec );
+  end if;
+  end loop;
+  close c_delivery_day_vl;
+l_stmt := 40;
+
+  return;
+exception
+when others then
+  if c_max_lead_time%isopen then
+    close c_max_lead_time;
+  end if;
+  if c_delivery_day_markt%isopen then
+    close c_delivery_day_markt;
+  end if;
+  if c_delivery_day_vl%isopen then
+    close c_delivery_day_vl;
+  end if;
+  l_delivery_day_rec := l_delivery_day_rec_empty;
+  --PIPE ROW( l_delivery_day_rec );
+  RETURN;
+end;
+END ZB600K01;
+/

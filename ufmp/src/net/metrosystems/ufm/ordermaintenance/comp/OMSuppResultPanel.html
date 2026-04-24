@@ -1,0 +1,32 @@
+<wicket:panel>
+	<form wicket:id="supResultForm">
+		<div wicket:id="supRsltWmc">
+			
+			<table class="ufmTableSupRsltRush width100per">
+				<thead class="backgroundblue">
+					<th class="width6per"></th>
+					<th class="width24per"><a href="" wicket:id="supNoLnk" class="tableheaderlink"><span><wicket:message key="supNo" /></span></a></th>
+					<th class="width70per"><a href="" wicket:id="supNameLnk" class="tableheaderlink"><span><wicket:message key="supName" /></span></a></th>
+				</thead>
+				<tbody>
+					<table  wicket:id="supRadioGrp" class="ufmTableRush width100per">
+						<tbody wicket:id="supDataView">
+							<tr wicket:id="rowWmc">
+								<!-- radio button to select supplier -->
+
+								<td class="width6per"><input type="radio" wicket:id="supRadioBtn" /></td>
+								<td class="width24per"><div wicket:id="supNo"></div></td>
+								<td class="width70per"><div wicket:id="supName"></div></td>
+							</tr>
+						</tbody>
+						<tfoot>
+							<td colspan="6">
+								<div wicket:id="pager"></div>
+							</td>
+						</tfoot>
+					</table>
+				</tbody>
+			</table>
+		</div>
+	</form>
+</wicket:panel>

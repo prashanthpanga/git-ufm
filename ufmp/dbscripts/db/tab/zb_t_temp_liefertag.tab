@@ -1,0 +1,40 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_T_TEMP_LIEFERTAG.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_T_TEMP_LIEFERTAG
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 022.02.2017  17.2.000   PREM             1EGTXXX - create markt sales
+
+DECLARE
+    table_exists BOOLEAN ;
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_T_TEMP_LIEFERTAG' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+    CREATE TABLE ZB_T_TEMP_LIEFERTAG
+  (
+    HIER_LFD_VL                    NUMBER(7,0),
+    HIER_LFD                       NUMBER(7,0),
+    BEST_SCHEMA_HIER_LIEF_WO_XD_ID NUMBER(10,0),
+    BEST_SCHEMA_XD_ID              NUMBER(7,0),
+    ORDER_DAT1 DATE,
+    LIEFERTAG_1 DATE,
+    LIEFERTAG_2 DATE
+  )
+ 
+  TABLESPACE ZB_D ';
+  
+  END IF;
+END;
+/

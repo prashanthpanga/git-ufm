@@ -1,0 +1,671 @@
+package net.metrosystems.ufm.ordermaintenance.stocdist.comp
+
+import java.lang.Override
+import java.util.Date
+import scala.annotation.serializable
+import scala.collection.JavaConversions.{bufferAsJavaList, mapAsJavaMap, mutableMapAsJavaMap}
+import scala.collection.mutable.{HashMap, ListBuffer, ListMap, LinkedHashMap}
+import scala.math.BigDecimal.javaBigDecimal2bigDecimal
+import org.apache.wicket.Component
+import org.apache.wicket.ajax.{AbstractDefaultAjaxBehavior, AjaxRequestTarget}
+import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior
+import org.apache.wicket.ajax.markup.html.AjaxLink
+import org.apache.wicket.ajax.markup.html.form.AjaxCheckBox
+import org.apache.wicket.extensions.ajax.markup.html.modal.ModalWindow
+import org.apache.wicket.markup.head.IHeaderResponse
+import org.apache.wicket.markup.html.WebMarkupContainer
+import org.apache.wicket.markup.html.form.Form
+import org.apache.wicket.markup.html.image.Image
+import org.apache.wicket.markup.html.panel.Panel
+import org.apache.wicket.markup.repeater.{Item, RepeatingView}
+import org.apache.wicket.markup.repeater.data.{DataView, ListDataProvider}
+import org.apache.wicket.model.{IModel, Model}
+import org.apache.wicket.request.resource.ContextRelativeResource
+import net.metrosystems.base.util.UFMLogger.log
+import net.metrosystems.base.web.behavior.{TableClickSelectionBehavior, TableHighlightBehavior, setTabFocusOnLoad}
+import net.metrosystems.base.web.component.MSModalWindow
+import net.metrosystems.base.web.component.checkbox.MSCheckBox
+import net.metrosystems.base.web.component.image.TrafficLight
+import net.metrosystems.base.web.component.label.{MSCurrencyLabel, MSLabel}
+import net.metrosystems.base.web.component.link.MSIndicatingAjaxLink
+import net.metrosystems.base.web.component.textfield.MSRichGenTextField
+import net.metrosystems.base.web.component.wmc.RowWMC
+import net.metrosystems.base.web.model.VarModel
+import net.metrosystems.base.web.session.RootSession
+import net.metrosystems.ufm.common.util.UFMUtils
+import net.metrosystems.base.web.component.MSPagingNavigatorWithSizeControl
+import net.metrosystems.base.web.component.link.MSAjaxLink
+import net.metrosystems.ufm.ordermaintenance.OMScreen
+import net.metrosystems.ufm.ordermaintenance.stocdist.entity.OMSDStoreEntity
+import net.metrosystems.base.web.component.util.MSCompSettings
+import net.metrosystems.base.util.StateChangeType
+import net.metrosystems.ufm.common.util.UFMUtils.getRounded2MOQNew
+import scala.math.abs
+import net.metrosystems.base.web.RootAppConstants._
+import org.apache.wicket.AttributeModifier
+import net.metrosystems.base.web.component.label.MSFloatLabel
+import net.metrosystems.base.web.component.textfield.MSRichFloatTextField
+import net.metrosystems.ufm.ordermaintenance.stocdist.entity.OMSDArticleEntity
+import net.metrosystems.base.web.RootApp
+import net.metrosystems.ufm.common.util.storeadlinfo.comp.StoreAdlInfoPanel
+import net.metrosystems.ufm.common.util.storeadlinfo.entity.{StoreAdlInfoEntity, StoreAdlParamEntity}
+import net.metrosystems.base.util.DateUtil
+import org.apache.wicket.ajax.attributes.AjaxRequestAttributes
+import net.metrosystems.base.web.behavior.BlockingAjaxCallListener
+import net.metrosystems.ufm.common.calc.ArtVarGeb
+import net.metrosystems.ufm.common.util.storeadlinfo.entity.PromotionInfoGlue
+import scala.math._
+import net.metrosystems.ufm.common.util.UFMUtils.getOneDicimalFunction
+
+class OMSDArtOrdStorePanel(id: String, var dcMap: Map[Int, List[OMSDStoreEntity]], artPnl:OMSDArticleOrderPanel, ms: OMScreen) extends Panel(id) {
+
+  //dcMap = artPnl.getTestStoreData() 
+  var storePromoList:ListBuffer[Int] = ListBuffer()  
+  //var doCallNextButton = false
+ // def getDoCallNextButton() = doCallNextButton
+   /* callback Wicket from Javascript after the tab Event on last Textfield ...  */
+  val abstrBehave = new AbstractDefaultAjaxBehavior() {
+    override def respond(target: AjaxRequestTarget) {
+      log.info("called AbstactDefaultBehavior ... ")
+      target.appendJavaScript("$('input[name=next]').click();")
+    }
+  }
+  add(abstrBehave) 
+
+  /* A form of this page */
+  val storeForm = new Form("storeForm")
+  var isFromArticle: Boolean = true
+  /* Set the article title info, by fetching from asartlist panel, dynamically */
+  val articleInfo = MSLabel("articleInfo", VarModel(artPnl.storeArtTile))
+
+  /*global Index*/
+  var globalindex: Int = 0
+  var orderNr:Long = 0
+
+  /* Images used for showing the QT GAP */
+  val redCircleResource = new ContextRelativeResource("img/icons/red-circle.png")
+  val greenCircleResource = new ContextRelativeResource("img/icons/green-circle.png")
+
+  var redCircle = new Image("circle_icon", redCircleResource)
+  var greenCircle = new Image("circle_icon", greenCircleResource)
+  var dcTitleMap = new HashMap[Int, String]()
+  var pageSize = 300
+
+  /* Constructor starts here */
+  this add storeForm
+  
+  /**
+   *  Create a split modal window component and add it to the Panel
+   */
+  var stModal = new MSModalWindow("storeModal")
+  storeForm.add(stModal) 
+  
+  articleInfo.setOutputMarkupId(true)
+  storeForm add articleInfo
+
+  /* Previous button, to get the related store info and show it to the user */
+  val preRecOnClick = (target: AjaxRequestTarget) => {
+      log.debug("Show previous article store information")
+      (ms.sdBtnPnl.isStoreCalcDone) match {
+        case true => {
+          (ms.sdBtnPnl.isStoreModified) match {
+            case true => ms.showInfo("storeAssignQtyChanged", target)
+            case false => {
+              var prevArtEnty = ms.sdArtOrdPnl.getPreviousArticle()
+              if (prevArtEnty != null) {
+                ms.sdBtnPnl.stEnSaveStatus_=(prevArtEnty.isArtleUpdated())
+                ms.sdArtOrdPnl.launchStorePanel(prevArtEnty)
+                ms.sdPnl.showStoreView(target)
+              }
+            }
+          }
+        }
+        
+        case false => ms.showInfo("storesAssignQtyIsChanged", target)
+      }
+    }
+  var preRec = MSAjaxLink("prevArtStoreInfo", preRecOnClick, (target: AjaxRequestTarget) => {})
+  preRec.setOutputMarkupId(true)
+  storeForm.add(preRec)
+
+  /* Next button, to get the related store info and show it to the user */
+  val nextRecOnClick = (target: AjaxRequestTarget) => {
+      log.debug("Show next article store information")
+      (ms.sdBtnPnl.isStoreCalcDone) match {
+        case true => {
+          (ms.sdBtnPnl.isStoreModified) match {
+            case true => ms.showInfo("storeAssignQtyChanged", target)
+            case false => {
+              var nextArtEnty = ms.sdArtOrdPnl.getNextArticle()
+              if (nextArtEnty != null) {
+                ms.sdBtnPnl.stEnSaveStatus_=(nextArtEnty.isArtleUpdated())
+                ms.sdArtOrdPnl.launchStorePanel(nextArtEnty)
+                ms.sdPnl.showStoreView(target)
+              }
+            }
+          }
+        }
+        case false => ms.showInfo("storesAssignQtyIsChanged", target)
+      }
+    }
+  var nextRec = MSAjaxLink("nextArtStoreInfo", nextRecOnClick, (target: AjaxRequestTarget) => {})
+  nextRec.setOutputMarkupId(true)
+  storeForm.add(nextRec)
+
+  /* Map which holds the components which have to switch their visibility 
+   if one of the visibility toggle button is pressed. */
+  var dcVisibilityMap = Map.empty[Int, List[Component]]
+
+  /* start generating the DC tables */
+  val dcTableList = new RepeatingView("dcTableList")
+  storeForm add dcTableList
+  dcMap.toSeq.sortBy(_._1).foreach(a => generateDCTable(a._1, a._2))
+  /* This behavior is added to show the pop-up message when there is a change in data
+   *  and leaving the page without saving the data */
+ /* this add (new Behavior() {
+    override def renderHead(comp: Component, response: IHeaderResponse) {
+      var btnStoreSaveMarkup = ms.sdBtnPnl.stSave.getMarkupId()
+      var btnStoreCalcMarkup = ms.sdBtnPnl.stCalc.getMarkupId()
+      val confirmMsg = ms.getKeyVal("doYouWantToSaveAndLeaveThePage")
+      log.debug("Markup ID of btnStoreSaveMarkup : " + btnStoreSaveMarkup + " Markup ID of btnStoreCalcMarkup: " + btnStoreCalcMarkup)
+      response.renderJavaScript("window.onbeforeunload = function(e) {" +
+        " if(( document.getElementById('" + btnStoreSaveMarkup + "')!= null " +
+        " && !document.getElementById('" + btnStoreSaveMarkup + "').disabled " +
+        " ) " +
+        " ||( document.getElementById('" + btnStoreCalcMarkup + "')!= null " +
+        " && !document.getElementById('" + btnStoreCalcMarkup + "').disabled " +
+        " ) " +
+        " ) " +
+        " { return '" + confirmMsg + "'; }; " +
+        "}", "confirmunload")
+    } //end of renderHead()
+  }) */ //end of add
+ 
+  /* Constructor ends here */
+
+  /** To generate the each data view, per DC */
+  def generateDCTable(dcNumber: Int, dataList: List[OMSDStoreEntity], selDCNo: Option[Int] = None) = {
+    val dcNo = dcNumber
+    val parent = new WebMarkupContainer(dcTableList.newChildId())
+    parent.setOutputMarkupId(true)
+    dcTableList.add(parent)
+
+    /* Link for the Icon which shows the collapse icon */
+    val collapseLnk = new AjaxLink("collapseLnk", VarModel(dcNo)) {
+      def onClick(target: AjaxRequestTarget) {
+        // here we go through the list of objects where the visibility has to toggle
+        var value = dcVisibilityMap(this.getModelObject())
+        value.foreach(a => a.setVisible(!a.isVisible()))
+        target.add(this.getParent())
+      }
+      
+      override def updateAjaxAttributes(attributes: AjaxRequestAttributes) = {
+        super.updateAjaxAttributes(attributes)
+        attributes.getAjaxCallListeners().add(BlockingAjaxCallListener())
+      }
+    } //end of collapseLnk
+    collapseLnk.setOutputMarkupId(true)
+    collapseLnk.setOutputMarkupPlaceholderTag(true)
+    collapseLnk.setVisible(isSelectedDC(dcNumber, selDCNo))
+    parent.add(collapseLnk)
+
+    /* Link for the Icon which shows the expand icon */
+    val expandLnk = new AjaxLink("expandLnk", VarModel(dcNo)) {
+      setOutputMarkupId(true)
+      def onClick(target: AjaxRequestTarget) {
+        // here we go through the list of objects where the visibility has to toggle
+        var value = dcVisibilityMap(this.getModelObject())
+        value.foreach(a => a.setVisible(!a.isVisible()))
+        target.add(this.getParent())
+      }
+      
+      override def updateAjaxAttributes(attributes: AjaxRequestAttributes) = {
+        super.updateAjaxAttributes(attributes)
+        attributes.getAjaxCallListeners().add(BlockingAjaxCallListener())
+      }
+    } //end of expandLnk
+    expandLnk.setOutputMarkupId(true)
+    expandLnk.setOutputMarkupPlaceholderTag(true)
+    expandLnk.setVisible(!isSelectedDC(dcNumber, selDCNo))
+    parent.add(expandLnk)
+
+    /* This WebMarkupContainer is necessary to be able to hide and show the whole table inclusive the 
+     caption of the table */
+    val wmc = new WebMarkupContainer("wmc")
+    parent.add(wmc)
+    wmc.setOutputMarkupId(true)
+    wmc.setVisible(isSelectedDC(dcNumber, selDCNo))
+    wmc.setOutputMarkupPlaceholderTag(true)
+
+    /* To set caption of the table, Note:- caption is prepared in two palaces, in article panel and dc panel */
+    var dcTitle = ms.getKeyVal("artInfoDC") + " " + dcNo
+    if (dcTitleMap != null && dcTitleMap.get(dcNo) != None) dcTitle = dcTitleMap.get(dcNo).get.toString()
+    wmc.add(MSLabel("dcTableCaption", new Model(dcTitle)))
+
+    /* Now creating the store rows for a DC table
+       first the Header rows */
+
+    /* get the list of storeEntities */
+    var masterList = dataList
+    val _masterList: ListBuffer[OMSDStoreEntity] = new ListBuffer()
+    _masterList.++=:(dataList)
+    
+    val ufoHeaderWmc = new WebMarkupContainer("omUFOHeaderWmc")
+    ufoHeaderWmc.setOutputMarkupId(true)
+    ufoHeaderWmc.setVisible(RootApp.isUFOAttributesReq)
+    ufoHeaderWmc.setOutputMarkupPlaceholderTag(true)
+    
+    val ufoHeaderWmc1 = new WebMarkupContainer("omUFOHeaderWmc1")
+    ufoHeaderWmc1.setOutputMarkupId(true)
+    ufoHeaderWmc1.setVisible(RootApp.isUFOAttributesReq)
+    ufoHeaderWmc1.setOutputMarkupPlaceholderTag(true)
+
+    /* Create Header List
+     The Header is created by adding AJAX Links to a WebMarkupContainer
+     Additionally we add the IDs of the Links to a ListMap
+     This ListMap is later used during the population of the data to decide if the column shall be visible or not
+     If the Header column is visible then the data column shall also be visible 
+     and the other way round. */
+
+    var linkMap = LinkedHashMap[String, AjaxLink[String] with java.io.Serializable ]();
+    wmc add createIndicatingAjaxLink("stIdLnk", linkMap)
+    wmc add createIndicatingAjaxLink("stNameLnk", linkMap)
+    wmc add createIndicatingAjaxLink("BCLnk", linkMap)
+    wmc add createIndicatingAjaxLink("qtyLnk", linkMap)
+    /**
+     *  QC30401: Split functionality is no longer required 
+     *  wmc add createIndicatingAjaxLink("splitLnk", linkMap)
+     * 
+     */
+    wmc add createIndicatingAjaxLink("soLnk", linkMap)
+    wmc add createIndicatingAjaxLink("storeStockLnk", linkMap)
+    ufoHeaderWmc add createIndicatingAjaxLink("salesStandardLnk", linkMap)
+    ufoHeaderWmc add createIndicatingAjaxLink("storePromoLnk", linkMap)
+    ufoHeaderWmc add createIndicatingAjaxLink("openOrdLnk", linkMap)
+    ufoHeaderWmc1 add createIndicatingAjaxLink("openorderTodayLnk", linkMap)
+    ufoHeaderWmc1 add createIndicatingAjaxLink("openordersFutureLnk", linkMap)
+    wmc add createIndicatingAjaxLink("promoLnk", linkMap)
+    wmc add ufoHeaderWmc;wmc add ufoHeaderWmc1
+         
+    /* To create the header link */
+    def createIndicatingAjaxLink(id: String, linkMap: LinkedHashMap[String, AjaxLink[String] with java.io.Serializable]) = {
+      /* the ascendingSort variable stores the sorting order and switches to the other value after a 
+        sorting has been done. */
+      var ascendingSort = true
+
+      /* A new Link is being created with the sorting mechanism inside the onClick method */
+      val result = new MSIndicatingAjaxLink[String](id) with java.io.Serializable {
+        def onClick(target: AjaxRequestTarget) {
+          /* Clear the existing list first */
+          _masterList.clear();
+          /* Define the algoritham for sorting*/
+          var sortingAlg = this.getId() match {
+            case ("stIdLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.sid < a2.sid) true else false
+            case ("stIdLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.sid > a2.sid) true else false
+            case ("stNameLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.storeName < a2.storeName) true else false
+            case ("stNameLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.storeName > a2.storeName) true else false
+            case ("BCLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.BC < a2.BC) true else false
+            case ("BCLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.BC > a2.BC) true else false            
+            case ("qtyLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.distQty < a2.distQty) true else false
+            case ("qtyLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.distQty > a2.distQty) true else false
+            /**
+             * QC30401: Split functionality is no longer required
+             * case ("splitLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.maxSplitAtArtLevel < a2.maxSplitAtArtLevel) true else false
+             * case ("splitLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.maxSplitAtArtLevel > a2.maxSplitAtArtLevel) true else false
+             * 
+             */
+            case ("soLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.salesOrdNo < a2.salesOrdNo) true else false
+            case ("soLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.salesOrdNo > a2.salesOrdNo) true else false
+            case ("storeStockLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.storeStock < a2.storeStock) true else false
+            case ("storeStockLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.storeStock > a2.storeStock) true else false
+            case ("salesStandardLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.standardSales < a2.standardSales) true else false
+            case ("salesStandardLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.standardSales > a2.standardSales) true else false
+            case ("storePromoLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.promoSales < a2.promoSales) true else false
+            case ("storePromoLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.promoSales > a2.promoSales) true else false
+            case ("openorderTodayLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.openOrdersToday < a2.openOrdersToday) true else false
+            case ("openorderTodayLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.openOrdersToday > a2.openOrdersToday) true else false
+            case ("openordersFutureLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.openOrdersFuture < a2.openOrdersFuture) true else false
+            case ("openordersFutureLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => if (a1.openOrdersFuture > a2.openOrdersFuture) true else false
+            case ("promoLnk") if ascendingSort => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => {
+              if (isInPromotion(storePromoList, a1)) true else !isInPromotion(storePromoList, a2) }
+            case ("promoLnk") => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => {
+              if (isInPromotion(storePromoList, a1)) false else isInPromotion(storePromoList, a2) }
+            case _ => (a1: OMSDStoreEntity, a2: OMSDStoreEntity) => true
+          } //end of match
+
+          /* switch sorting order so that next time sorting will be done the other way round */
+          ascendingSort = !ascendingSort
+          def quantitySortAndFilter(predicate:OMSDStoreEntity=>Boolean){
+             _masterList.appendAll(masterList.filter(predicate).sortWith(sortingAlg))
+             _masterList.appendAll(masterList.filterNot(predicate))              
+            }        
+        this.getId() match {           
+           case ("qtyLnk")=>quantitySortAndFilter(_.distQty!=0)
+           case ("ordQtyLnk")=>quantitySortAndFilter(_.distQty!=0)
+           case ("storeStockLnk")=>quantitySortAndFilter(_.storeStock!=0)
+           case _=>_masterList.appendAll(masterList.sortWith(sortingAlg))  
+        }
+          
+
+          /* Tell the AJAX request target to render the container anew */
+          target.add(wmc)
+        } //end of onClick
+      } //end of MSIndicatingAjaxLink
+      ms.rootSession.setUserPreferedColInPanel(result,id, this)
+      result.setOutputMarkupId(true)
+      linkMap += (id -> result)
+      result
+    } //end of createIndicatingAjaxLink
+
+    /* now the data rows */
+    var storeList = createDataView(dcNo, new ListDataProvider[OMSDStoreEntity](_masterList), linkMap, wmc)
+    // add the dataView to the HTML container
+    wmc.add(storeList)
+
+    storeList.setOutputMarkupId(true)
+    storeList.setOutputMarkupPlaceholderTag(true)
+    /*User wanted to have 300 stores to be shown in a single page*/
+    /*UFM-524 Usability - Ease up screen handling by saving number of lines user-screen individual*/
+  val userPreferedRows=ms.rootSession.getUserPreferedRowsInDB(this.getClass.getSimpleName)
+  if(userPreferedRows!=0)pageSize=userPreferedRows
+    storeList.setItemsPerPage(pageSize)
+
+    /* Adding the paging navigator */
+    wmc.add(new MSPagingNavigatorWithSizeControl("pager", storeList, linkMap.values.toList, false,
+      (c: AjaxLink[String] with java.io.Serializable) => c.getId(),
+      (c: AjaxLink[String] ) => c.isVisible(),
+      (c: AjaxLink[String] , s: Boolean) => {
+        /* When the user changes his preferences in the column selector then capture his preferences and store in map.  
+        To re render the screen with same columns when user launches the screen next time.  */
+      ms.rootSession.captureAndSetUserPreferenceinMap(c,s,this)
+      c.setVisible(s)
+    },this.getClass.getSimpleName) {
+      override protected def onAjaxEvent(target: AjaxRequestTarget): Unit = {
+        super.onAjaxEvent(target)
+
+        target.appendJavaScript("$('input.inputdefault:first ').select();")
+      } //end of onAjaxEvent 
+    })
+
+    /* Add all components in a list where the visibility shall be toggled 
+       Add the List to a map. The key is the DC Number */
+    var itemList = List(collapseLnk, expandLnk, wmc)
+    dcVisibilityMap += (dcNo -> itemList)
+  } //end of generateDCTable 
+
+  /** To set the DC data, to create the repeatable view */
+  def setDCData(dcMap: HashMap[Int, List[OMSDStoreEntity]], dcTitleMap: Map[Int, String], dcNumber: Option[Int] = None, isFromArticle: Boolean = true, orderNr:Long = 0) = {
+    this.isFromArticle = isFromArticle
+    this.orderNr = orderNr
+    // first remove all DC tables 
+    dcTableList.removeAll()
+    this.dcTitleMap.putAll(dcTitleMap)
+    // now generate the DC tables anew with the data of the map
+    dcMap.toSeq.sortBy(_._1).foreach(a => generateDCTable(a._1, a._2.sortBy(_.sid), dcNumber))
+  }
+
+  /** To create a store data view for each each DC */
+  def createDataView(dcID: Int, ldp: ListDataProvider[OMSDStoreEntity], linkMap: LinkedHashMap[String, AjaxLink[String] with java.io.Serializable], tblWmc: WebMarkupContainer): DataView[OMSDStoreEntity] = {
+    var dcStoreDataView = new DataView[OMSDStoreEntity]("storeList", ldp) {
+      val serialVersionUID = 1L
+      val isArtADDChangeType = (ms.sdArtOrdPnl.getCurrentIndexArticle.changeType == StateChangeType.ADD)
+      
+      @Override
+      def populateItem(item: Item[OMSDStoreEntity]) {
+        /* This WebMarkupContainer will hold a master record and all of the detail records
+         this is necessary if one needs to do something which shall effect a master record 
+         and all its detail records e.g. even/odd color scheme */
+        val rowWmc = new RowWMC("wmc2", item)
+        item add rowWmc
+        add(new setTabFocusOnLoad())
+        pageSize = getItemsPerPage().toInt
+
+        val storeEnty = item.getModelObject()
+        
+        var pmVal = isInPromotion(storePromoList, storeEnty)
+	      val pmCheck = MSCheckBox("promo", VarModel(pmVal), rowWmc)(MSCompSettings(() => {true && linkMap.get("promoLnk").get.isVisible}, () => false))
+        rowWmc.add(MSAjaxLink("stIDLink",
+          (target: AjaxRequestTarget) => {
+            showStoreAdditionalInfoModal(pmVal, target, (ms.sdArtOrdPnl.getCurrentIndexArticle.avg,ms.sdArtOrdPnl.getCurrentIndexArticle.artDesc), storeEnty)
+          }).add(new MSLabel("stId", VarModel(storeEnty.sid)).setVisible(linkMap.get("stIdLnk").get.isVisible)))
+        rowWmc.add(new MSLabel("stName", VarModel(storeEnty.storeName)).setVisible(linkMap.get("stNameLnk").get.isVisible))
+        rowWmc.add(new MSLabel("BC", VarModel(if(storeEnty.BC==0) "" else storeEnty.BC )).setVisible(linkMap.get("BCLnk").get.isVisible))
+        val currIndexArt = ms.sdArtOrdPnl.getCurrentIndexArticle
+        val distQtyMsCompSettings = MSCompSettings(linkMap.get("qtyLnk").get.isVisible, 
+            () => ( ms.isValiduser &&
+                (ms.sdArtOrdPnl.selArtEnty.distDelDay.compareTo(new Date())>=0 || (DateUtil.isSameDay(new Date(), ms.sdArtOrdPnl.selArtEnty.distDelDay) && !STATUS_GRE.equals(ms.sdArtOrdPnl.selArtEnty.distOrdStatus)))
+                && (ms.isNewDist || ms.sdBtnPnl.canEditCurrDist || isArtADDChangeType)   && 
+                   (!currIndexArt.distUpdStatus.equals(STATUS_PRE_DEL) && !currIndexArt.distUpdStatus.equals(STATUS_DEL)) && ( !currIndexArt.artStatus.equals(STATUS_CLO) ) &&
+                   ((currIndexArt.distUpdStatus.equals(STATUS_ADD) && currIndexArt.distOrdStatus.equals(STATUS_EPR)) || !currIndexArt.distOrdStatus.equals(STATUS_EPR)) 
+                    ))
+        if(RootApp.sqsBoxCap(artPnl.selFLEnty.get.puar.toInt).equalsIgnoreCase("1")&&(ms.sdArtOrdPnl.getCurrentIndexArticle.kgPiece==1)&&(ms.sdArtOrdPnl.getCurrentIndexArticle.ordFactor==true)){
+          if(storeEnty.currDist>0 && ms.sdArtOrdPnl.getCurrentIndexArticle.moq>0){
+          storeEnty.currDisttemp_=(storeEnty.currDist/ms.sdArtOrdPnl.getCurrentIndexArticle.moq)
+          }
+          else storeEnty.currDisttemp_=(storeEnty.currDist)
+          rowWmc.add(textBox("qty", storeEnty.currDisttemp, storeEnty.currDisttemp_=, 2, item.getIndex(), distQtyMsCompSettings, storeEnty, tblWmc))
+        }   
+        else{
+        rowWmc.add(textBox("qty", storeEnty.currDist, storeEnty.currDist_=, 2, item.getIndex(), distQtyMsCompSettings, storeEnty, tblWmc))
+        }
+        
+        /**
+         * QC30401: Split functionality is no longer required
+         * rowWmc.add(MSAjaxLink("callSplitPanelLnk",
+	        (target: AjaxRequestTarget) => {
+	          showSplitModal(target, stModal, storeEnty, distQtyMsCompSettings)
+	        },
+	        (target: AjaxRequestTarget) => {}
+        ).add(new MSLabel("split", VarModel(storeEnty.maxSplitAtArtLevel)).setVisible(linkMap.get("splitLnk").get.isVisible)))
+        */
+        
+        rowWmc.add(MSLabel("so", VarModel(if(storeEnty.salesOrdNo == 0f) null else storeEnty.salesOrdNo)).setVisible(linkMap.get("soLnk").get.isVisible))
+        rowWmc.add(MSFloatLabel("storestock", VarModel(storeEnty.storeStock), 2).setVisible(linkMap.get("storeStockLnk").get.isVisible))
+        val omUFOWmc = new WebMarkupContainer("omUFOWmc")
+        omUFOWmc.setOutputMarkupId(true)
+        omUFOWmc.setVisible(RootApp.isUFOAttributesReq)
+        omUFOWmc.add(MSFloatLabel("standardsales", VarModel(storeEnty.standardSales), 2).setVisible(linkMap.get("salesStandardLnk").get.isVisible))
+        omUFOWmc.add(MSFloatLabel("promosales", VarModel(storeEnty.promoSales), 2).setVisible(linkMap.get("storePromoLnk").get.isVisible))
+        omUFOWmc.add(MSFloatLabel("today", VarModel(storeEnty.openOrdersToday), 2).setVisible(linkMap.get("openorderTodayLnk").get.isVisible))
+        omUFOWmc.add(MSFloatLabel("future", VarModel(storeEnty.openOrdersFuture), 2).setVisible(linkMap.get("openordersFutureLnk").get.isVisible))
+//        rowWmc.add(new TableClickSelectionBehavior("#StoreList", "$(this).find('input.inputdefault').select();"))
+        rowWmc add omUFOWmc
+        rowWmc.add(new TableClickSelectionBehavior("#StoreList"))
+        rowWmc.add(new TableHighlightBehavior("#StoreList")) /**/
+        
+        item add rowWmc
+      } //end of populateItem
+    } //end of DataView
+
+    dcStoreDataView
+  } //end of createDataView
+
+  /* Create a modal window component and add it to the Panel */
+  var sadModal = new ModalWindow("saStoreDetailsModalWindow")
+  sadModal.setTitle(ms.getKeyVal("storeDetailsTitle"))
+  this add (sadModal)
+
+  sadModal.setWindowClosedCallback(new ModalWindow.WindowClosedCallback() {
+    def onClose(target: AjaxRequestTarget) = {}
+  })
+
+  
+  /**
+   * To launch the store store details panel for a selected store(id)
+   */
+  def launchStoreDetails(target: AjaxRequestTarget, selStore: OMSDStoreEntity, title: String): Unit = {
+    try {
+      log.debug("Store details panel" + selStore.sid)
+    } catch {
+      case e: Throwable => log.error("StockDetails Launch Is Failed:" ,e)
+    }
+  } //end of launchStorePanel
+
+  /** This method creates an ajax enabled input field */
+  def textBox(markupid: String, getter: => Float, setter: Float => Unit, scale:Int, index: Int, settings: MSCompSettings, stEnty: OMSDStoreEntity, tblWmc: WebMarkupContainer): MSRichFloatTextField = {
+    val textField = MSRichFloatTextField(markupid, VarModel(getter, setter), scale)(settings) 
+   /* textField.add(new AjaxFormComponentUpdatingBehavior("onblur") {
+      def onUpdate(target: AjaxRequestTarget) {
+        //target.add(textField);
+        if (getDoCallNextButton()) {
+          doCallNextButton = false
+          target.appendJavaScript("$('input[name=next]').click();")
+        }
+      } //end of onUpdate
+    })*/
+
+    textField.add(new AjaxFormComponentUpdatingBehavior("onchange") {
+      def onUpdate(target: AjaxRequestTarget) {
+        /* Remove negative values */
+        val currIndexArt = ms.sdArtOrdPnl.getCurrentIndexArticle
+        if (RootApp.sqsBoxCap(artPnl.selFLEnty.get.puar.toInt).equalsIgnoreCase("1") && (ms.sdArtOrdPnl.getCurrentIndexArticle.kgPiece==1)) {
+          if(currIndexArt.moq>0){
+          if(currIndexArt.ordFactor){
+            val result=ceil(stEnty.currDisttemp).toFloat
+            stEnty.currDisttemp_=(result)
+            val resultMoq = getOneDicimalFunction(result*currIndexArt.moq)
+            stEnty.currDist_=(resultMoq)
+          }
+          else {
+          if(ms.sdArtOrdPnl.getCurrentIndexArticle.kgPiece==1){
+            if (stEnty.currDist > 0 && stEnty.currDist < currIndexArt.moq) {
+              stEnty.currDist_=(currIndexArt.moq)
+            }
+            else{
+              stEnty.currDist_=(stEnty.currDist)
+            }
+          }
+          else{
+          if (stEnty.currDist > 0 && stEnty.currDist < currIndexArt.moq) {
+            stEnty.currDist_=(currIndexArt.moq)
+          }
+          }
+        }
+          }
+          else{
+            if(currIndexArt.ordFactor){
+              stEnty.currDist_=(stEnty.currDisttemp)
+            }
+            else{
+              stEnty.currDist_=(stEnty.currDist)
+            }
+          }
+        }
+        else{
+        /* implementing moq factor for the entered qty  */
+        if (currIndexArt.ordFactor && stEnty.currDist > 0) {
+          val resultMoq = getRounded2MOQNew(stEnty.currDist, currIndexArt.moq, currIndexArt.ordFactor)
+          stEnty.currDist_=(resultMoq)
+        } else {
+          if (stEnty.currDist > 0 && stEnty.currDist < currIndexArt.moq) {
+            stEnty.currDist_=(currIndexArt.moq)
+          }
+        }
+        }
+        orderNr==0 match {
+          case true => 
+          case false => {
+            stEnty.distQty_=(stEnty.currDist)
+            /*currIndexArt._stores.filter(_.hier_lfd == stEnty.hier_lfd).headOption match {
+              case Some(x) => x.currDist_=(currIndexArt.orderList.flatMap(_._stores).filter(_.hier_lfd == stEnty.hier_lfd).foldLeft(0f)(_ + _.currDist)) 
+              case None =>
+            }*/
+          }
+        }
+
+        /* Enable save and clac and set the UPD change type */
+        ms.sdBtnPnl.stEnSaveStatus_=(true); ms.sdBtnPnl.stEnCalcStatus_=(true)
+        target.add(ms.sdBtnPnl.stwmc)
+        stEnty.setChangeType(StateChangeType.UPDATE)
+        //var curIndex = index + 1 + (globalindex * 1000) +1000
+        target.add(textField)
+        //target.appendJavaScript("$('input[tabindex=" + (curIndex+ 1) + "]').select();")
+      }//end of onUpdate
+    })
+    
+    /*if (RootApp.sqsBoxCap(artPnl.selFLEnty.get.puar.toInt).equalsIgnoreCase("1") && (ms.sdArtOrdPnl.getCurrentIndexArticle.kgPiece==1)&&(ms.sdArtOrdPnl.getCurrentIndexArticle.ordFactor==true)){
+      if (markupid.equals("qty")) {
+       val qty=stEnty.currDist
+       val result=if(ms.sdArtOrdPnl.getCurrentIndexArticle.moq>0){getOneDicimalFunction(qty/ms.sdArtOrdPnl.getCurrentIndexArticle.moq).toString()} else qty.toString()
+       textField.setDefaultModelObject(result)
+       
+    }
+    }*/
+    
+    /*counter for TabIndex*/
+    if (index == 0) {
+      globalindex = globalindex + 1;
+    }
+    textField.add(new AttributeModifier("tabindex", (index + 1 + (globalindex * 1000)) + ""))
+    
+    if (index + 1 == pageSize) {
+      val javaScript =
+        "if(event.keyCode == 9){ " +
+          abstrBehave.getCallbackScript() + 
+          "}"
+
+      textField.add(new AttributeModifier("onkeydown", VarModel(javaScript)))
+    }
+
+     //QC41922: Row selection and highlighting on Tab through fields    
+    val js = "{$('table').find('.selected').removeClass('selected');$(this).parent().parent().addClass('selected');$(this).select(); }" 
+    textField.add(new AttributeModifier("onfocus", VarModel(js)))  
+    
+    textField
+  } //end of textBox
+
+  /**
+   * To know whether the selected dc and the current dc is same
+   * if selDCNo == None we treated as a selected DC because we need to show it expanded mode
+   */
+  def isSelectedDC(dcNo: Int, selDCNo: Option[Int]): Boolean = {
+    var result: Boolean = false
+    if (selDCNo == None) result = true
+    else if (selDCNo != None && dcNo == selDCNo.getOrElse(0)) result = true
+    result
+  } //end of selected DC check.
+
+  /**
+   * To set the promo attibute list.
+   */
+  def setPromoData(artNo: Int, varNo: Int, bdlNo: Int, ddSid: Date) = {
+    storePromoList = new PromotionInfoGlue().getArtStorePromoInfo(new java.sql.Date(ddSid.getTime()), ArtVarGeb(artNo, varNo, bdlNo))
+      
+    log.debug("artNo:" + artNo + " varNo:" + varNo + " bdlNo:" + bdlNo + " DelDayFrom:" +  ddSid +  "  RESULT:" + storePromoList)
+  }//end of setPromoData
+  
+  def isInPromotion(promoList:ListBuffer[Int], storeEnt: OMSDStoreEntity):Boolean = (promoList.find( _ == storeEnt.sid) != None )
+  
+  /**
+   * Show Split modal window 
+   */
+  def showSplitModal(target: AjaxRequestTarget,modal: MSModalWindow,stEnty: OMSDStoreEntity, msCompSettings: MSCompSettings) {
+	  target.appendJavaScript("Wicket.Window.unloadConfirmation = false;");
+	  val splitModalpanel = new OMSDStoreQtySplitPanel(stModal, stModal.getContentId, ms, stEnty, msCompSettings)
+	  stModal.setContent(splitModalpanel)
+	  stModal.setTitle("Split Details")
+	  stModal.setWindowClosedCallback(new ModalWindow.WindowClosedCallback() {
+		  def onClose(target: AjaxRequestTarget) = {}
+	  })
+	  stModal.setAutoSize(true)
+      stModal.show(target)
+  } //end of showSplitModal
+
+  /**
+   * This method will show the store Promo modal window.
+   */
+  def showStoreAdditionalInfoModal(pmInfo: Boolean, target: AjaxRequestTarget,artInfo:(ArtVarGeb,String), omsdStoreEnty: OMSDStoreEntity) {
+    target.appendJavaScript("Wicket.Window.unloadConfirmation = false;");
+    val stAdlInfo = new StoreAdlInfoPanel(stModal.getContentId, stModal)
+    stModal.setContent(stAdlInfo)
+    val delDay = RootApp.dateFormat.parse(ms.pageParameters.get("paramDelDayFrom").toString)
+    val dc = ms.pageParameters.get("paramDc").toString()
+    var stAdlInfoParams = StoreAdlParamEntity(artInfo._1, artInfo._2, dc, omsdStoreEnty.sid);
+    stAdlInfo.loadAdditionalInfo(pmInfo, stAdlInfoParams, delDay)
+    stModal.setWindowClosedCallback(new ModalWindow.WindowClosedCallback() {
+      def onClose(target: AjaxRequestTarget) = {}
+    })
+    stModal.setAutoSize(false)
+    stModal.show(target)
+  }
+}//end of StockAssignStorePanel

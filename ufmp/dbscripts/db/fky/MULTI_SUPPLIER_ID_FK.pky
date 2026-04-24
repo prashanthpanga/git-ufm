@@ -1,0 +1,27 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script MULTI_SUPPLIER_ID_FK.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating primary key  MULTI_SUPPLIER_ID_FK
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 15.12.2015  18.1.0000   Kalyan          	PRIMARY KEY for ZB_MULTI_SUPPLIER_DETAILS
+
+DECLARE
+    primary_key_exists BOOLEAN ;
+BEGIN
+     primary_key_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_constraints WHERE  table_name='ZB_MULTI_SUPPLIER_DETAILS' and constraint_name = 'MULTI_SUPPLIER_ID_FK' )   LOOP
+        primary_key_exists := TRUE;
+    END LOOP;
+    
+    IF primary_key_exists = FALSE THEN
+		EXECUTE IMMEDIATE ' ALTER TABLE ZB_MULTI_SUPPLIER_DETAILS ADD CONSTRAINT MULTI_SUPPLIER_ID_FK FOREIGN KEY (MULTI_SUPPLIER_ID) REFERENCES ZB_MULTI_SUPPLIER(MULTI_SUPPLIER_ID)';
+    END IF;
+END;
+/

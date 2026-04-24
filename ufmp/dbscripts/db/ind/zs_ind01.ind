@@ -1,0 +1,33 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zs_ind01.ind 
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  zs_ind01
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 07.10.2015  16.1.000   BSR             1EGT211106 - Order interface for VTO suppliers
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_SUPPLIER' and index_name='ZS_IND01' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZS_IND01 ';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE ' create index ZS_IND01 on ZB_SUPPLIER (
+						lief_nr asc   
+						)';
+		
+ END;
+/  
+ 
+
+
+
+   
+
+

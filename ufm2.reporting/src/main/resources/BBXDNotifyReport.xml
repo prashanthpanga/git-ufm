@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<r:reportBase xmlns:r="http://www.mgi.de/XLSReport" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="http://www.mgi.de/XLSReport XLSReport.xsd">
+	
+  <r:styleList>
+	<r:style name="titleStyle">
+		<r:font point="12" fontName="ARIAL" fontStylePDF="NORMAL" />
+	</r:style>
+	<r:style name="headerStyleBold">
+		<r:font point="10" fontName="ARIAL" fontStylePDF="BOLD" />
+	</r:style>
+	<r:style name="headerFooterAndTableStyle">
+		<r:font point="8" fontName="ARIAL" fontStylePDF="NORMAL" />
+	</r:style>
+	<r:style name="headerFooterAndTableStyleRight" halign="RIGHT">
+		<r:font point="8" fontName="ARIAL" fontStylePDF="NORMAL" />
+	</r:style>
+	<r:style name="number1" pattern="#############" border="1" />
+	<r:style name="number2" pattern="###" border="1" />
+	<r:style name="combinedAVB" pattern="000000000000" border="1" />
+  </r:styleList>
+  
+  <r:defaultColumnWidth>2000</r:defaultColumnWidth>
+  <r:headerOnEachPage>true</r:headerOnEachPage>
+  
+  <r:report name="BBXDRUSHOrderNotifyUpdate" linesAfter="1">
+    <r:head linesBefore="1" linesAfter="1">
+    
+      <r:row>
+    	<r:column width="50">
+    		<r:image type="ATTRIBUTE" value="logo" scalePercent="80" postfix=".jpg" />
+    	</r:column>
+      </r:row>
+      
+      <r:row>
+      	<r:column number="0">
+      		<r:headerOrigin type="VALUE" value="" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      </r:row>
+    
+      <r:row>
+      	<r:column number="0">
+      		<r:headerOrigin type="KEYVALUE" value="supplier_header" styleName="headerStyleBold" />
+      	</r:column>
+      	<r:column number="1">
+      		<r:headerOrigin type="ATTRIBUTE" value="dc_header" styleName="headerStyleBold" />
+      	</r:column>
+      	<r:column number="2">
+      		<r:headerOrigin type="VALUE" value="" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      	<r:column number="3">
+      		<r:headerOrigin type="KEYVALUE" value="user_header" styleName="headerStyleBold" />
+      	</r:column>
+      </r:row>
+      
+      <r:row>
+      	<r:column number="0">
+      		<r:headerOrigin type="ATTRIBUTE" value="supplierName" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      	<r:column number="1">
+      		<r:headerOrigin type="ATTRIBUTE" value="distributionCenterName" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      	<r:column number="2">
+      		<r:headerOrigin type="ATTRIBUTE" value="orderDateHeader" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      	<r:column number="3">
+      		<r:headerOrigin type="ATTRIBUTE" value="userName" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      </r:row>
+      
+      <r:row>
+      	<r:column number="0">
+      		<r:headerOrigin type="ATTRIBUTE" value="supplierStreetAddress" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      	<r:column number="1">
+      		<r:headerOrigin type="ATTRIBUTE" value="distributionCenterStreetAddress" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      	<r:column number="2">
+      		<r:headerOrigin type="ATTRIBUTE" value="orderNumberHeader" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      	<r:column number="3">
+      		<r:headerOrigin type="ATTRIBUTE" value="userStreetAddress" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      </r:row>
+      
+      <r:row>
+      	<r:column number="0">
+      		<r:headerOrigin type="ATTRIBUTE" value="supplierCityAddress" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      	<r:column number="1">
+      		<r:headerOrigin type="ATTRIBUTE" value="distributionCenterCityAddress" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      	<r:column number="2">
+      		<r:headerOrigin type="ATTRIBUTE" value="storeName" styleName="headerStyleBold" />
+      	</r:column>
+      	<r:column number="3">
+      		<r:headerOrigin type="ATTRIBUTE" value="userCityAddress" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      </r:row>
+      
+      <r:row>
+      	<r:column number="0">
+      		<r:headerOrigin type="VALUE" value="" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      </r:row>
+      
+      <r:row>
+      	<r:column number="0">
+      		<r:headerOrigin type="ATTRIBUTE" value="supplierNumberHeader" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      	<r:column number="1">
+      		<r:headerOrigin type="ATTRIBUTE" value="distributionCenterNumberAndSIDHeader" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      	<r:column number="2">
+      		<r:headerOrigin type="ATTRIBUTE" value="deliveryDateHeader" styleName="headerStyleBold" />
+      	</r:column>
+      	<r:column number="3">
+      		<r:headerOrigin type="VALUE" value="" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      </r:row>
+      
+      <r:row>  
+	   <r:column number="0">
+	        <r:headerOrigin type="ATTRIBUTE" value="supplierGSTRegisterationNumber" styleName="headerFooterAndTableStyle" />
+	    </r:column>
+	    <r:column number="1">
+	        <r:headerOrigin type="ATTRIBUTE" value="storeGSTRegisterationNumber" styleName="headerFooterAndTableStyle" />
+	    </r:column>
+		<r:column number="2">
+      		<r:headerOrigin type="VALUE" value="" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+		<r:column number="3">
+      		<r:headerOrigin type="VALUE" value="" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+	  </r:row>
+      <r:row>
+      	<r:column number="0">
+      		<r:headerOrigin type="VALUE" value="" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      </r:row>
+      
+      <r:row>
+      	<r:column number="0">
+      		<r:headerOrigin type="ATTRIBUTE" value="orderComment" styleName="headerStyleBold" />
+      	</r:column>
+      </r:row>
+      
+      <r:row>
+      	<r:column number="0">
+      		<r:headerOrigin type="VALUE" value="" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      </r:row>
+      
+      <r:row>
+      	<r:column number="0">
+      		<!--<r:headerOrigin type="KEYVALUE" value="order_notify_heading" styleName="titleStyle" /> -->
+			<r:headerOrigin type="ATTRIBUTE" value="notifyHeading" styleName="titleStyle" />
+      	</r:column>
+      	<r:column number="1">
+      		<r:headerOrigin type="ATTRIBUTE" value="printDateHeader" styleName="headerFooterAndTableStyleRight" />
+      	</r:column>
+      </r:row>
+      
+      <r:row>
+      	<r:column number="0">
+      		<r:headerOrigin type="VALUE" value="" styleName="headerFooterAndTableStyle" />
+      	</r:column>
+      </r:row>	
+    </r:head>
+    
+    
+    <r:body>
+      <r:column hiddenProperty="showMMSAVB">
+        <r:headerOrigin type="KEYVALUE" value="article_number" />
+        <r:dataOrigin type="ATTRIBUTE" value="articleNumber" styleName="number1">
+        	<r:format type="NUMBER" />
+       	</r:dataOrigin> 	
+      </r:column>
+      
+      <r:column width="3300" hiddenProperty="showMDLSArtNr">
+        <r:headerOrigin type="KEYVALUE" value="article_number" />
+        <r:dataOrigin type="ATTRIBUTE" value="combinedAVB" styleName="combinedAVB">
+        	<r:format type="NUMBER" />
+       	</r:dataOrigin> 	
+      </r:column>
+      
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="promotion_id" />
+        <r:dataOrigin type="ATTRIBUTE" value="promotionID" styleName="number1">
+        	<r:format type="NUMBER" />
+       	</r:dataOrigin> 	
+      </r:column>
+      
+      <r:column width="1000" hiddenProperty="showMMSAVB">
+        <r:headerOrigin type="KEYVALUE" value="variant_number" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="variantNumber" styleName="number2">
+        	<r:format type="NUMBER" />
+       	</r:dataOrigin>
+      </r:column>
+      
+      <r:column hiddenProperty="showMMSAVB">
+        <r:headerOrigin type="KEYVALUE" value="bundle_number" />
+        <r:dataOrigin type="ATTRIBUTE" value="bundleNumber" styleName="number2">
+        	<r:format type="NUMBER" />
+       	</r:dataOrigin>       
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="subsys_article_number" />
+        <r:dataOrigin type="ATTRIBUTE" value="subsysArticleNumber" styleName="number1">
+        	<r:format type="NUMBER" />
+       	</r:dataOrigin>
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="supplier_position" />
+        <r:dataOrigin type="ATTRIBUTE" value="supplierPosition" styleName="number1">
+        	<r:format type="NUMBER" />
+       	</r:dataOrigin>
+      </r:column>
+      
+      <r:column width="3000">
+        <r:headerOrigin type="KEYVALUE" value="supplier_article_number" />
+        <r:dataOrigin type="ATTRIBUTE" value="supplierArticleNumber" styleName="number1">
+        	<r:format type="NUMBER" />
+       	</r:dataOrigin>
+      </r:column>
+      
+      <r:column width="3150">
+        <r:headerOrigin type="KEYVALUE" value="buying_ean" />
+        <r:dataOrigin type="ATTRIBUTE" value="buyingEAN" styleName="number1">
+        	<r:format type="NUMBER" />
+       	</r:dataOrigin>
+      </r:column>
+      
+      <r:column hiddenProperty="showprice">
+        <r:headerOrigin type="KEYVALUE" value="buying_price" />
+        <r:dataOrigin type="ATTRIBUTE" value="formattedBuyingPrice" />
+      </r:column>
+      
+      <r:column hiddenProperty="showForeignPrice">
+        <r:headerOrigin type="KEYVALUE" value="foreign_buying_price" />
+        <r:dataOrigin type="ATTRIBUTE" value="formattedForeignBuyingPrice" />
+      </r:column>
+	   <r:column width="1500" hiddenProperty="showHSN">
+	    <r:headerOrigin type="KEYVALUE" value="HSN" />
+        <r:dataOrigin type="ATTRIBUTE" value="HSN" />
+	  </r:column>
+	  
+	  <r:column width="1500" hiddenProperty="showCGST">
+	    <r:headerOrigin type="KEYVALUE" value="CGSTPercentage" />
+        <r:dataOrigin type="ATTRIBUTE" value="CGST" />
+	  </r:column>
+	  
+	   <r:column width="1500" hiddenProperty="showSGST">
+	    <r:headerOrigin type="KEYVALUE" value="SGSTPercentage" />
+        <r:dataOrigin type="ATTRIBUTE" value="SGST" />
+	  </r:column>
+	  
+	   <r:column width="1318" hiddenProperty="showIGST">
+	    <r:headerOrigin type="KEYVALUE" value="IGSTPercentage" />
+        <r:dataOrigin type="ATTRIBUTE" value="IGST" />
+	  </r:column>
+	  
+	   <r:column width="1500" hiddenProperty="showCESS">
+	    <r:headerOrigin type="KEYVALUE" value="CESSPercentage" />
+        <r:dataOrigin type="ATTRIBUTE" value="CESS" />
+	  </r:column>
+	 
+      <r:column width="2000" hiddenProperty="MRPPrice">
+        <r:headerOrigin type="KEYVALUE" value="MRP_price" />
+        <r:dataOrigin type="ATTRIBUTE" value="formattedMRPPrice">
+        <r:format type="NUMBER" />
+       	</r:dataOrigin>
+      </r:column>
+	  
+      <r:column width="1250" hiddenProperty="VATPercentage">
+        <r:headerOrigin type="KEYVALUE" value="VAT_Percentage" />
+        <r:dataOrigin type="ATTRIBUTE" value="VAT" />
+      </r:column>
+	 
+      
+      <r:column width="4000">
+        <r:headerOrigin type="KEYVALUE" value="article_description" />
+        <r:dataOrigin type="ATTRIBUTE" value="multiLanguageArticleDescription" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="variant" />
+        <r:dataOrigin type="ATTRIBUTE" value="multiLanguageVariantDescription" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="bundle" />
+        <r:dataOrigin type="ATTRIBUTE" value="bundleDescriptionCombined" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="orderFactor" />
+        <r:dataOrigin type="ATTRIBUTE" value="orderFactorAndMultipleForPrint" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="minimum_order_quantity_and_multiple" />
+        <r:dataOrigin type="ATTRIBUTE" value="minOrderQuantityAndMultipleForPrint" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="quantityKGPCS" />
+        <r:dataOrigin type="ATTRIBUTE" value="formattedBundleQuantity" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="quantityBU" />
+        <r:dataOrigin type="ATTRIBUTE" value="formattedBuyingUnitQuantityByDCMOQ" />
+      </r:column>
+    </r:body>
+    
+    <r:footer>
+    	<r:row>
+    		<r:column number="0">
+    			<r:headerOrigin type="ATTRIBUTE" value="totalOrderValue" styleName="headerFooterAndTableStyleRight" />
+    		</r:column>
+    	</r:row>
+    	<r:row>
+    		<r:column number="0">
+    			<r:headerOrigin type="ATTRIBUTE" value="totalForeignOrderValue" styleName="headerFooterAndTableStyleRight" />
+    		</r:column>
+    	</r:row>
+    </r:footer>
+    
+  </r:report>
+</r:reportBase>

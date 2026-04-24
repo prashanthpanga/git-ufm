@@ -1,0 +1,13 @@
+[General]
+Type of delivery = SCD
+Patch=ZB_26.1.002
+Systems=
+COuntries=
+Planning in Job Scheduler=N/A
+
+
+[Changelog] -- US delivered
+
+
+** NEW ** [ZB_26.1.002_001]
+

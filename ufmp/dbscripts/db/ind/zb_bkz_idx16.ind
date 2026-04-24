@@ -1,0 +1,39 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_BKZ_IDX16.ind 
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_BKZ_IDX16
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 19.11.2015  15.1.200    Manoj           IM21642153 - import of MDLS GRE data delayed 
+REM 05.04.2016  16.2.000    Prem                        -Remove un used indexes from transaction tables
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_BKZ_VERTEILUNG' and index_name='ZB_BKZ_IDX16' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_BKZ_IDX16 ';
+    END LOOP;
+	
+					EXECUTE IMMEDIATE ' create index ZB_BKZ_IDX16 on ZB_BKZ_VERTEILUNG (
+										MARKT_BESTELL_NR_1       ASC,
+										ART_NR                   ASC,
+										VAR ASC,
+										GEBI_NR ASC
+									
+										) TABLESPACE "ZB_X" ';
+		
+ END;
+/  
+ 
+
+
+
+
+   
+
+

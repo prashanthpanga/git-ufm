@@ -1,0 +1,53 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_T_TEMP_MARKT_SG_INFO.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_T_TEMP_MARKT_SG_INFO
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 022.02.2017  17.2.000   PREM             1EGT224632 - create markt sales
+
+DECLARE
+    table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_T_TEMP_MARKT_SG_INFO' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+   CREATE TABLE ZB_T_TEMP_MARKT_SG_INFO
+  (
+    SG_NR      NUMBER(7,0),
+    HIER_LFD   NUMBER(7,0),
+    ART_NR     NUMBER(7,0),
+    VAR        NUMBER(3,0),
+    GEBI_NR    NUMBER(3,0),
+    EKSG_XD_ID NUMBER(19,0)
+  )
+ 
+  TABLESPACE ZB_D';
+  
+  END IF;
+  
+    BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_TEMP_MARKT_SG_INFO' AND column_name = 'VK_GEBI_NR') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_TEMP_MARKT_SG_INFO ADD VK_GEBI_NR NUMBER(3,0)';
+		 END IF;
+
+	END;
+END;
+/
+

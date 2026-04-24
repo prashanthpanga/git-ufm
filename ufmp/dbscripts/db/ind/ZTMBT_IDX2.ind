@@ -1,0 +1,34 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZTMBT_IDX2.ind 
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZTMBT_IDX2
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 19.11.2015  15.1.200    Manoj           IM21642153 - import of MDLS GRE data delayed 
+REM 05.04.2016  16.2.000    Prem                        -Remove un used indexes from transaction tables
+REM 05.02.2018  18.1.000    Prem            IM22314367  - Poor performance of UFM application
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_T_MARKT_BEST_TEMP_XD' and index_name='ZTMBT_IDX2' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZTMBT_IDX2 ';
+    END LOOP;
+	
+					EXECUTE IMMEDIATE ' create index ZTMBT_IDX2 on ZB_T_MARKT_BEST_TEMP_XD (
+										BESTELL_DAT                   ASC,
+										EKSG ASC,
+										STATUS ASC,
+										BEST_ENDE_ZEIT ASC,
+										MARKT_BEST_TEMP_XD_ID ASC) ';
+		
+ END;
+/  
+ 
+
+

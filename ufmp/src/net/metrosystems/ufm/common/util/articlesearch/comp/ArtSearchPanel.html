@@ -1,0 +1,35 @@
+<wicket:panel>
+	<div>
+		<table class="menutable width70em">
+			<form wicket:id="searchform">
+				<tr>
+					<th><span><wicket:message key="puar" /></span></th>
+					<td><span wicket:id="puar"></span></td>
+					<!--  <td class="width40per"><span><wicket:message key="omOrderNo"></wicket:message></span></td> -->
+				
+					<div wicket:id="ordWmc"> 
+					  <th>  <span><wicket:message key="omOrderNo"></wicket:message></span></th>
+					    <td><select wicket:id="orderNo" class=width117px>
+							  <option value="Peixe fresco-118" selected>Peixefresco-118</option>
+					    </select></td>
+					  </div>
+				</tr>
+				<tr>
+					<th><span><wicket:message key="sgno" /></span></th>
+					<td><input class="width6em" wicket:id="srch_sgno" /></td>
+					<th><span><wicket:message key="artno" /></span></th>
+					<td><input class="width10em" wicket:id="srch_artno" /></td>
+					<th><span><wicket:message key="artDesc" /></span></th>
+					<td><input class="width10em" wicket:id="srch_desc" /></td>
+					<th><span><wicket:message key="artVarNo" /></span></th>
+					<td><input class="width6em" wicket:id="srch_varno" /></td>
+					<td><input wicket:id="searchbtn" type="submit" value="search" /></td>
+	
+				</tr>
+			</form>
+		</table>
+	</div>
+	<div wicket:id="artBlock">
+		<wicket:container wicket:id="artResultPanel"></wicket:container>
+	</div>
+</wicket:panel>

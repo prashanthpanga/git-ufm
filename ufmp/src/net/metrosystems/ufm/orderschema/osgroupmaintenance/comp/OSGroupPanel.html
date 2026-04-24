@@ -1,0 +1,101 @@
+<html>
+	<head>
+	</head>
+	
+	<wicket:panel>
+		<div>
+			<form wicket:id="osGroupForm">
+				<div class="floatleft marginright10px" wicket:id="osGroupwmc">
+					<div>
+						<b><span style="font-size: 11pt;"><wicket:message key="osGroups"/></span></b>
+					</div>
+					<div>
+						<div>
+						<table class="ufmTable width35em" id="osgrouptable" >
+							<thead>																	  
+								  <tr>
+							      	<th><a href="" wicket:id="OSGIdLink" class="tableheaderlink">   <span><wicket:message key="osGroupId"/></span>     </a></th>
+							       	<th><a href="" wicket:id="OSGNameLink" class="tableheaderlink"> <span><wicket:message key="osGroupName"/></span>   </a></th>	
+							       	<th><a href="" wicket:id="OSGEditLink" class="tableheaderlink"> <span><wicket:message key="osGroupEdit"/></span>   </a></th> 
+							       	<th><a href="" wicket:id="OSGDelLink" class="tableheaderlink">  <span><wicket:message key="osGroupDelete"/></span> </a></th> 					             
+						     	</tr>								  
+							</thead>
+									
+							<tbody wicket:id="OSGTable">
+								<tr wicket:id="OSGRowWmc">
+							        <td class="width4em"><span wicket:id="OSGId"/></td>
+							        <td class="width20em"><span wicket:id="OSGName"/></td>					       
+							        <td class="width4em"> 						         
+								         <a href="#" wicket:id="OSGEdit"><img src="./img/icons/edit.png" /></a>  
+							       	</td>
+							       	<td class="width4em"> 						         
+							    	     <a href="#" wicket:id="OSGDel"><img src="./img/icons/rec_delete.png" /></a>  
+							       	</td>
+							     </tr>	
+							</tbody>
+							<tfoot>
+				            <td colspan="34"><div wicket:id="pager"></div></td>      
+			            </tfoot>
+			    		</table>
+					</div>
+					<div>
+					<table class="ufmTable width35em">
+			   	  		<tr>			   	    
+			   	    		<td align="RIGHT"> <a href="#" wicket:id="AddOSGroup"><img src="./img/icons/edit_add.png" /></a></td>  		   	     
+			   	  		</tr>
+			   		</table>
+			   	</div></div></div>
+				
+				<div class="floatleft" wicket:id="osgDefwmc">
+				<div>
+						<b><span style="font-size: 11pt;"><wicket:message key="osgDefinitions"/></span></b>
+				</div>
+				<div>
+					<div>
+							<table class="ufmTable width60em" id="osgDeftable">
+								<thead>																	  
+								  <tr>
+						      	<th><a href="" wicket:id="OSGDIdLink" class="tableheaderlink">   <span><wicket:message key="osgDefId"/></span>     </a></th>
+						       	<th><a href="" wicket:id="OSGDValidFromLink" class="tableheaderlink"> <span><wicket:message key="osgDefValidFrom"/></span>   </a></th>	
+						       	<th><a href="" wicket:id="OSGDValidTillLink" class="tableheaderlink"> <span><wicket:message key="osgDefValidTill"/></span>   </a></th>
+						       	<th><a href="" wicket:id="OSGDCommentLink" class="tableheaderlink"> <span><wicket:message key="osgDefComment"/></span>   </a></th>
+						       	<th><a href="" wicket:id="OSGDHolidayShiftFlagLink" class="tableheaderlink"> <span><wicket:message key="osgDefHoliday"/></span>   </a></th>
+						       	<th><a href="" wicket:id="OSGDEditLink" class="tableheaderlink">  <span><wicket:message key="osgDefEdit"/></span> </a></th> 
+						       	<th><a href="" wicket:id="OSGDDelLink" class="tableheaderlink">  <span><wicket:message key="osgDefDel"/></span> </a></th> 					             
+						     	</tr>								  
+								</thead>
+								
+								<tbody wicket:id="OSGDTable">
+								<tr wicket:id="OSGDRowWmc">
+							        <td class="width4em"><span wicket:id="OSGDId"/></td>
+							        <td class="width8em"><span wicket:id="OSGDValidFrom"/></td>
+							        <td class="width8em"><span wicket:id="OSGDValidTill"/></td>					       
+							        <td class="width20em maxwidth20em"><span wicket:id="OSGDComment"/></td>
+							        <td class="width3em rightAligned"><input wicket:id="OSGDHolidayShift" type="checkbox" disabled/></td> 
+							     
+						        <td class="width3em"> 						         
+						         <a href="#" wicket:id="OSGDEdit"><img src="./img/icons/edit.png" /></a>  
+						       	</td>
+						       	<td class="width3em"> 						         
+						         <a href="#" wicket:id="OSGDDel"><img src="./img/icons/rec_delete.png" /></a>  
+						       	</td>
+						      </tr>	
+								</tbody>
+							</table>
+					</div>
+					<div>
+					<table class="ufmTable width60em">
+				   	  <tr>			   	    
+				   	    <td align="RIGHT"> <a href="#" wicket:id="AddOSGroupDef"><img src="./img/icons/edit_add.png" /></a></td>  		   	     
+				   	  </tr>
+			   		</table>
+			   		</div></div></div>
+				
+				<div wicket:id="groupModal"></div>
+				<div wicket:id="defModal"></div>
+				<div class="clearleft"></div>
+			<div style="min-height:70px;min-width:30px;"></div>
+			</form>
+		</div>
+	</wicket:panel>
+</html>

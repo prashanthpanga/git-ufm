@@ -1,0 +1,110 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_UPLOAD_ORD_QTY.tab - ZB_UPLOAD_ORD_QTY table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 15.03.2016  16.1.200       Venkat         1EGT211102-Enhancement_of_UFM_File_Upload_Stock_Process
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_UPLOAD_ORD_QTY' AND column_name = 'PROCESS_TYPE') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_ORD_QTY ADD PROCESS_TYPE NUMBER(2)';
+    END IF;
+
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_UPLOAD_ORD_QTY' AND column_name = 'EK_PREIS_EUR') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_ORD_QTY ADD EK_PREIS_EUR NUMBER(20,4)';
+    END IF;
+               
+	column_exists := false;	
+    FOR i IN (SELECT 1 FROM all_tab_columns WHERE table_name = 'ZB_UPLOAD_ORD_QTY' AND column_name = 'CALC_LIEFER_DAT') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_ORD_QTY ADD CALC_LIEFER_DAT DATE';
+	END IF;
+
+
+	column_exists := false;	
+    FOR i IN (SELECT 1 FROM all_tab_columns WHERE table_name = 'ZB_UPLOAD_ORD_QTY' AND column_name = 'OS_LIEFER_DAT') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_ORD_QTY ADD OS_LIEFER_DAT DATE';
+	END IF;
+
+	column_exists := false;	
+    FOR i IN (SELECT 1 FROM all_tab_columns WHERE table_name = 'ZB_UPLOAD_ORD_QTY' AND column_name = 'DC_LIEFER_DAT') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_ORD_QTY ADD DC_LIEFER_DAT DATE';
+	END IF;
+
+	column_exists := false;	
+    FOR i IN (SELECT 1 FROM all_tab_columns WHERE table_name = 'ZB_UPLOAD_ORD_QTY' AND column_name = 'OS_CHECK') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_ORD_QTY ADD OS_CHECK NUMBER(1) DEFAULT 0';
+	END IF;
+
+-- Delete columns with old names
+	column_exists := false;	
+    FOR i IN (SELECT 1 FROM all_tab_columns WHERE table_name = 'ZB_UPLOAD_ORD_QTY' AND column_name = 'PROPOSEDDATE') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_ORD_QTY DROP COLUMN PROPOSEDDATE';
+	END IF;
+
+	column_exists := false;	
+    FOR i IN (SELECT 1 FROM all_tab_columns WHERE table_name = 'ZB_UPLOAD_ORD_QTY' AND column_name = 'CAL_DC_DELDATE') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_ORD_QTY DROP COLUMN CAL_DC_DELDATE';
+	END IF;
+
+	column_exists := false;	
+    FOR i IN (SELECT 1 FROM all_tab_columns WHERE table_name = 'ZB_UPLOAD_ORD_QTY' AND column_name = 'OS_DELDAY_VALID') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_ORD_QTY DROP COLUMN OS_DELDAY_VALID';
+	END IF;
+
+END;
+/
+

@@ -1,0 +1,17 @@
+<workflow>
+	<property file="./generateDb.properties"/>
+	<cartridge id="generator" file="generate.oaw" inheritAll="true">
+		<outlet.src.dir value="${outlet.src.dir}"/>
+	    <outlet.res.dir value="${outlet.res.dir}"/>
+	    <outlet.src-gen.dir value="${outlet.src.gen.dir}"/>
+	    <outlet.src.once.dir value="${outlet.src.once.dir}"/>
+		<modelfile value="${modelfile}"/>
+		<profile value="${profile.file}" /> 
+	</cartridge>
+	<!--  
+	<component adviceTarget="generator" id="reflectionAdvice"
+		class="oaw.xpand2.GeneratorAdvice">
+		<advices value="arounds" />
+	</component>
+	-->
+</workflow>

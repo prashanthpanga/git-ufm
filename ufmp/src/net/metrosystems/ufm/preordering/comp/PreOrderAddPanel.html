@@ -1,0 +1,56 @@
+<html>
+  <head>
+  </head>
+<wicket:panel>
+	<div class="margin1em">
+		<form wicket:id="AddProForm" name="form">
+		<div wicket:id="modals"></div>
+				<table class="alignleft width98per valigncenter ufmTable" cellpadding="10">
+				 <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="preSalesDateFrom"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="preSalesDateFromComp"></input> </td>
+	        </tr>
+	         <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="preSalesDateTo"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="preSalesDateToComp"></input> </td>
+	        </tr>
+	         <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="preStoreCapturingFrom"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="preStoreCapturingFromComp"></input> </td>
+	        </tr>
+	         <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="preStoreCapturingTo"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="preStoreCapturingToComp"></input> </td>
+	        </tr>
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"><wicket:message key="preCOT"/></span>  </td>
+	          <td> <input wicket:id="preCOTComp" class="width70px"></input>
+	          <span  wicket:id ="puarCot1"></span></td>
+	        </tr>
+	        <tr class="height35">
+	          <td class="width40per"> <span class="b"> <wicket:message key="preDescription"> </wicket:message> </span> </td>
+	          <td> <input wicket:id="preDescriptionComp" class="width220px"></input> </td>
+	         
+	        </tr>        
+	        <tr class="height35">
+	          <td class="width40per"><span class="b"> <wicket:message key="preorderAccOS"> </wicket:message> </span> </td>
+	          <td>            
+	            <select wicket:id="preorderAccOSComp" class="width200px">
+	               <option>116</option>
+	               <option>117</option>
+	            </select> 
+	          </td>
+	          
+	        </tr>
+	        
+	      </table>
+	      <br/>
+	      		      
+      <table class="alignleft width98per valigncenter ufmTable">
+         <tr>  <td class="centerAligned"> <a href="#" wicket:id="Save"><img src="./img/icons/button_ok.png" /></a> &nbsp;&nbsp; 
+             <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a> </td> </tr>
+      </table> 			
+		</form>
+	</div>
+</wicket:panel>
+</html>

@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<project name="ufmp" default="build" basedir=".">
+	<description>Project Build Script</description>
+
+	<property name="project.name" value="${ant.project.name}" />
+	<property file="base.properties" />
+
+	<!-- targets -->
+	<target name="build" depends="package" description="Build whole project" />
+
+	<target name="init">
+		<echo message="App Version: ${project.version}" />
+		<property name="src.dir" value="${basedir}/src" />
+		<property name="out.dir" value="${basedir}/output" />
+		<property name="out.dir.temp" value="${basedir}/output/temp" />
+		<property name="ctx.dir" value="${basedir}/context" />
+		<property name="img.dir" location="${ctx.dir}/img" />
+		<property name="ufm.dir" location="${ctx.dir}/ufmp" /> 
+		<property name="html.dir" location="${ctx.dir}/" />
+		<property name="lib.dir" location="${ctx.dir}/WEB-INF/lib" />
+		<property name="doc.dir" location="${out.dir}/doc" />
+
+		<property name="test-src.dir" value="${basedir}/test" />
+		<property name="out.dir.test" value="${basedir}/output/test" />
+		<property name="test-lib.dir" location="${basedir}/test-libs" />
+
+		<!--Pointing to the updated report frame work jar files -->
+
+		<property name="reports.dir" location="../ufm2.reporting/target/" />
+
+		<property name="war.name" value="${project.name}.war" />
+		<property name="ear.name" value="${project.name}.ear" />
+		<property environment="env" />
+		<property name="java.dir" location="${env.JAVA_HOME}" />
+		<property name="scala.dir" location="${env.SCALA_HOME}" />
+		<!-- check for required tools -->
+		<fail message="Missing SCALA_HOME variable in OS environment">
+			<condition>
+				<isset property="${env.SCALA_HOME}" />
+			</condition>
+		</fail>
+		<fail message="Missing JAVA_HOME variable in OS environment">
+			<condition>
+				<isset property="${env.JAVA_HOME}" />
+			</condition>
+		</fail>
+		<echo message=" with scala.version = ${scala.version}" />
+		<echo message=" with java.dir = ${java.dir}" />
+		<echo message=" with scala.dir = ${scala.dir}" />
+		<property name="scala.library" location="${lib.dir}/scala-library.jar" />
+		<property name="scala.reflect" location="${lib.dir}/scala-reflect.jar" />
+		<property name="scala.compiler" location="${lib.dir}/scala-compiler.jar" />
+		<path id="scala.classpath">
+			<pathelement location="${scala.compiler}" />
+			<pathelement location="${scala.reflect}" />
+			<pathelement location="${scala.library}" />
+		</path>
+		<tstamp>
+			<format property="BUILD_DATE" pattern="dd.MMM.yyyy hh:mm aa" />
+		</tstamp>
+		<propertyfile file="${src.dir}/conf/version.properties" comment="Applciation Version Info">
+			<entry key="project.version" value="${project.version}" />
+			<entry key="created.date" value="${BUILD_DATE}" />
+		</propertyfile>
+
+
+
+		<!-- load scala's ant tasks -->
+		<taskdef resource="scala/tools/ant/antlib.xml" classpathref="scala.classpath" />
+
+
+		<path id="project.classpath">
+
+			<pathelement location="${out.dir.temp}/WEB-INF/classes" />
+			<!--Spring -->
+			<!--pathelement location="${lib.dir}/spring-asm-3.0.5.RELEASE.jar" /-->
+			<pathelement location="${base.dir}/libs/servlet-api.jar" />
+			<pathelement location="${lib.dir}/spring-aop-4.0.4.RELEASE.jar" />
+			<pathelement location="${lib.dir}/spring-beans-4.0.4.RELEASE.jar" />
+			<pathelement location="${lib.dir}/spring-context-4.0.4.RELEASE.jar" />
+			<pathelement location="${lib.dir}/spring-core-4.0.4.RELEASE.jar" />
+			<pathelement location="${lib.dir}/spring-expression-4.0.4.RELEASE.jar" />
+			<pathelement location="${lib.dir}/spring-jdbc-4.0.4.RELEASE.jar" />
+			<pathelement location="${lib.dir}/spring-tx-4.0.4.RELEASE.jar" />
+			<pathelement location="${lib.dir}/com.springsource.javax.inject-1.0.0.jar" />
+			<!--pathelement location="${lib.dir}/spring-web-4.0.4.RELEASE.jar" /-->
+			<pathelement location="${lib.dir}/spring-web-3.0.5.RELEASE.jar" />
+			<pathelement location="${lib.dir}/spring-scala_2.10-1.0.0.RC1.jar" />
+			<pathelement location="${lib.dir}/aopalliance.jar" />
+
+			<!-- end of spring libs-->
+			<pathelement location="${lib.dir}/cglib-2.2.2.jar" />
+			<pathelement location="${lib.dir}/joda-time-2.0.jar" />
+			<pathelement location="${lib.dir}/joda-convert-1.6.jar" />
+			<!--  lift,scalap,paranamer jars-->
+			<pathelement location="${lib.dir}/lift-json_2.10-2.5.1.jar" />
+			<pathelement location="${lib.dir}/paranamer-2.5.6.jar" />
+			<pathelement location="${lib.dir}/scalap-2.10.1.jar" />
+			<pathelement location="${lib.dir}/commons-codec-1.4.jar" />
+			<pathelement location="${lib.dir}/httpclient-4.3.6.jar" />
+			<pathelement location="${lib.dir}/httpcore-4.3.3.jar" />
+			<!-- wicket libs  -->
+			<pathelement location="${lib.dir}/wicket-auth-roles-6.15.0.jar" />
+			<pathelement location="${lib.dir}/wicket-core-6.15.0.jar" />
+			<pathelement location="${lib.dir}/wicket-datetime-6.15.0.jar" />
+			<pathelement location="${lib.dir}/wicket-devutils-6.15.0.jar" />
+			<pathelement location="${lib.dir}/wicket-extensions-6.15.0.jar" />
+			<pathelement location="${lib.dir}/wicket-guice-6.15.0.jar" />
+			<pathelement location="${lib.dir}/wicket-ioc-6.15.0.jar" />
+			<pathelement location="${lib.dir}/wicket-objectsizeof-agent-6.15.0.jar" />
+			<pathelement location="${lib.dir}/wicket-request-6.15.0.jar" />
+			<pathelement location="${lib.dir}/wicket-util-6.15.0.jar" />
+			<pathelement location="${lib.dir}/wicket-spring-6.15.0.jar" />
+
+			<!-- JSon  libs  -->
+			<pathelement location="${lib.dir}/jackson-annotations-2.6.0.jar" />
+			<pathelement location="${lib.dir}/jackson-core-2.6.3.jar" />
+			<pathelement location="${lib.dir}/jackson-databind-2.6.3.jar" />
+			<pathelement location="${lib.dir}/gson-2.2.2.jar" />
+			
+			
+			<!-- remove wicket jmx and velocity jars as they are not used !
+    	<pathelement location="${lib.dir}/wicket-jmx-1.5.5.jar"/>
+    	<pathelement location="${lib.dir}/wicket-velocity-1.5.5.jar"/>
+    	-->
+
+			<!--  wiquery is removed
+    	<pathelement location="${lib.dir}/wiquery-core-1.5.0.jar"/>
+    	<pathelement location="${lib.dir}/wiquery-jquery-ui-1.5.0.jar"/>
+    	-->
+
+			<!-- persistence libs -->
+			<!--<pathelement location="${lib.dir}/javax.persistence_1.0.0.jar"/>
+    	<pathelement location="${lib.dir}/javax.persistence_2.0.3.v201010191057.jar"/>-->
+			<!--Other libs -->
+			<!-- <pathelement location="${lib.dir}/slf4j-api-1.6.1.jar" />-->
+			<!--<pathelement location="${lib.dir}/slf4j-api-1.6.1.jar" /> -->
+
+			<!-- slf4j libs  -->
+			<pathelement location="${lib.dir}/slf4j-api-1.7.25.jar" />
+			<pathelement location="${lib.dir}/slf4j-ext-1.7.25.jar" />
+			<!--<pathelement location="${lib.dir}/slf4j-simple-1.6.1.jar"/>-->
+
+
+			<!-- slf4s libs -->
+			<pathelement location="${lib.dir}/slf4s_2.10-1.0.8.jar" />
+			<pathelement location="${lib.dir}/logback-classic-1.2.3.jar" />
+			<pathelement location="${lib.dir}/logback-core-1.2.3.jar" />
+			<pathelement location="${lib.dir}/ojdbc8.jar" />
+
+			<pathelement location="${lib.dir}/akka-actors.jar" />
+			<pathelement location="${lib.dir}/typesafe-config.jar" />
+
+
+			<!-- jersey libs -->
+			<pathelement location="${lib.dir}/asm-5.0.1.jar" />
+			<pathelement location="${lib.dir}/jersey-bundle-1.19.4.jar" />
+			<pathelement location="${lib.dir}/json.jar" />
+
+			<pathelement location="${scala.library}" />
+
+			<!--Report libs -->
+			<pathelement location="${lib.dir}/commons-beanutils-1.7.0.jar" />
+			<pathelement location="${lib.dir}/commons-beanutils-core-1.8.0.jar" />
+			<pathelement location="${lib.dir}/commons-logging-1.1.1.jar" />
+			<pathelement location="${lib.dir}/commons-logging-api-1.0.4.jar" />
+			<pathelement location="${lib.dir}/commons-net-1.4.1.jar" />
+			<pathelement location="${lib.dir}/itextpdf-5.4.0.jar" />
+			<pathelement location="${lib.dir}/jackson-core-asl-1.8.1.jar" />
+			<pathelement location="${lib.dir}/jackson-jaxrs-1.8.1.jar" />
+			<pathelement location="${lib.dir}/jackson-mapper-asl-1.8.1.jar" />
+
+			<pathelement location="${lib.dir}/ufm2.reporting.jar" />
+			<pathelement location="${lib.dir}/ufm2.reporting-sources.jar" />
+
+			<pathelement location="${lib.dir}/jsch-0.1.54.jar" />
+			<pathelement location="${lib.dir}/mail-1.6.jar" />
+			<pathelement location="${lib.dir}/poi-3.6.jar" />
+
+
+		</path>
+		<path id="test.classpath">
+			<path refid="project.classpath" />
+			<pathelement location="${test-lib.dir}/junit-4.5.jar" />
+			<pathelement location="${test-lib.dir}/ojdbc8.jar" />
+			<pathelement location="${test-lib.dir}/mockito-all-1.9.5.jar" />
+			<pathelement location="${test-lib.dir}/hamcrest-core-1.3.jar" />
+			<pathelement location="${test-lib.dir}/scalatest_2.10-2.0.jar" />
+			<pathelement location="${test-lib.dir}/spring-test-4.0.4.RELEASE.jar" />
+		</path>
+		<taskdef name="scalatest" classname="org.scalatest.tools.ScalaTestAntTask" classpathref="test.classpath" />
+		<property name="ear_meta-inf" value="${basedir}/META-INF" />
+
+
+
+		<!-- print where this project will get scala and java from -->
+		<echo message="Initializing project ufmplus" />
+
+
+		<!-- check if any files has been modified since last build -->
+		<!--<uptodate property="build.uptodate" targetfile="${build.dir}/build.done">
+      <srcfiles dir= "${src.dir}" includes="**"/>
+      <srcfiles dir= "${lib.dir}" includes="**"/>
+    </uptodate>-->
+
+		<!-- Copy required stuff********* -->
+		<delete includeemptydirs="true" failonerror="false">
+			<fileset dir="${out.dir}">
+				<include name="**" />
+			</fileset>
+		</delete>
+		<mkdir dir="${out.dir.temp}/WEB-INF/classes" />
+		<copy todir="${out.dir.temp}/WEB-INF/classes" overwrite="true">
+			<fileset dir="${src.dir}" includes="**" excludes="*.java" />
+		</copy>
+		<copy todir="${out.dir.temp}/WEB-INF/lib" overwrite="true">
+			<fileset dir="${lib.dir}" includes="**" />
+			<!--<fileset dir="${lib.dir}" includes="**" excludes="ojdbc*.jar" />-->
+		</copy>
+		<copy todir="${out.dir.temp}/WEB-INF" overwrite="true">
+			<fileset dir="${ctx.dir}/WEB-INF" includes="*.xml" />
+		</copy>
+		<copy todir="${out.dir.temp}/img" overwrite="true">
+			<fileset dir="${img.dir}" includes="**" />
+		</copy>
+		<copy todir="${out.dir.temp}/ufmp" overwrite="true">
+			<fileset dir="${ufm.dir}" includes="**" />
+		</copy>		
+		<copy todir="${out.dir.temp}/" overwrite="true">
+			<fileset dir="${html.dir}" includes="*.html" />
+		</copy>
+		
+		<!-- if the report jars task filed at this failonerror="false" property to below copy tag. The build is success-->
+
+		<!-- Copy the reporting jars in lib folder and rename the reports file as per the class path name-->
+		 
+		<copy todir="${lib.dir}/" overwrite="true" >
+			<fileset dir="${reports.dir}" includes="*.jar" />
+			<mapper>
+				<firstmatchmapper>
+					<mapper type="glob" from="ufm2.reporting-${project.version}.jar" to="ufm2.reporting.jar"/>
+					<mapper type="glob" from="ufm2.reporting-${project.version}-sources.jar" to="ufm2.reporting-sources.jar"/>
+					<mapper type="identity"/>
+				</firstmatchmapper>
+			</mapper>
+		</copy>
+
+	</target>
+
+	<target name="compile" depends="init">
+		<!-- unless="build.uptodate"-->
+		<scalac destdir="${out.dir.temp}/WEB-INF/classes" classpathref="project.classpath" jvmargs="-Xmx2048m -Xms1024m">
+			<include name="**/*.scala" />
+			<include name="**/*.java" />
+			<src>
+				<pathelement location="${src.dir}" />
+			</src>
+		</scalac>
+		<javac destdir="${out.dir.temp}/WEB-INF/classes" classpathref="project.classpath">
+			<include name="**/*.java" />
+			<src>
+				<pathelement location="${src.dir}" />
+			</src>
+		</javac>
+	</target>
+	<target name="compile-tests" depends="compile">
+		<!-- unless="build.uptodate"-->
+		<mkdir dir="${out.dir.test}" />
+		<scalac destdir="${out.dir.test}/" classpathref="test.classpath" jvmargs="-Xmx=2048m">
+			<classpath refid="test.classpath" />
+			<include name="**/*.scala" />
+			<include name="**/*.java" />
+			<src>
+				<pathelement location="${test-src.dir}" />
+			</src>
+		</scalac>
+		<copy todir="${out.dir.test}" overwrite="true">
+			<fileset dir="${test-src.dir}" includes="**/*.xml" excludes="*.java,*.scala" />
+			<fileset dir="${test-src.dir}" includes="**/*.properties" excludes="*.java,*.scala" />
+		</copy>
+	</target>
+
+	<target name="test" depends="compile-tests">
+		<mkdir dir="${out.dir.test}/reports" />
+
+		<!--junit printsummary="yes" haltonfailure="yes">
+
+			<classpath>
+				<pathelement location="${out.dir.temp}/WEB-INF/classes" />
+				<pathelement path="${test.classpath}" />
+				<pathelement location="${src.dir}" />
+				<pathelement location="${test-lib.dir}" />
+				<pathelement location="${test-lib.dir}/junit-4.5.jar" />
+				<pathelement location="${test-src.dir}" />
+				<pathelement location="${out.dir.test}" />
+				<pathelement location="${test-lib.dir}/scalatest_2.10-2.0.jar" />
+				<pathelement location="${lib.dir}/scala-library.jar" />
+				<pathelement location="${lib.dir}/scala-reflect.jar" />
+ 
+				
+			</classpath>
+			<batchtest fork="yes" todir="${out.dir.test}/reports">
+				<fileset dir="${out.dir.test}">
+					<include name="**/*Test*.class" />
+				</fileset>
+			</batchtest>
+			<formatter type="plain" />
+			
+		</junit-->
+		<scalatest parallel="true" runpath="${out.dir.test}" haltonfailure="true">
+			<reporter type="stdout" />
+			<reporter type="file" filename="${out.dir.test}/reports/test-report.txt" />
+			<reporter type="junitxml" directory="${out.dir.test}/reports" />
+			<!--reporter type="html" directory="${out.dir.test}/reports" /-->
+		</scalatest>
+
+	</target>
+
+	<target name="doc" depends="compile">
+		<!-- unless="build.uptodate"-->
+		<mkdir dir="${build-doc.dir}" />
+		<scaladoc srcdir="${src.dir}" destdir="${build-doc.dir}" doctitle="Project API documentation" classpathref="project.classpath">
+			<include name="**/*.scala" />
+		</scaladoc>
+	</target>
+
+	<target name="package" depends="compile">
+		<!-- unless="build.uptodate">-->
+		<mkdir dir="${out.dir}/war" />
+		<mkdir dir="${out.dir}/ear" />
+		<!-- generates war file -->
+		<zip destfile="${out.dir}/war/${war.name}" basedir="${out.dir.temp}" excludes="*.bak" />
+		<jar destfile="${out.dir}/project-src.jar">
+			<fileset dir="${src.dir}" includes="**/*.scala" />
+		</jar>
+		<!-- Generates ear file -->
+		<ear destfile="${out.dir}/ear/${ear.name}" appxml="${basedir}/application.xml">
+			<metainf dir="${ear_meta-inf}" />
+			<fileset dir="${out.dir}/war" includes="*.jar,*.war" />
+		</ear>
+		<!--<touch file="${build.dir}/build.done"/>-->
+		<!-- mark build as up-to-date -->
+	</target>
+</project>

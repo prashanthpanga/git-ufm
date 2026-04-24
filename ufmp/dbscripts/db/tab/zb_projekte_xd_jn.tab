@@ -1,0 +1,140 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_projekte_xd_jn.tab - zb_projekte_xd_jn table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 22.08.2017  17.3.000     kalyan	         1EGT225765 & 1EGT225827 : CZ_SK_GAP11_BBXD_Automatic_export & CZ_SK_GAP10_CS_Automatic_export 
+REM 19.09.2017  17.3.000     kalyan	         						 : Assortment level auto release 
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'PORT1')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD PORT1 VARCHAR2(5)';
+	 END IF;	
+	 
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'PORT2') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD PORT2 VARCHAR2(5)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'IS_AUTO_EXP_ALLOWED') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD IS_AUTO_EXP_ALLOWED Number(1)';
+    END IF;
+	
+	column_exists := false;	
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'AUTOEXP_PORT1_STATUS') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD AUTOEXP_PORT1_STATUS NUMBER(1) DEFAULT 1';
+		END IF;
+    
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'AUTOEXP_PORT2_STATUS') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD AUTOEXP_PORT2_STATUS NUMBER(1) DEFAULT 1';
+    END IF; 
+
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'COT1') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD COT1 VARCHAR2(5)';
+    END IF; 
+
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'COT2') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD COT2 VARCHAR2(5)';
+    END IF; 
+
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'MOQPERCENTAGE') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD MOQPERCENTAGE NUMBER(4,2) default 0';
+    END IF; 
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'SQSBOXES') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD SQSBOXES NUMBER(11,2) default 0';
+    END IF; 
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'SQSDMS') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD SQSDMS NUMBER(11,2) default 0';
+    END IF; 
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'SQSSB') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD SQSSB NUMBER(11,2) default 0';
+    END IF; 
+
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'PUSH_THROUGH') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD PUSH_THROUGH NUMBER(1) default 0';
+    END IF; 
+
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTE_XD_JN' AND column_name = 'WS_EXPORT') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD_JN ADD WS_EXPORT NUMBER(1) default 0';
+    END IF; 
+
+END;
+/
+

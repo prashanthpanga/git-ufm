@@ -1,0 +1,81 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_PRICE.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_PRICE
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 15.12.2017  18.1.000   Kalyan           create ZB_PRICE
+DECLARE
+  table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_PRICE' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+
+ IF TABLE_EXISTS THEN
+    column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PRICE' AND column_name = 'GEBI_NR')
+    LOOP
+        COLUMN_EXISTS := TRUE;
+    END LOOP;    
+
+     IF COLUMN_EXISTS THEN
+	 
+      EXECUTE IMMEDIATE 'TRUNCATE TABLE ZB_PRICE_DETAILS';
+      EXECUTE IMMEDIATE  'ALTER TABLE ZB_PRICE_DETAILS drop constraint PRICE_ID_FK';
+      EXECUTE IMMEDIATE 'DROP TABLE ZB_PRICE';
+       EXECUTE IMMEDIATE '
+        CREATE TABLE ZB_PRICE 
+        (
+        ID                    NUMBER(19,0)  NOT NULL,
+        ART_NR                NUMBER(7)     NOT NULL,
+        VAR                   NUMBER(3)     NOT NULL,
+        EK_GEBI_NR            NUMBER(3)     NOT NULL,
+        VK_GEBI_NR            NUMBER(3)     NOT NULL,
+        EKSG_XD_ID		        NUMBER(19)    NOT NULL,
+        LAGER_LIEF_NR         NUMBER(5,0)   NOT NULL,
+        ERST_PERS_NR          VARCHAR2(12)  NOT NULL,
+        ERST_DAT              DATE          NOT NULL,
+        AEND_PERS_NR          VARCHAR2(12)  NOT NULL,
+        LETZ_AEND_DAT         DATE          NOT NULL
+        )
+      PARALLEL ENABLE ROW MOVEMENT';
+      EXECUTE IMMEDIATE 'ALTER TABLE ZB_PRICE ADD CONSTRAINT PRICE_ID_PK PRIMARY KEY (ID)';
+      EXECUTE IMMEDIATE 'ALTER TABLE ZB_PRICE_DETAILS ADD CONSTRAINT PRICE_ID_FK FOREIGN KEY (PRICE_ID) REFERENCES ZB_PRICE(ID)';
+      EXECUTE IMMEDIATE 'CREATE INDEX ZB_PRICE_AVG_IDX ON ZB_PRICE (ART_NR ASC,VAR ASC,EK_GEBI_NR ASC,LAGER_LIEF_NR ASC)';
+      TABLE_EXISTS := FALSE;
+    
+      END IF;
+  
+ ELSE
+ 
+    EXECUTE IMMEDIATE '
+		CREATE TABLE ZB_PRICE 
+		(
+		ID                    NUMBER(19,0)  NOT NULL,
+		ART_NR                NUMBER(7)     NOT NULL,
+		VAR                   NUMBER(3)     NOT NULL,
+		EK_GEBI_NR            NUMBER(3)     NOT NULL,
+		VK_GEBI_NR            NUMBER(3)     NOT NULL,
+		EKSG_XD_ID		        NUMBER(19)    NOT NULL,
+		LAGER_LIEF_NR         NUMBER(5,0)   NOT NULL,
+		ERST_PERS_NR          VARCHAR2(12)  NOT NULL,
+		ERST_DAT              DATE          NOT NULL,
+		AEND_PERS_NR          VARCHAR2(12)  NOT NULL,
+		LETZ_AEND_DAT         DATE          NOT NULL
+		)
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+ END IF;
+
+END;
+/

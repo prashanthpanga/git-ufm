@@ -1,0 +1,39 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script TOUR_SEQ_ID.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating sequnce  TOUR_SEQ_ID
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 07.07.2015  15.1.2000   BSR          	1EGT209132 - New Stock info screen per article
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+
+DECLARE
+    seq_exists BOOLEAN ;
+BEGIN
+     seq_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_sequences WHERE sequence_name = 'TOUR_SEQ_ID' )   LOOP
+        seq_exists := TRUE;
+    END LOOP;
+    
+    IF seq_exists=FALSE THEN
+						EXECUTE IMMEDIATE '
+						  CREATE SEQUENCE TOUR_SEQ_ID
+						  INCREMENT BY 1
+						  START WITH 1
+						  MINVALUE 1
+						  MAXVALUE 999999999999999999999999999
+						  NOCYCLE
+						  NOORDER
+						  CACHE 20
+						';
+	
+    END IF;
+END;
+/

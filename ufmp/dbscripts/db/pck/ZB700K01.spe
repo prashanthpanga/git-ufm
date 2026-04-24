@@ -1,0 +1,39 @@
+create or replace
+PACKAGE ZB700K01 AS 
+
+  procedure schedule_jobs;
+  
+  procedure schedule_job(pi_job_plan_id NUMBER, pi_job_schedule_id NUMBER, pi_update_next_run NUMBER DEFAULT 1);
+  
+  FUNCTION create_rep_def(pi_name VARCHAR2, pi_sql_stmt VARCHAR2, pi_export_header VARCHAR2, pi_exec_order NUMBER)  RETURN NUMBER;
+  
+  FUNCTION create_job(
+   pi_job_definition_id   NUMBER
+  ,pi_run_time  					VARCHAR2
+  ,pi_run_on_mon          NUMBER
+  ,pi_run_on_tue          NUMBER
+  ,pi_run_on_wed          NUMBER
+  ,pi_run_on_thu          NUMBER
+  ,pi_run_on_fri          NUMBER
+  ,pi_run_on_sat          NUMBER
+  ,pi_run_on_sun          NUMBER
+  ,pi_email_to            VARCHAR2
+  ,pi_email_cc            VARCHAR2
+  ,pi_data_as_attachment  NUMBER
+  ,pi_filename            VARCHAR2
+  ,pi_next_run						TIMESTAMP
+  )
+  RETURN NUMBER;
+  
+  FUNCTION create_job_param(
+     pi_job_plan_id			NUMBER
+    ,pi_param_name       VARCHAR2
+    ,pi_param_type       VARCHAR2
+    ,pi_param_value_n    NUMBER
+    ,pi_param_value_c    VARCHAR2
+    ,pi_param_value_d    DATE
+  )
+  RETURN NUMBER;
+  
+END ZB700K01;
+/

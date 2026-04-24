@@ -1,0 +1,89 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script hav.tab - ZB_EKSG_BEST_ENDE_XD table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 05.01.2015  15.1.000.1  B.Oprea         1EGT 187032 -Implementation of re-ordering process in UFM (Nachbesteller) – Self_service_stock
+REM 03.02.2016  16.1.200       Prem         1EGT 211103 -Implementation of de-allocation of stock for un exported stock in UFM
+REM 22.08.2017  17.3.000     kalyan	        1EGT225765 & 1EGT225827 : CZ_SK_GAP11_BBXD_Automatic_export & CZ_SK_GAP10_CS_Automatic_export 
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_BEST_ENDE_XD' AND column_name = 'SSS_START')  
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_BEST_ENDE_XD ADD SSS_START VARCHAR2(5)';
+	 END IF;	
+	 
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_BEST_ENDE_XD' AND column_name = 'SSS_END') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_BEST_ENDE_XD ADD SSS_END VARCHAR2(5)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_BEST_ENDE_XD' AND column_name = 'SSS_ALLOWED') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_BEST_ENDE_XD ADD SSS_ALLOWED Number(1)';
+    END IF;
+		
+	column_exists := false;	
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_BEST_ENDE_XD' AND column_name = 'STK_DEALLOW_START') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_BEST_ENDE_XD ADD STK_DEALLOW_START VARCHAR2(5)';
+		END IF;
+		
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_BEST_ENDE_XD' AND column_name = 'STK_DEALLOW_END') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_BEST_ENDE_XD ADD STK_DEALLOW_END VARCHAR2(5)';
+    END IF;
+	 
+	column_exists := false;	
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_BEST_ENDE_XD' AND column_name = 'PORT1')   
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_BEST_ENDE_XD ADD PORT1 VARCHAR2(5)';
+	 END IF;	
+	 
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_EKSG_BEST_ENDE_XD' AND column_name = 'PORT2') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    	
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_EKSG_BEST_ENDE_XD ADD PORT2 VARCHAR2(5)';
+	 END IF;	
+	END;
+/
+

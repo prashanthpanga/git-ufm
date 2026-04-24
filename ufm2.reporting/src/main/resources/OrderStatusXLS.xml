@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<r:reportBase xmlns:r="http://www.mgi.de/XLSReport" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="http://www.mgi.de/XLSReport XLSReport.xsd">
+	
+  <r:styleList>
+	<r:style name="titleStyle">
+		<r:font point="10" fontName="ARIAL" boldweightXLS="700" />
+	</r:style>
+	<r:style name="tableHeaderBold" border="1">
+		<r:font point="8" fontName="ARIAL" boldweightXLS="700" />
+	</r:style>
+	<r:style name="defaultWithBorders" border="1" />
+	<r:style name="rightNumberFieldWithBorders" border="1" halign="RIGHT" pattern="0" />
+	<r:style name="rightDecimalFieldWithBorders" border="1" halign="RIGHT" pattern="#,##0.00" />
+	<r:style name="rightDateFieldWithBorders" border="1" halign="RIGHT" pattern="dd.MM.yyyy" />
+  </r:styleList>
+  
+  <r:defaultColumnWidth>2000</r:defaultColumnWidth>
+  <r:headerOnEachPage>true</r:headerOnEachPage>
+  
+  <r:report name="SuppliersOpenNotifiedOrderedStatus" linesAfter="1">
+    <r:head linesAfter="1">
+    
+      <r:row>
+      	<r:column number="0" colspan="6">
+      		<r:headerOrigin type="ATTRIBUTE" value="title" styleName="titleStyle" />
+      	</r:column>
+      </r:row>
+      
+    </r:head>
+    
+    <r:body>
+      <r:column width="2000" wordWrap="true">
+        <r:headerOrigin type="KEYVALUE" value="project_name" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="projectName" styleName="defaultWithBorders" />
+      </r:column>
+	  
+	   <r:column width="2000" wordWrap="true">
+        <r:headerOrigin type="KEYVALUE" value="store_group" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="storeGrName" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column width="2500" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="order_type" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="orderType" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column width="1900" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="supplier_number" styleName="tableHeaderBold" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="supplierNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="3300" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="supplier_name" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="supplierName" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column width="2800" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="order_number" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="orderNumber" styleName="rightNumberFieldWithBorders">
+       </r:dataOrigin>
+      </r:column>
+      
+      <r:column width="2800" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="delivery_date" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="formattedDeliveryDate" styleName="rightDateFieldWithBorders">
+        	<r:format type="DATE" />
+        </r:dataOrigin>
+      </r:column>
+      
+      <r:column width="1750" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="article_number" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="articleNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="2800" wordWrap="true">
+        <r:headerOrigin type="KEYVALUE" value="article_variant_description" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="articleVariantDescription" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column width="1900" wordWrap="true">
+        <r:headerOrigin type="KEYVALUE" value="bundle_description" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="bundleDescription" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column width="2600" wordWrap="false">
+        <r:headerOrigin type="KEYVALUE" value="article_quantity" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="articleQuantity" styleName="rightDecimalFieldWithBorders" />
+      </r:column>
+      
+      <!--
+      
+      <r:column width="1500" wordWrap="true">
+        <r:headerOrigin type="KEYVALUE" value="fax_status" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="faxStatus" styleName="defaultWithBorders" />
+      </r:column>
+      
+     
+      
+      -->
+       <r:column width="1500" wordWrap="true">
+        <r:headerOrigin type="KEYVALUE" value="store_id" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="sid" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="1500" wordWrap="true">
+        <r:headerOrigin type="KEYVALUE" value="export_store" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="exportStore" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column width="1500" wordWrap="true">
+        <r:headerOrigin type="KEYVALUE" value="export_mdls" styleName="tableHeaderBold" />
+        <r:dataOrigin type="ATTRIBUTE" value="exportMDLS" styleName="defaultWithBorders" />
+      </r:column>
+    </r:body>
+    
+  </r:report>
+</r:reportBase>

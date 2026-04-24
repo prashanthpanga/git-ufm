@@ -1,0 +1,71 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_T_MARKT_BEST_TEMP_ART_XD.tab - ZB_T_MARKT_BEST_TEMP_ART_XD table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 19.09.2017  17.3.000     kalyan	         						 : Assortment level auto release 
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_BEST_TEMP_ART_XD' AND column_name = 'MARKT_BESTELL_NR')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_BEST_TEMP_ART_XD ADD MARKT_BESTELL_NR NUMBER(19)';
+	 END IF;	
+
+    column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_BEST_TEMP_ART_XD' AND column_name = 'ART_STATUS')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+
+	IF column_exists then
+		EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_BEST_TEMP_ART_XD MODIFY( ART_STATUS varchar2(10) default ''NEW'')';
+	ELSE
+		EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_BEST_TEMP_ART_XD ADD ART_STATUS VARCHAR2(10) DEFAULT ''NEW''';
+	END IF;	
+ 
+    column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_BEST_TEMP_ART_XD' AND column_name = 'SOLL_MENGE_2')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+
+	IF NOT column_exists then
+		EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_BEST_TEMP_ART_XD ADD SOLL_MENGE_2 NUMBER(11,2)';
+	END IF;	
+ 
+    column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_BEST_TEMP_ART_XD' AND column_name = 'SOLL_MENGE_3')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+
+	IF NOT column_exists then
+		EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_BEST_TEMP_ART_XD ADD SOLL_MENGE_3 NUMBER(11,2)';
+	END IF;	
+ 
+    column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_MARKT_BEST_TEMP_ART_XD' AND column_name = 'SOLL_MENGE_4')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+
+	IF NOT column_exists then
+		EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_MARKT_BEST_TEMP_ART_XD ADD SOLL_MENGE_4 NUMBER(11,2)';
+	END IF;	
+ 
+END;
+/

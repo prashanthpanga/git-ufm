@@ -1,0 +1,31 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_TTOD_FLAG_IDX.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_TTOD_FLAG_IDX
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 11.10.2018  18.3.000   pk               MCC FR UFM | poor performance
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_T_TEMP_ORDER_DEL_DAT_FLAG' and index_name='ZB_TTOD_FLAG_IDX' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_TTOD_FLAG_IDX';
+    END LOOP;
+	
+					EXECUTE IMMEDIATE 'create index ZB_TTOD_FLAG_IDX on ZB_T_TEMP_ORDER_DEL_DAT_FLAG (
+										art_nr,
+										var,
+										gebi_nr,
+										hier_lfd
+										)';
+		
+ END;
+/  
+ 
+

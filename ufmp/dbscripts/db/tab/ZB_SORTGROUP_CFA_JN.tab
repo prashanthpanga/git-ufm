@@ -1,0 +1,56 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_SORTGROUP_CFA_JN.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_SORTGROUP_CFA_JN
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 09.03.2020  20.1.000   Premsagar           create ZB_SORTGROUP_CFA_JN
+
+
+DECLARE
+  table_exists BOOLEAN ;
+  column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_SORTGROUP_CFA_JN' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+ 
+   EXECUTE IMMEDIATE 'CREATE TABLE ZB_SORTGROUP_CFA_JN 
+  (
+    JN_OPERATION   		CHAR(3 CHAR) NOT NULL,
+    JN_ORACLE_USER 		VARCHAR2(30) NOT NULL,
+    JN_DATETIME 		DATE NOT NULL,
+    JN_NOTES    		VARCHAR2(240),
+    JN_APPLN    		VARCHAR2(35),
+    JN_SESSION  		NUMBER(38),
+    eksg				 number(3),
+	cfa	    			 varchar2(30),
+	sgnr				 number(19),
+	art_nr				 number(7),
+	var	    			 number(3),
+	gebi_nr 			 number(3),
+	projektartikel_xd_id number(19) not null,
+	erst_pers_nr         varchar2(12) not null,
+	erst_dat             date not null ,
+	aend_pers_nr         varchar2(12) not null,
+	letz_aend_dat        date not null
+  )
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+
+  END;
+
+/
+
+

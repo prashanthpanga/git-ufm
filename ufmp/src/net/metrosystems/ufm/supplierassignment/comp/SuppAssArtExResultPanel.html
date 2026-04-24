@@ -1,0 +1,74 @@
+<wicket:panel>
+<form wicket:id="saExArtResultForm">
+<div wicket:id="maingroupwmc">
+<table class="ufmTable width70em">
+	<thead class="backgroundblue">
+			<!--<th>   <input type="checkbox" wicket:id="headcheck">   </th>  -->
+			<th><a href="" wicket:id="sortgroupLnk" class="tableheaderlink"><span><wicket:message key="sortgroupLnk"/></span></a></th>
+			<th><a href="" wicket:id="artnoLnk" class="tableheaderlink"><span><wicket:message key="artnoLnk"/></span></a></th>
+			<th><a href="" wicket:id="varnoLnk" class="tableheaderlink"><span><wicket:message key="varnoLnk"/></span></a></th>
+			<th><a href="" wicket:id="bundleNumberLnk" class="tableheaderlink"><span><wicket:message key="bundleNumberLnk"/></span></a></th>
+			<th><a href="" wicket:id="articleDescriptionLnk" class="tableheaderlink"><span><wicket:message key="articleDescriptionLnk"/></span></a></th>
+			<th><a href="" wicket:id="dcNrLnk" class="tableheaderlink"><span><wicket:message key="dcNrLnk"/></span></a></th>
+			 <th><a href="" wicket:id="dcMoqLnk" class="tableheaderlink"><span><wicket:message key="dcMoqLnk"/></span></a></th>
+			<th><a href="" wicket:id="avlStockLnk" class="tableheaderlink"><span><wicket:message key="avlStockLnk"/></span></a></th>
+			<th><a href="" wicket:id="oldestDelDayLnk" class="tableheaderlink"><span><wicket:message key="oldestDelDayLnk"/></span></a></th>
+			<th><a href="" wicket:id="existingStoreQuantityLnk" class="tableheaderlink"><span><wicket:message key="storeQuantity"/></span></a></th>
+			<th><a href="" wicket:id="allocatedStoreQuantityLnk" class="tableheaderlink"><span><wicket:message key="allocatedStockLnk"/></span></a></th>
+			
+			
+	</thead>
+	<tbody wicket:id="listview"> 
+		<tr wicket:id="wmc">
+			<!--  <td><input type="checkbox" wicket:id="check" /></td> <!-- checkbox for edit and delete -->  
+			<td class="rightAligned"><span wicket:id="sortgroup" class="digitspan"/></td>
+			<td class="rightAligned"><span wicket:id="artno" /></td>
+			<td class="rightAligned"><span wicket:id="var-no" /></td>
+			<td class="rightAligned"><span wicket:id="bdle" /></td>	
+			<td><span wicket:id="artdesc" /></td>
+			<td class="rightAligned"><span wicket:id="dcNr" class="digitspan "/></td> 	
+					<td class="rightAligned"><span wicket:id="dcMoq" class="digitspan "/>
+					<span><input wicket:id="dcMoqFactor" type="checkbox" disabled /></span>
+					</td>			
+
+			<td class="rightAligned"><span wicket:id="availablestock" /></td>
+			<td class="rightAligned"><span wicket:id="oldestDelDay" class="digitspan "/></td>
+			<td class="rightAligned"><span wicket:id="existingStoreQuantity" /></td>			
+			<td class="rightAligned"><input wicket:id="allocatedStoreQuantity" class="inputdefault width60px marginright1_6em" /></td>
+			
+			
+		</tr>
+	</tbody>
+	<tfoot>
+	<td colspan="11">
+		<div wicket:id="pager"></div>
+	</td>
+	</tfoot>
+</table>
+</div>
+
+<div wicket:id="remWishWmc">
+<table class="ufmTable width70em">
+	  <tr wicket:id="remWishListView">
+	    <td class="rightAligned"> <b><span><wicket:message key="exRemWishQtyDc"/></span> <span wicket:id="remWishDc"/><span> : </span><span wicket:id="remWishQtyDc" /></b> </td>
+	  </tr>
+ </table>
+</div>
+
+
+
+<div wicket:id="btnwmc">
+<table class="ufmTable width70em">
+	  <tr>
+	  	<td class="width49per rightAligned">
+	  		<a href="#" wicket:id="ok" name="ok"><img src="./img/icons/button_ok.png" /></a>
+	  	</td>	 		   	     
+	  	<td>
+	  		<a href="#" wicket:id="cancel" name="cancel"><img src="./img/icons/button_cancel.png" /></a>
+	    </td> 
+	    <!--  <td class="rightAligned"> <b><span><wicket:message key="exRemWishQty"/></span><span wicket:id="remWish" /></b> </td>  -->
+	  </tr>
+ </table>
+</div>
+</form>
+</wicket:panel>

@@ -1,0 +1,31 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_PRICE_DET_IDX.ind01 
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_PRICE_DET_IDX
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 15.12.2017  18.1.0000   Kalyan          Create index for ZB_PRICE_DETAILS
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_PRICE_DETAILS' and index_name='ZB_PRICE_DET_IDX' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_PRICE_DET_IDX ';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE ' create index ZB_PRICE_DET_IDX on ZB_PRICE_DETAILS (ID ASC,PRICE_ID ASC,HIER_LFD ASC,STATUS ASC)';
+		
+ END;
+/  
+ 
+
+
+
+   
+
+

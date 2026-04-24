@@ -1,0 +1,25 @@
+<wicket:panel>
+<div>
+<table class="menutable width53em">
+	               <tr>	        
+	          			<th><span><wicket:message key="osPuar"/></span></th>
+						<td><span wicket:id="puar"></span></td>
+						
+					</tr>
+					<tr>	        
+						<form wicket:id="searchform">
+						<th><span><wicket:message key="osAsArtno"/></span></th>
+						<td><input wicket:id="srch_artno"/></td>
+						<th><span><wicket:message key="osAsShortDesc"/></span></th>
+						<td><input wicket:id="srch_desc"/></td>
+						<th><span><wicket:message key="osAsVarNo"/></span></th>
+						<td><input wicket:id="srch_varno"/></td>
+						<td><input wicket:id="searchbtn" type="submit" value="search" /></td>
+						</form>
+					</tr>		
+</table>
+</div>
+<div wicket:id="articleBlock">
+	<wicket:container wicket:id="articleResultPanel"></wicket:container>
+</div>
+</wicket:panel>

@@ -1,0 +1,632 @@
+CREATE OR REPLACE 
+PACKAGE BODY zb010k01
+IS
+  k_timezone_app_server CONSTANT VARCHAR2(64) := get_c_value ('TIMEZONE_APP_SERVER', 'ALL', 'ZB');
+  k_timezone_database   CONSTANT VARCHAR2(64) := get_c_value ('TIMEZONE_DATABASE', 'ALL', 'ZB');
+  k_timezone_country    CONSTANT VARCHAR2(64) := get_c_value ('TIMEZONE_COUNTRY', 'ALL', 'ZB');
+
+--
+--
+-- Get c-parameter COUNTRY from C02_PARAMTERS
+--
+FUNCTION get_c_value( pi_param_name   IN VARCHAR2
+                    , pi_user_id      IN VARCHAR2    DEFAULT NULL
+                    , pi_structure    IN VARCHAR2    DEFAULT NULL
+                    ) RETURN VARCHAR2
+IS
+
+  --==============================================================================
+  --*    Name      : get_c_value
+  --*    Autor     : Holger Ostlender Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Get c-parameter from C02_PARAMTERS
+  --*    Parameter : pi_param_name
+  --*                pi_user_id      DEFAULT 'ALL'
+  --*                pi_structure    DEFAULT 'ZB'
+  --*    Rückgabe  : C02-Parameter
+  --*
+  --*   Änderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     27.05.2008  HOs     Erstellt
+  -- *==============================================================================
+  --
+   l_c_value                  c02_parameters.c_value%TYPE;
+   --
+   l_user_id                  c02_parameters.user_id%TYPE;
+   --
+   l_structure                c02_parameters.structure%TYPE;
+   --
+   --
+BEGIN
+   --
+   -- Initialize USER_ID
+   --
+   IF   pi_user_id  IS NULL
+   THEN
+        l_user_id := 'ALL';
+   ELSE
+        l_user_id := pi_user_id;
+   END  IF;
+   --
+   -- initialize STRUCTURE
+   --
+   IF   pi_structure  IS NULL
+   THEN
+        l_structure := 'ZB';
+   ELSE
+        l_structure := pi_structure;
+   END  IF;
+   --
+   -- get data
+   --
+   BEGIN
+      SELECT c_value
+        INTO l_c_value
+        FROM c02_parameters
+       WHERE user_id   = l_user_id
+         AND structure = l_structure
+         AND NAME      = pi_param_name
+      ;
+   EXCEPTION
+      WHEN OTHERS THEN
+           l_c_value := NULL;
+   END;
+   --
+   -- Exit
+   --
+   RETURN l_c_value;
+   --
+   --
+EXCEPTION
+  WHEN OTHERS THEN
+       RETURN NULL;
+  --
+END;   -- get_c_value
+--
+-- Get n-parameter from C02_PARAMTERS
+--
+FUNCTION get_n_value( pi_param_name   IN VARCHAR2
+                    , pi_user_id      IN VARCHAR2    DEFAULT NULL
+                    , pi_structure    IN VARCHAR2    DEFAULT NULL
+                    ) RETURN NUMBER
+IS
+
+  --==============================================================================
+  --*    Name      : get_c_value
+  --*    Autor     : Holger Ostlender Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Get c-parameter from C02_PARAMTERS
+  --*    Parameter : pi_param_name
+  --*                pi_user_id      DEFAULT 'ALL'
+  --*                pi_structure    DEFAULT 'ZB'
+  --*    Rückgabe  : C02-Parameter
+  --*
+  --*   Änderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     27.05.2008  HOs     Erstellt
+  -- *==============================================================================
+  --
+   l_n_value                  c02_parameters.n_value%TYPE;
+   --
+   l_user_id                  c02_parameters.user_id%TYPE;
+   --
+   l_structure                c02_parameters.structure%TYPE;
+   --
+   --
+BEGIN
+   --
+   -- Initialize USER_ID
+   --
+   IF   pi_user_id  IS NULL
+   THEN
+        l_user_id := 'ALL';
+   ELSE
+        l_user_id := pi_user_id;
+   END  IF;
+   --
+   -- initialize STRUCTURE
+   --
+   IF   pi_structure  IS NULL
+   THEN
+        l_structure := 'ZB';
+   ELSE
+        l_structure := pi_structure;
+   END  IF;
+   --
+   -- get data
+   --
+   BEGIN
+      SELECT n_value
+        INTO l_n_value
+        FROM c02_parameters
+       WHERE user_id   = l_user_id
+         AND structure = l_structure
+         AND NAME      = pi_param_name
+      ;
+   EXCEPTION
+      WHEN OTHERS THEN
+           l_n_value := NULL;
+   END;
+   --
+   -- Exit
+   --
+   RETURN l_n_value;
+   --
+   --
+EXCEPTION
+  WHEN OTHERS THEN
+       RETURN NULL;
+  --
+END;   -- get_n_value
+
+--
+-- Get date-parameter from C02_PARAMETERS
+--
+FUNCTION get_d_value( pi_param_name   IN VARCHAR2
+                    , pi_user_id      IN VARCHAR2    DEFAULT NULL
+                    , pi_structure    IN VARCHAR2    DEFAULT NULL
+                    ) RETURN DATE
+IS
+
+  --==============================================================================
+  --*    Name      : get_d_value
+  --*    Autor     : Daniel Caumanns Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Get date-parameter from C02_PARAMETERS
+  --*    Parameter : pi_param_name
+  --*                pi_user_id      DEFAULT 'ALL'
+  --*                pi_structure    DEFAULT 'ZB'
+  --*    Rückgabe  : C02-Parameter
+  --*
+  --*   Änderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     21.11.2011  DCA     Erstellt
+  -- *==============================================================================
+  --
+   l_d_value                  c02_parameters.d_value%TYPE;
+   --
+   l_user_id                  c02_parameters.user_id%TYPE;
+   --
+   l_structure                c02_parameters.structure%TYPE;
+   --
+   --
+BEGIN
+   --
+   -- Initialize USER_ID
+   --
+   IF   pi_user_id  IS NULL
+   THEN
+        l_user_id := 'ALL';
+   ELSE
+        l_user_id := pi_user_id;
+   END  IF;
+   --
+   -- initialize STRUCTURE
+   --
+   IF   pi_structure  IS NULL
+   THEN
+        l_structure := 'ZB';
+   ELSE
+        l_structure := pi_structure;
+   END  IF;
+   --
+   -- get data
+   --
+   BEGIN
+      SELECT d_value
+        INTO l_d_value
+        FROM c02_parameters
+       WHERE user_id   = l_user_id
+         AND structure = l_structure
+         AND NAME      = pi_param_name
+      ;
+   EXCEPTION
+      WHEN OTHERS THEN
+           l_d_value := NULL;
+   END;
+   --
+   -- Exit
+   --
+   RETURN l_d_value;
+   --
+   --
+EXCEPTION
+  WHEN OTHERS THEN
+       RETURN NULL;
+  --
+END;   -- get_d_value
+
+--
+-- Get DBLink-Name
+--
+FUNCTION get_dblink_td( pi_vl           IN NUMBER
+                   ) RETURN VARCHAR2
+IS
+
+  --==============================================================================
+  --*    Name      : get_dblink_td
+  --*    Autor     : Holger Ostlender Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Get DBLink-Name
+  --*    Parameter : pi_vl
+  --*    Rückgabe  : DBLink-Name
+  --*
+  --*   Änderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     27.05.2008  HOs     Erstellt
+  --*   #2     27.05.2009  US      Änderung name in get_dblink_td
+  --*   #3     09.07.2008  US      Korrektur im Falle von MCC (11)
+  --*   #4     11.12.2009  US      Rückgabe TD-DBL wenn VL=7 sonst MD-DBL wenn
+  --*                              nicht MD-Plus
+  --    #5     23.02.2010  US      Verwendung zb001k01.G_C_MD_PLUS und zb001k01.G_C_COUNTRY
+  -- *==============================================================================
+  --
+   k_db_link                  zb001k01.t_db_link_td;
+   --
+   --
+   l_dblink                   VARCHAR2(200);
+   --
+   l_country                  c02_parameters.c_value%TYPE;
+   --
+   l_c_mdplus                 c02_parameters.c_value%TYPE;
+   --
+   l_is_mdplus                BOOLEAN;
+   --
+   l_c_local                 c02_parameters.c_value%TYPE;
+   --
+BEGIN
+   --
+   -- Get installation - if MDPLUS no DBLink is set
+   --
+   BEGIN
+      --
+      /* 
+      l_c_local := ZB010K01.get_c_value('LOCAL');
+      if l_c_local is not null
+      then
+        return ' ';
+      END IF;
+
+      l_c_mdplus := ZB010K01.get_c_value( 'MD_PLUS'
+                                        , 'ALL'
+                                        , 'GLOBAL'
+                                        );
+      */
+
+      IF   NVL( zb001k01.G_C_MD_PLUS, 'NO' ) = 'NO'
+      THEN
+           l_is_mdplus := FALSE;
+      ELSE
+           l_is_mdplus := TRUE;
+      END  IF;
+      --
+   EXCEPTION
+      WHEN OTHERS THEN
+           l_is_mdplus := FALSE;
+   END;
+   --
+   -- no set DBLink
+   --
+   IF   l_is_mdplus
+   THEN
+        RETURN NULL;
+   --
+   -- set DBLink
+   --
+
+   elsif pi_vl = 7 then
+        --
+        -- Get general parameter for country
+        --
+        --l_country := zb010k01.get_c_value( 'BD_COUNTRY', NULL, 'BD' );
+        --
+        IF   zb001k01.G_C_COUNTRY  IS NULL
+        THEN
+             RETURN NULL;
+        END  IF;
+        --
+        -- DEFINE DATABASE-LINK-Name
+        --
+        l_dblink := REPLACE( REPLACE( k_db_link.db_link, '<COUNTRY>', zb001k01.G_C_COUNTRY ), '<VL>', TO_CHAR( pi_vl, 'FM000' ));
+        --
+        -- Exit
+        --
+        RETURN l_dblink;
+
+   ELSE
+         return get_dblink_md(pi_vl);
+
+   END  IF;
+   --
+   --
+EXCEPTION
+   WHEN OTHERS THEN
+        RETURN NULL;
+   --
+END;   -- get_dblink
+--
+
+FUNCTION get_dblink_md( pi_vl           IN NUMBER
+                   ) RETURN VARCHAR2
+IS
+
+  --==============================================================================
+  --*    Name      : get_dblink_md
+  --*    Autor     : Udo Scheffer
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Get DBLink-Name von MD-Instanz
+  --*    Parameter : pi_vl
+  --*    Rückgabe  : DBLink-Name
+  --*
+  --*   Änderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     27.05.2009  US      Erstellt
+  --    #5     23.02.2010  US      Verwendung zb001k01.G_C_MD_PLUS und zb001k01.G_C_COUNTRY
+
+  -- *==============================================================================
+  --
+   k_db_link                  zb001k01.t_db_link_md;
+   --
+   --
+   l_dblink                   VARCHAR2(200);
+   --
+   l_country                  c02_parameters.c_value%TYPE;
+   --
+   l_c_mdplus                 c02_parameters.c_value%TYPE;
+   --
+   l_is_mdplus                BOOLEAN;
+   --
+   l_c_local                 c02_parameters.c_value%TYPE;
+   --
+BEGIN
+   --
+   -- Get installation - if MDPLUS no DBLink is set
+   --
+   BEGIN
+      --
+      /*
+
+      l_c_local := ZB010K01.get_c_value('LOCAL');
+      if l_c_local is not null
+      then
+        return ' ';
+      END IF;
+
+
+      --
+      l_c_mdplus := ZB010K01.get_c_value( 'MD_PLUS'
+                                        , 'ALL'
+                                        , 'GLOBAL'
+                                        );
+      
+      */
+      IF   NVL( zb001k01.G_C_MD_PLUS, 'NO' ) = 'NO'
+      THEN
+           l_is_mdplus := FALSE;
+      ELSE
+           l_is_mdplus := TRUE;
+      END  IF;
+      --
+   EXCEPTION
+      WHEN OTHERS THEN
+           l_is_mdplus := FALSE;
+   END;
+   --
+   -- no set DBLink
+   --
+   IF   l_is_mdplus
+   THEN
+        RETURN NULL;
+   --
+   -- set DBLink
+   --
+   ELSE
+        --
+        -- Get general parameter for country
+        --
+        --l_country := zb010k01.get_c_value( 'BD_COUNTRY', NULL, 'BD' );
+        --
+        IF   zb001k01.G_C_COUNTRY  IS NULL
+        THEN
+             RETURN NULL;
+        END  IF;
+        --
+        -- DEFINE DATABASE-LINK-Name
+        --
+        l_dblink := REPLACE( REPLACE( k_db_link.db_link, '<COUNTRY>', zb001k01.G_C_COUNTRY ), '<VL>', TO_CHAR( pi_vl, 'FM000' ));
+        --
+        -- Exit
+        --
+        RETURN l_dblink;
+   END  IF;
+   --
+   --
+EXCEPTION
+   WHEN OTHERS THEN
+        RETURN NULL;
+   --
+END;   -- get_dblink
+--
+
+-- Setzen aktuellen Tag
+--
+FUNCTION set_day( pi_trans_dat      IN DATE
+                ) RETURN VARCHAR2
+IS
+  --
+  --==============================================================================
+  --*    Name      : set_day
+  --*    Autor     : Holger Ostlender Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Setzen aktuellen Tag 2-stellig German
+  --*    Parameter : pi_trans_dat   Verarbeitungstag
+  --*    Rückgabe  : aktueller Tag
+  --*
+  --*   Änderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     16.09.2008  HOs     Erstellt
+  -- *==============================================================================
+  --
+   --
+   l_day            VARCHAR2(10);
+   --
+   --
+BEGIN
+   --
+   -- ermiteln aktuellen Tag
+   --
+   SELECT UPPER( to_char( pi_trans_dat, 'DY' ))
+     INTO l_day
+     FROM dual
+   ;
+   --
+   IF    l_day IN ( 'MO', 'MON' ) THEN l_day := 'MO';
+   ELSIF l_day IN ( 'DI', 'TUE' ) THEN l_day := 'DI';
+   ELSIF l_day IN ( 'MI', 'WED' ) THEN l_day := 'MI';
+   ELSIF l_day IN ( 'DO', 'THU' ) THEN l_day := 'DO';
+   ELSIF l_day IN ( 'FR', 'FRI' ) THEN l_day := 'FR';
+   ELSIF l_day IN ( 'SA', 'SAT' ) THEN l_day := 'SA';
+   ELSE                                l_day := 'SO';
+   END   IF;
+   --
+   RETURN  l_day;
+   --
+END;   -- set_day
+--
+--
+
+FUNCTION get_date_for_timezone (pi_input_date      IN DATE
+                               ,pi_input_timezone  IN VARCHAR2
+                               ,pi_output_timezone IN VARCHAR2
+  ) RETURN date
+IS
+  l_timestamp_input TIMESTAMP WITH TIME ZONE;
+BEGIN
+  l_timestamp_input := TO_TIMESTAMP_TZ
+                         (TO_CHAR(pi_input_date, 'dd.mm.yyyy hh24:mi:ss') || ' ' || tz_offset(pi_input_timezone)
+                         , 'dd.mm.yyyy hh24:mi:ss tzh:tzm');
+  RETURN to_date (to_char(l_timestamp_input at time zone tz_offset(pi_output_timezone)
+                        , 'dd.mm.yyyy hh24:mi:ss')
+                 , 'dd.mm.yyyy hh24:mi:ss');
+END;
+
+--
+-- Ermittelt die aktuelle Zeit im Land
+--
+FUNCTION get_local_time RETURN DATE
+IS
+BEGIN
+  RETURN get_date_for_timezone (SYSDATE, get_timezone('DATABASE'), get_timezone('COUNTRY'));
+END;
+
+--
+-- Ermittelt die Zeitzone für APPLICATION_SERVER, DATABASE oder COUNTRY
+--
+FUNCTION get_timezone (pi_environment IN VARCHAR2) RETURN VARCHAR2
+IS
+  l_ret  VARCHAR2(2000);
+BEGIN
+  IF upper(pi_environment) IN ('SERVER', 'APPLICATION_SERVER', 'APP_SERVER') THEN
+    l_ret := k_timezone_app_server;
+  ELSIF upper(pi_environment) IN ('DATABASE','DB') THEN
+    l_ret := k_timezone_database;
+  ELSIF upper(pi_environment) IN ('COUNTRY','LOCAL', 'LOCALE') THEN
+    l_ret := k_timezone_country;
+  ELSE
+    l_ret := dbtimezone;
+  END IF;
+
+  RETURN l_ret;
+END;
+
+PROCEDURE log_msg( pi_type IN VARCHAR2
+                   , pi_meldung IN VARCHAR2
+                   , pi_prio IN char DEFAULT 'I'
+                   , pi_sqlfehler IN VARCHAR2 DEFAULT SQLERRM)
+IS
+  --
+  --==============================================================================
+  --*    Name      : log_msg
+  --*    Autor     : Hartmut Kalk Comet Software-Beratung GmbH
+  --*    Version   : 1.0.000
+  --*    Aufgabe   : Meldungen zu Export/importprogrammen loggen. Der Eintrag erfolgt autonom
+  --*    Parameter : pi_type    Gibt ein Typ zur Nachricht an; z.B. MDLS_IMP
+  --*                pi_meldung Den Nachrichten Text
+  --*                pi_sqlfehler *kann* den SQL-Fehler
+  --*    Rückgabe  : keine
+  --*
+  --*   Änderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     16.09.2008  HOs     Erstellt
+  --*   #2	   27.09.2010  HKa	   Defect Feldlängenbeschränkung für zu Fehlern	 	
+  -- *==============================================================================
+  --
+PRAGMA AUTONOMOUS_TRANSACTION;
+    l_row ZB_T_MELDUNGEN%ROWTYPE;
+BEGIN
+    --
+    SELECT HCB_SEQ01.NEXTVAL INTO l_row.t_meldung_id FROM DUAL;
+    --
+    l_row.type      := substr(pi_type, 1, 20);
+    l_row.meldung   := substr(pi_meldung, 1, 2000);
+    l_row.sqlfehler := substr(pi_sqlfehler, 1,2000);
+    l_row.mld_dat   := sysdate;
+    l_row.prio      := substr(pi_prio, 1, 2);
+    --
+    INSERT INTO ZB_T_MELDUNGEN VALUES l_row;
+    --
+    COMMIT;
+    --
+EXCEPTION
+  WHEN OTHERS THEN
+    NULL;
+END;
+
+PROCEDURE log_prot_msg(pi_type 					IN VARCHAR2
+											,pi_legacy_id_old IN NUMBER
+											,pi_legacy_id_new IN NUMBER
+											,pi_info 					IN VARCHAR2)
+IS
+  --
+  --==============================================================================
+  --*    Name      : log_prot_msg
+  --*    Autor     : Michael Freyt
+  --*    Version   : 1.0.000
+  --*    Aufgabe   : insert messages into ZB_T_PROTOKOLL via an autonomous transaction
+  --*    Parameter : pi_id 						NUMBER(19)  		a sequential ID 
+	--*								 pi_creation_date DATE						the creation date of the record
+	--*								 pi_type 					VARCHAR2(10)    type of entry (e.g. 'DEBUG')
+	--*								 pi_legacy_id_old NUMBER(19)			the old legacy ID of a record the trigger is working on
+	--*								 pi_legacy_id_new NUMBER(19)      the new legacy ID of a record the trigger is working on                                                                                                                                                                              
+	--*								 pi_info 					VARCHAR2(4000)  freespace for more information like SQLERRM
+  --*    Rückgabe  : keine
+  --*
+  --*   Änderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     10.02.2012  MFR     created
+  -- *==============================================================================
+  --
+PRAGMA AUTONOMOUS_TRANSACTION;
+    l_row ZB_T_PROTOKOLL%ROWTYPE;
+BEGIN
+    --
+     SELECT ZB_T_PROT_SEQ.NEXTVAL INTO l_row.id FROM DUAL;
+    --
+    l_row.creation_date := sysdate;
+    l_row.type 					:= substr(pi_type,1,10);
+    l_row.legacy_id_old := pi_legacy_id_old ;
+    l_row.legacy_id_new := pi_legacy_id_new ;
+    l_row.info 					:= substr(pi_info,1,4000)	;
+
+    --
+    INSERT INTO ZB_T_PROTOKOLL VALUES l_row;
+    --
+    COMMIT;
+    --
+EXCEPTION
+  WHEN OTHERS THEN
+    NULL;
+END;
+
+END ZB010K01;
+/

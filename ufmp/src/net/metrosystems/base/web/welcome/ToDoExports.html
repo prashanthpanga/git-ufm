@@ -1,0 +1,79 @@
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<wicket:panel>
+	<form wicket:id="toDoExportsForm">
+		<div wicket:id="mainwmc">
+
+			<table class="ufmTable" id="pageList1" align="left" width="35%">
+
+				<caption align="center" style="background-color: #FCC51D;">
+					<h2>Dashboard for buyers Export Operations</h2>
+				</caption>
+
+				<thead class="backgroundblue">
+					<tr class="height35">
+						<th><a href="" wicket:id="proNameLnk" class="tableheaderlink"><span><wicket:message
+										key="proNameLnk" /></span></a></th>
+						<th><a href="" wicket:id="puarLnk" class="tableheaderlink"><span><wicket:message
+										key="puarLnk" /></span></a></th>
+
+						<th><a href="" wicket:id="flwLnk" class="tableheaderlink"><span><wicket:message
+										key="flwLnk" /></span></a></th>
+						<th><a href="" wicket:id="dcLLnk" class="tableheaderlink"><span><wicket:message
+										key="dcLLnk" /></span></a></th>
+
+						<th><a href="" wicket:id="preCOTLnk" class="tableheaderlink"><span><wicket:message
+										key="preCOTLnk" /></span></a></th>
+						<th><a href="" wicket:id="portLnk" class="tableheaderlink"><span><wicket:message
+										key="portLnk" /></span></a></th>
+						<th><a href="" wicket:id="delDayLnk" class="tableheaderlink"><span><wicket:message
+										key="delDayLnk" /></span></a></th>
+						<th><a href="" wicket:id="positionsLnk"
+							class="tableheaderlink"><span><wicket:message
+										key="positionsLnk" /></span></a></th>
+						<th><a href="" wicket:id="expStatusLnk"
+							class="tableheaderlink"><span><wicket:message
+										key="artInfo.exportStatus" /></span></a></th>
+					</tr>
+				</thead>
+
+				<tbody wicket:id="sotListDataView">
+					<tr wicket:id="wmc">
+						<td class="lefttAligned"><a
+							style="color: black; text-decoration: underline;" href="#"
+							wicket:id="callSAorSTOCPanel"> <span wicket:id="assort"></span></a></td>
+						<td class="rightAligned"><span wicket:id="puar"
+							class="digitspan " /></td>
+						<td class="lefttAligned"><span wicket:id="flow"
+							class="digitspan " /></td>
+						<td class="rightAligned"><span wicket:id="dc"
+							class="digitspan " /></td>
+						<td class="lefttAligned"><span wicket:id="cot"
+							class="digitspan " /></td>
+						<td class="lefttAligned"><span wicket:id="port"
+							class="digitspan " /></td>
+						<td class="lefttAligned"><span wicket:id="delDay"
+							class="digitspan " /></td>
+						<td class="rightAligned"><span wicket:id="positions"
+							class="digitspan " /></td>
+						<td class="imgcell" style="width: 8em;">
+							<div wicket:id="taffLight"
+								class="width10px height10px floatleft paddingleft3pt" />
+							<div style="clear: left;"></div>
+						</td>
+					</tr>
+				</tbody>
+
+				<tfoot>
+					<td colspan="16"><div wicket:id="pager"></div></td>
+				</tfoot>
+
+			</table>
+
+		</div>
+	</form>
+</wicket:panel>
+</html>
+

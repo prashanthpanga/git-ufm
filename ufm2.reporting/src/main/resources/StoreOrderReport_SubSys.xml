@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<r:reportBase xmlns:r="http://www.mgi.de/XLSReport" 
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="http://www.mgi.de/XLSReport XLSReport.xsd ">
+	
+	<r:styleList>
+		<r:style name="titleStyle">
+			<r:font point="12" fontName="ARIAL" boldweightXLS="700" />
+		</r:style>
+		<r:style name="headerStyleBold">
+			<r:font point="10" fontName="ARIAL" boldweightXLS="700" />
+		</r:style>
+		<r:style name="headerFooterAndTableStyle">
+			<r:font point="8" fontName="ARIAL" />
+		</r:style>
+		<r:style name="headerFooterAndTableStyleRight" halign="RIGHT">
+			<r:font point="8" fontName="ARIAL" />
+		</r:style>
+		<r:style name="defaultWithBorders" border="1" />
+		<r:style name="rightNumberFieldWithBorders" border="1" halign="RIGHT" pattern="0" />
+		<r:style name="rightDecimalFieldWithBorders" border="1" halign="RIGHT" pattern="#,##0.00" />
+		<r:style name="rightDateFieldWithBorders" border="1" halign="RIGHT" pattern="dd.MM.yyyy" />
+	</r:styleList>
+	
+  <r:defaultColumnWidth>2000</r:defaultColumnWidth>	
+  <r:report name="StoreOrder" linesAfter="1">
+    <r:head linesBefore="1" linesAfter="1">
+    </r:head>
+    
+    <r:body>
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="sg_number" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="sortingGroup" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="merchandisegroup" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="merchandiseGroup" styleName="rightNumberFieldWithBorders" /> 	
+      </r:column>		
+    
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="subsys_article_number" styleName="defaultWithBorders" />
+        <r:dataOrigin type="ATTRIBUTE" value="articleNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="4000" >
+        <r:headerOrigin type="KEYVALUE" value="variant_number" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="variantDescription" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="sales_bundle" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="salesBundle" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="buying_bundle" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="buyingBundle" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="6000">
+        <r:headerOrigin type="KEYVALUE" value="art_description" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="articleDescription" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column width="4000">
+        <r:headerOrigin type="KEYVALUE" value="comment" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="comment" styleName="defaultWithBorders" />
+      </r:column>
+	        
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="moq_multiple" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="MOQ" styleName="rightDecimalFieldWithBorders">
+        	<r:format type="NUMBER" />
+        </r:dataOrigin>
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="dc_number" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="dcNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column width="6000">
+        <r:headerOrigin type="KEYVALUE" value="warehouse" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="warehouse" styleName="defaultWithBorders" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="delivery_day" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="deliveryDay" styleName="rightDateFieldWithBorders">
+        	<r:format type="DATE" />
+        </r:dataOrigin>
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="promotion_id" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="promotionID" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="store_quantity" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="salesQuantity" styleName="rightDecimalFieldWithBorders">
+        	<r:format type="NUMBER" />
+        </r:dataOrigin>
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="buying_quantity" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="buyingQuantity" styleName="rightDecimalFieldWithBorders">
+        	<r:format type="NUMBER" />
+        </r:dataOrigin>
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="delivery_split" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="deliverySplitNumber" styleName="rightNumberFieldWithBorders" />
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="delivery_today" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="previousStoreQuantityWithDeliveryToday" styleName="rightDecimalFieldWithBorders">
+        	<r:format type="NUMBER" />
+        </r:dataOrigin>
+      </r:column>
+      
+      <r:column>
+        <r:headerOrigin type="KEYVALUE" value="delivery_future" styleName="defaultWithBorders" /> 
+        <r:dataOrigin type="ATTRIBUTE" value="previousStoreQuantityWithDeliveryFuture" styleName="rightDecimalFieldWithBorders">
+        	<r:format type="NUMBER" />
+        </r:dataOrigin>
+      </r:column>
+      
+    </r:body>
+  </r:report>
+</r:reportBase>

@@ -1,0 +1,24 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_SORTGROUP_PROJART.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_SORTGROUP_PROJART
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 24.08.2021  21.2.0000   Kalyan          Create index for ZB_SORTGROUP_PROJART
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_SORTGROUP_CFA' and index_name='ZB_SORTGROUP_PROJART' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_SORTGROUP_PROJART ';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE ' create index ZB_SORTGROUP_PROJART on ZB_SORTGROUP_CFA (projektartikel_xd_id)';
+		
+ END;
+/

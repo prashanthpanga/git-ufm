@@ -1,0 +1,31 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script HB3_IND03.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  HB3_IND03
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 23.01.2018  18.1.000   prem             IM22326005 - MCC DE UFM | poor performance
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_T_EXPORT_TD' and index_name='HB3_IND03' )   LOOP
+        EXECUTE IMMEDIATE ' drop index HB3_IND03 ';
+    END LOOP;
+	
+					EXECUTE IMMEDIATE 'create index HB3_IND03 on ZB_T_EXPORT_TD (
+										TRANS_NR                ASC,
+										TRANS_OUT_KZ            ASC,
+										TRANS_DAT               ASC,
+										HIER_LFD_VL             ASC    
+										)';
+		
+ END;
+/  
+ 
+

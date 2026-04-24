@@ -1,0 +1,23 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script IDX_ZB_SORTGROUP_AVG.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  IDX_ZB_SORTGROUP_AVG
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 01.07.2025  25.2.001   Prem          Create index for IDX_ZB_SORTGROUP_AVG
+
+DECLARE
+BEGIN
+  	 FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_SORTGROUP_CFA' and index_name='IDX_ZB_SORTGROUP_AVG' )   LOOP
+        EXECUTE IMMEDIATE ' drop index IDX_ZB_SORTGROUP_AVG ';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE ' create index IDX_ZB_SORTGROUP_AVG on ZB_SORTGROUP_CFA (ART_NR,VAR,GEBI_NR)';
+		
+ END;
+/

@@ -1,0 +1,108 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_LIEF_BESTELLUNG.tab - ZB_LIEF_BESTELLUNG table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 17.06.2016  16.3.000   Prem           1EGT218081 - MRP & taxes (buying VAT) printed on order report
+REM 18.08.2017   1.0       Roja           New columns introduced for GST
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LIEF_BESTELLUNG' AND column_name = 'HSN')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LIEF_BESTELLUNG ADD HSN NUMBER(8)';
+	 END IF;	
+	 
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LIEF_BESTELLUNG' AND column_name = 'CGST') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LIEF_BESTELLUNG ADD CGST NUMBER(5,3)';
+    END IF;
+	
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LIEF_BESTELLUNG' AND column_name = 'SGST') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LIEF_BESTELLUNG ADD SGST NUMBER(5,3)';
+    END IF;
+
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LIEF_BESTELLUNG' AND column_name = 'MRP') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LIEF_BESTELLUNG ADD MRP NUMBER(20,4)';
+		 END IF;
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LIEF_BESTELLUNG' AND column_name = 'STSTZ') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LIEF_BESTELLUNG ADD STSTZ NUMBER(5,3)';
+    END IF;
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LIEF_BESTELLUNG' AND column_name = 'EK_MWST') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LIEF_BESTELLUNG ADD EK_MWST NUMBER(3)';
+    END IF;
+
+	
+	column_exists := false;	
+	 FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LIEF_BESTELLUNG' AND column_name = 'CESS') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LIEF_BESTELLUNG ADD CESS NUMBER(5,3)';
+		END IF;
+    
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LIEF_BESTELLUNG' AND column_name = 'IGST') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LIEF_BESTELLUNG ADD IGST NUMBER(5,3)';
+    END IF; 
+
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_LIEF_BESTELLUNG' AND column_name = 'VK_SKU_GEBI_NR') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_LIEF_BESTELLUNG ADD VK_SKU_GEBI_NR NUMBER(3)';
+    END IF; 
+
+END;
+/

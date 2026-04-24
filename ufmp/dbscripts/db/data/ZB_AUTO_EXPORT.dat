@@ -1,0 +1,57 @@
+SET VERIFY    OFF
+SET FEEDBACK  OFF
+SET TRIMSPOOL ON
+SET LINESIZE 500
+set define ~
+ 
+PROMPT
+PROMPT ==========================================================================
+PROMPT SQL_Script
+PROMPT
+PROMPT Name     : zb_auto_export.dat
+PROMPT                                                  
+PROMPT Funktion : SQL_Skript zum Fuellen der UFM2-Tabellen     
+PROMPT
+PROMPT               
+PROMPT               *  ZB_AUTO_EXPORT
+PROMPT               
+PROMPT
+PROMPT ==========================================================================
+PROMPT
+/*
+ * -----------------------------------------------------------------------------
+ * Voraussetzungen :
+ *                   Definition des Parameters PI_WWS
+ * -----------------------------------------------------------------------------
+ * Bemerkungen :
+ *
+ * -----------------------------------------------------------------------------
+ * Datum        Autor               Aenderung                             
+ *
+ * 21.08.17     Kalyan          Add default record into zb_auto_export
+ 
+ * =============================================================================
+*/
+
+PROMPT 'Enter new record into zb_auto_export table'
+declare
+  l_exist number(1);
+begin
+   select 1
+   into   l_exist
+   from   ZB_AUTO_EXPORT
+   where AUTOEXPFLAG = 0
+   and rownum=1;
+
+exception
+   when others then
+		INSERT INTO ZB_AUTO_EXPORT(AUTOEXPFLAG, LETZ_AEND_DAT, AUTOEXP_START_TIME, AUTOEXP_INTERVAL_TIME)
+			VALUES(0, SYSDATE,10000,600000);
+end;
+/
+
+commit;
+
+PROMPT 'New record inserted into zb_auto_export table'
+
+set define &

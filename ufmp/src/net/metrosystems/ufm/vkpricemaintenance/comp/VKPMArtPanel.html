@@ -1,0 +1,131 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+	<wicket:panel>
+		<form wicket:id="vkpmListForm">
+			<div wicket:id="mainwmc">
+ 
+				<table class="ufmTable" id="pageList" style="width: 103%;">
+					
+					<thead class="backgroundblue">
+						<tr>
+						    <th><input type="checkbox" wicket:id="headCheckBox"></th>
+							<th class="width4em rightAligned" colspan="2"><a href="" wicket:id="artnoLnk" class="tableheaderlink">
+								<span><wicket:message key="artInfo.artNo" /></span></a></th>
+							<th ><a href="" wicket:id="varnoLnk" class="tableheaderlink">
+								<span><wicket:message key="artInfo.var" /></span></a></th>
+							<th ><a href="" wicket:id="bundleNoLnk" class="tableheaderlink">
+								<span><wicket:message key="artInfo.bdle" /></span></a></th>
+							<th><a href="" wicket:id="salesbundleNoLnk" class="tableheaderlink">
+								<span><wicket:message key="artInfo.salesbdle" /></span></a></th>
+							<th><a href="" wicket:id="subsysNumberLink" class="tableheaderlink">
+							    <span><wicket:message key="artInfo.subsys" /></span></a></th>
+							<th ><a href="" wicket:id="artDesLnk" class="tableheaderlink">
+								<span><wicket:message key="artInfo.description" /></span></a></th>
+							<th><a href="" wicket:id="varDesLnk" class="tableheaderlink">
+								<span><wicket:message key="artInfo.sortText" /></span></a></th>
+							<th><a href="" wicket:id="sucLnk" class="tableheaderlink">
+							    <span><wicket:message key="suc"/></span></a></th>
+							<th><a href="" wicket:id="packTypLnk" class="tableheaderlink">
+						        <span><wicket:message key="packageType"/></span></a></th>
+							<th><a href="" wicket:id="dcNrLnk" class="tableheaderlink">
+								<span><wicket:message key="saDCNo"/></span></a></th>
+		       				<th><a href="" wicket:id="avbpLnk" class="tableheaderlink">
+		       					<span><wicket:message key="avbpLnk"/></span></a></th>
+							<th><a href="" wicket:id="logcostLnk" class="tableheaderlink">
+								<span><wicket:message key="logcostLnk"/></span></a></th>
+							<th><a href="" wicket:id="weightedratioLnk" class="tableheaderlink">
+								<span><wicket:message key="weightedratioLnk"/></span></a></th>
+							<th><a href="" wicket:id="avnnekLnk" class="tableheaderlink">
+								<span><wicket:message key="avnnekLnk"/></span></a></th>			
+							<th><a href="" wicket:id="nnbpLnk" class="tableheaderlink">
+								<span><wicket:message key="nnbpLnk" /></span></a></th>
+							<th><a href="" wicket:id="marginLnk" class="tableheaderlink">
+								<span><wicket:message key="marginLnk" /></span></a></th>
+							<th ><a href="" wicket:id="todaynspLnk" class="tableheaderlink">
+								<span><wicket:message key="todaynspLnk" /></span></a></th>
+							<th ><a href="" wicket:id="currnspLnk" class="tableheaderlink">
+								<span><wicket:message key="currnspLnk" /></span></a></th>
+								
+							<th ><a href="" wicket:id="nspLnk" class="tableheaderlink">
+								<span><wicket:message key="nspLnk" /></span></a></th>
+								
+									<th ><a href="" wicket:id="validToLnk" class="tableheaderlink">
+								<span><wicket:message key="validToLnk" /></span></a></th>
+								
+								
+						</tr>
+					</thead>
+
+					<tbody wicket:id="artList">
+						<tr wicket:id="wmc">
+						    <td><input type="checkbox" wicket:id="checkBox"/></td>
+						    <td class="width4em leftAligned imgcell no_wrap"><a href="" wicket:id="img_green_circle" tabindex="-1"><img src="./img/icons/green-traff.png" /></a>
+						    <a href="" wicket:id="img_yellow_circle" tabindex="-1"><img src="./img/icons/yellow-circle.png" /></a></td>
+							<td class="width4em"><span wicket:id="artnr" class=" digitspan " /></td>
+							<td class="width4em rightAligned"><span wicket:id="varnr" class="digitspan " /></td>
+							<td class="width4em rightAligned"><span wicket:id="bundleNr" class="digitspan " /></td>
+							<td class="width4em rightAligned"><span wicket:id="salesbundleNr" class="digitspan " /></td>
+							<td class="width4em rightAligned"><span wicket:id="subsysNumber" class=" digitspan " /></td>
+							<td ><span wicket:id="artDesc" /></td>
+							<td ><span wicket:id="varDesc" /></td>
+							<td class="rightAligned"><span wicket:id="suc" class="digitspan "/></td>
+							<td class="rightAligned"><span wicket:id="pt" class="digitspan "/></td>	
+							<td class="width8em"><div wicket:id="dcdisplay"><a href="" wicket:id="callforDc"
+								style="color: black; text-decoration: underline;"> <span
+									wicket:id="DC" class="digitspan " /><span wicket:id="DCArrow"/></a></div></td>
+							<td class="width5em rightAligned"><span wicket:id="avbpnr" class="digitspan " /></td>
+							<td class="width5em rightAligned"><span wicket:id="logcostnr" class="digitspan " /></td>
+							<td class="width5em rightAligned"><span wicket:id="weightedratio" class="digitspan " /></td>
+							<td class="width5em rightAligned"><span wicket:id="avnnek" class="digitspan " /></td>
+							<td class="width5em rightAligned"><span wicket:id="nnbpnr" class="digitspan " /></td>
+							<td class="width5em rightAligned"><span><input type="text" wicket:id="marginnr" class="inputdefault digitspan width5em " autofocus /></span></td>
+							<td class="width5em rightAligned"><span wicket:id="todaynsp" class="digitspan " /></td>
+							<td class="width5em rightAligned"><span wicket:id="currnsp" class="digitspan " /></td>
+							<td class="width5em rightAligned"><span><input type="text"  wicket:id="nsp" class="inputdefault digitspan width5em " /></span></td>
+							<td class="width35em"><input type="text" wicket:id="validTillDatetxt" /> </td>
+						</tr>
+						<tr wicket:id="dcList" id="noSelAndHighlight">
+						<div wicket:id="dcWmc">
+						<td colspan="11"></td>
+					    <td class="width1em rightAligned"><a href="" wicket:id="callStorePanelLink" style="color:black;text-decoration:underline;">
+							<span wicket:id="dcNr" class="ul digitspan"/></a></td>
+						<td class="width5em rightAligned"><span wicket:id="dcavbpnr" class="digitspan " /></td>
+						<td class="width5em rightAligned"><span wicket:id="dclogcostnr" class="digitspan " /></td>
+						<td class="width5em rightAligned"><span wicket:id="dcweightedratio" class="digitspan " /></td>
+						<td class="width5em rightAligned"><span wicket:id="dcavnnek" class="digitspan " /></td>
+						<td class="width5em rightAligned"><span wicket:id="dcnnbpnr" class="digitspan " /></td>
+						<td class="width5em rightAligned"><span><input type="text" wicket:id="dcmarginnr" class="inputdefault digitspan width5em " /></span></td>
+						<td class="width5em rightAligned"><span wicket:id="dctodaynsp" class="digitspan " /></td>
+						<td class="width5em rightAligned"><span wicket:id="dccurrnsp" class="digitspan " /></td>
+						<td class="width5em rightAligned"><span><input type="text" wicket:id="dcnsp" class="inputdefault digitspan width5em "  /></span></td>
+						<td class="width35em"><input type="text" wicket:id="dcvalidTillDatetxt" /> </td>
+						</div>
+						</tr>
+					</tbody>
+
+					<tfoot>
+		            <td colspan="23"><div wicket:id="pager"></div></td>     
+	               </tfoot>
+				</table>
+			</div>
+			<div wicket:id="modal"></div>
+		</form>
+	<script type="text/javascript">
+		$(document).ready(function() {
+				highletTable();
+			
+		});
+		function highletTable() {
+			$('.vkpmartlist:odd').removeClass('odd').removeClass('even').addClass('odd');
+			$('.vkpmartlist:even').removeClass('odd').removeClass('even').addClass('even');
+			$('.vkpmDClist:odd').removeClass('odd').removeClass('even').addClass('odd');
+			$('.vkpmDClist:even').removeClass('odd').removeClass('even').addClass('even');
+		}
+	</script>
+	</wicket:panel>
+</body>
+</html>

@@ -1,0 +1,1332 @@
+create or replace
+package body zb480k01
+is
+-- Function to get runnable days by validating holidays based on the last night run date
+function get_nr_runnabledays(pi_trans_dat in date, pi_dateoffset in number, pi_nr_multi_days in varchar2 default 'N') return varchar2
+is
+-- This function is to get runnable days for nightrun
+-- Nightrun entirely driven by zb_nr_runnable_days
+-- If pi_nr_multi_days = J, then it will generate two runnable days
+-- If pi_nr_multi_days = N it will generate one runnable day
+-- Dates will be generated based on pi_nr_multi_days, 5pm logic, saturday orderday, sunday orderday, saturday deliverable, sunday deliverable
+--* 	Changes for 212000 
+
+
+  l_firstrundate date;
+  l_secondrundate date;
+  l_isholday number := null;
+  l_nxtrundate date := pi_trans_dat;
+  l_day_count number(2) := 0;
+  
+  l_dispo_satday number(1) := c02k01.c02p02_get_par_n ('ZB','DISPODAY_SATURDAY',1);
+  l_dispo_sunday number(1) := c02k01.c02p02_get_par_n ('ZB','DISPODAY_SUNDAY',1);
+  l_transday_holiday number(1) := zb450k01.isholyday(pi_trans_dat);
+  l_today_ord_day number(1) := 1;
+  l_dateoffset number(1) := pi_dateoffset;
+begin
+
+    zb010k01.log_msg( l_meldung_type.night_init_getdate, 'START get_nr_runnabledays; pi_nr_multi_days = ' || pi_nr_multi_days , l_meldung_prio.info );
+
+  l_firstrundate := null;
+  l_secondrundate := null;
+  
+  select count(1)
+    into l_day_count
+    from zb_nr_runnable_days
+   where 1 = 1 
+     and (init_status = l_status_err or bbxd_status = l_status_err or stas_status = l_status_err);
+  
+  if l_day_count >= 1 then  -- IF previous NR got failed, those days status will be updated to NEW, then nighrtun picks the sames dates again
+    
+    zb010k01.log_msg( l_meldung_type.night_init_getdate, 'Run Dates already prepared for Multiple days but execution was failed' , l_meldung_prio.info );
+    
+    update zb_nr_runnable_days
+       set init_status = l_status_new,
+           bbxd_status = l_status_new,
+           stas_status = l_status_new
+     where 1 = 1 
+       and (init_status = l_status_err or bbxd_status = l_status_err or stas_status = l_status_err);
+    commit;
+ 
+  end if;
+    
+    l_day_count := 0;
+       
+       if( nvl(l_dateoffset,0)  not in (0,1) )  then 
+          l_nxtrundate := TRUNC(l_nxtrundate + l_dateoffset);
+       else 
+            IF ( SYSDATE <= TRUNC(SYSDATE)+17/24)    THEN   -- should be 17 for 5 pm logic
+              l_nxtrundate := trunc(pi_trans_dat);
+            else 
+              l_nxtrundate := trunc(pi_trans_dat+1);
+            end if;
+       end if ;
+
+    zb010k01.log_msg( l_meldung_type.night_init_getdate, 'NR run date '|| l_nxtrundate, l_meldung_prio.info );
+
+if pi_nr_multi_days = 'N' then  -- Logic for old nightrun -- is parameter is 'N; then there should be no validations for the next runnable date.
+    l_firstrundate := l_nxtrundate;
+commit;
+else  -- pi_nr_multi_days = 'J'
+    -- calculating first run date
+    while l_firstrundate is null loop
+    
+/*      
+      if to_char(l_nxtrundate, 'd') = 7 and l_dispo_satday = 0 then
+        l_nxtrundate := l_nxtrundate+1;
+      end if;
+*/      
+      if to_char(l_nxtrundate, 'd') = 1 and l_dispo_sunday = 0 then
+        zb010k01.log_msg( l_meldung_type.night_init_getdate, l_nxtrundate || ' is sunday and not orderable', l_meldung_prio.info );
+        l_nxtrundate := l_nxtrundate+1;
+      end if;
+      
+      select zb450k01.isholyday(l_nxtrundate) into l_isholday from dual;
+
+      if l_isholday = 0 then
+--          l_firstrundate := l_nxtrundate;
+        if is_schedule(l_nxtrundate) = 1 then
+        l_firstrundate := l_nxtrundate;
+        else
+          zb010k01.log_msg( l_meldung_type.night_init_getdate, ' No schedules for l_firstrundate' || l_nxtrundate, l_meldung_prio.info );
+          l_nxtrundate := l_nxtrundate+1;
+        end if;
+      else
+        zb010k01.log_msg( l_meldung_type.night_init_getdate, l_nxtrundate || ' is holiday', l_meldung_prio.info );
+        l_nxtrundate := l_nxtrundate+1;
+      end if;
+      
+    end loop;
+    
+    -- calculating second run date
+    if l_firstrundate is not null then
+      l_nxtrundate := l_nxtrundate + 1;
+      while l_secondrundate is null loop
+      
+/*        
+        if to_char(l_nxtrundate, 'd') = 7 and l_dispo_satday = 0 then
+          l_nxtrundate := l_nxtrundate+1;
+        end if;
+*/        
+        if to_char(l_nxtrundate, 'd') = 1 and l_dispo_sunday = 0 then
+          zb010k01.log_msg( l_meldung_type.night_init_getdate, l_nxtrundate || ' is sunday and not orderable', l_meldung_prio.info );
+          l_nxtrundate := l_nxtrundate+1;
+        end if;
+        
+        select zb450k01.isholyday(l_nxtrundate) into l_isholday from dual;
+
+        if l_isholday = 0 then
+--          l_secondrundate := l_nxtrundate;
+          if is_schedule(l_nxtrundate) = 1 then
+          l_secondrundate := l_nxtrundate;
+          else
+            zb010k01.log_msg( l_meldung_type.night_init_getdate, ' No schedules for l_secondrundate' || l_nxtrundate, l_meldung_prio.info );
+            l_nxtrundate := l_nxtrundate+1;
+          end if;
+        else
+          zb010k01.log_msg( l_meldung_type.night_init_getdate, l_nxtrundate || ' is holiday', l_meldung_prio.info );
+          l_nxtrundate := l_nxtrundate+1;
+        end if;
+      
+      end loop;
+    end if;
+    end if;
+    
+    begin
+    
+    if l_firstrundate is not null then
+      
+      select count(1)
+        into l_day_count
+        from zb_nr_runnable_days
+       where 1 = 1 
+         and trunc(bestell_dat) = l_firstrundate;
+      
+      if l_day_count = 0 then
+ 
+        insert into zb_nr_runnable_days
+        values(pi_trans_dat, l_firstrundate, l_status_new, l_status_new, l_status_new, 'AUTO', sysdate, 'AUTO', sysdate );
+ 
+      else
+ 
+        update zb_nr_runnable_days
+           set trans_dat   = pi_trans_dat,
+		init_status = l_status_new,
+               bbxd_status = l_status_new,
+               stas_status = l_status_new,
+               erst_dat = sysdate,
+               letz_aend_dat = sysdate
+         where 1 = 1
+           and trunc(bestell_dat) = l_firstrundate
+           and (trunc(trans_dat) != trunc(pi_trans_dat)
+           or init_status not in (l_status_run, l_status_fin));
+ 
+      end if;
+    end if;
+    
+    if pi_nr_multi_days = 'J' then -- prepare 2nd run date only if pi_nr_multi_days is 'J'
+
+    l_day_count := 0;
+
+    if l_secondrundate is not null then
+
+      select count(1)
+        into l_day_count
+        from zb_nr_runnable_days
+       where 1 = 1 
+         and trunc(bestell_dat) = l_secondrundate;
+      
+      if l_day_count = 0 then
+    
+        insert into zb_nr_runnable_days
+        values(pi_trans_dat, l_secondrundate, l_status_new, l_status_new, l_status_new, 'AUTO', sysdate, 'AUTO', sysdate );
+      else
+        update zb_nr_runnable_days
+           set trans_dat   = pi_trans_dat,
+               init_status = l_status_new,
+               bbxd_status = l_status_new,
+               stas_status = l_status_new,
+               erst_dat = sysdate,
+               letz_aend_dat = sysdate
+         where 1 = 1
+           and trunc(bestell_dat) = l_secondrundate
+           and (trunc(trans_dat) != trunc(pi_trans_dat)
+           or init_status not in (l_status_run, l_status_fin));
+    
+      end if;
+
+      delete -- delete dates which are not valid or old runnable dates
+        from zb_nr_runnable_days
+       where 1 = 1
+         and trunc(bestell_dat) not in (l_firstrundate,l_secondrundate);
+
+    end if; -- end of l_secondrundate not null
+
+      zb010k01.log_msg( l_meldung_type.night_init_getdate, 'Runable dates -- firstrundate = ' || l_firstrundate || ', secondrundate = ' || l_secondrundate , l_meldung_prio.info );
+    
+else
+
+      delete -- if pi_nr_multi_days is 'N' then Delete dates other than 1st runnable date
+        from zb_nr_runnable_days
+       where 1 = 1 
+         and trunc(bestell_dat) != l_firstrundate;
+        
+      zb010k01.log_msg( l_meldung_type.night_init_getdate, 'Runable date -- firstrundate = ' || l_firstrundate, l_meldung_prio.info );
+    
+    end if;  -- end of pi_nr_multi_days
+
+  exception
+    when others then
+      zb010k01.log_msg( l_meldung_type.night_init_getdate, 'unable to insert runable dates -- firstrundate = ' || l_firstrundate || ', secondrundate = ' || l_secondrundate || '; ' || sqlcode || '--'|| sqlerrm, l_meldung_prio.info );
+      return 'Failed';
+  end;
+
+    commit;
+  
+    zb010k01.log_msg( l_meldung_type.night_init_getdate, 'End Success get_nr_runnabledays ' , l_meldung_prio.info );
+
+  return null; -- Success
+
+exception
+when others then
+  zb010k01.log_msg( l_meldung_type.night_init_getdate, 'Error ' || sqlcode || ' ' || sqlerrm || ' -- firstrundate = ' || l_firstrundate || ', secondrundate = ' || l_secondrundate, l_meldung_prio.error);
+  return 'Failed';
+end get_nr_runnabledays;
+
+-- backup the dsd orders and Delete data from transaction tables for the first rundate
+function delete_trans_data(pi_trans_dat in date) return varchar2
+is
+l_tid_count number(10);
+l_min_tid number(10);
+l_max_tid number(10);
+l_dsd_backup varchar2(500) := null;
+l_rows number(10) := 1000;
+l_from_tid number(10);
+l_to_tid number(10);
+begin
+
+  zb010k01.log_msg( l_meldung_type.night_init_delete, 'Start delete trans data : Bestell_dat :' || pi_trans_dat , l_meldung_prio.info);
+
+  -- backup DSD orders data for the transdat
+    l_dsd_backup := dsd_order_backup(pi_trans_dat);
+    
+    if l_dsd_backup is not null then
+      zb010k01.log_msg( l_meldung_type.night_init_delete, 'Failed for ' || pi_trans_dat || '; ' || l_dsd_backup || '; ' || sqlcode || '--' || sqlerrm, l_meldung_prio.info);
+    end if;
+
+--    delete from zb_t_best_nr_pool where bestell_nr >= to_number (to_char (pi_trans_dat, 'Y')|| to_char (pi_trans_dat, 'DDD')|| '90001');
+    
+    delete from zb_t_best_nr_pool where bestell_dat = pi_trans_dat; -- UFM-567 : Problem in DSD order file upload process
+    
+    delete from zb_t_liefertage where trunc(order_date) = trunc(pi_trans_dat);
+
+    select count(tid), min(tid), max(tid)
+      into l_tid_count, l_min_tid, l_max_tid
+      from zb_bestellung where trunc(bestell_dat) = trunc(pi_trans_dat);
+    
+    zb010k01.log_msg( l_meldung_type.night_init_delete, 'l_tid_count : ' || l_tid_count || ' -- l_min_tid : '|| l_min_tid || '-- l_max_tid : ' || l_max_tid, l_meldung_prio.info);
+    
+    l_from_tid := l_min_tid;
+
+    l_to_tid := l_from_tid + l_rows;
+
+    while l_from_tid < l_max_tid loop
+
+    delete from zb_bkz_verteilung v
+     where v.tid in (select tid 
+                     from zb_bestellung b
+                    where trunc(bestell_dat) = trunc(pi_trans_dat)
+                      and b.tid between l_from_tid and l_to_tid);
+    
+    delete from zb_lief_bestellung l
+     where l.tid in (select tid 
+                     from zb_bestellung b
+                    where trunc(bestell_dat) = trunc(pi_trans_dat)
+                      and b.tid between l_from_tid and l_to_tid);
+
+    delete 
+      from zb_bestellung b
+     where trunc(bestell_dat) = trunc(pi_trans_dat)
+       and b.tid between l_from_tid and l_to_tid;
+
+    l_from_tid := l_to_tid;
+    l_to_tid := l_to_tid + l_rows;
+
+    end loop;
+
+    commit;
+
+   zb010k01.log_msg( l_meldung_type.night_init_delete, 'End delete trans data : Bestell_dat :' || pi_trans_dat , l_meldung_prio.info);
+
+  return null;
+exception
+  when others then
+    zb010k01.log_msg( l_meldung_type.night_init_delete, 'Error : delete_trans_data Failed for ' || pi_trans_dat || '; ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+    rollback;
+    return 'Failed to Delete trans data for ' || pi_trans_dat || ' due to ' || sqlcode|| '--' || sqlerrm;
+end delete_trans_data;
+
+-- Backup Classic DSD orders
+function dsd_order_backup(pi_trans_dat in date) return varchar2
+is
+begin
+
+ zb010k01.log_msg( l_meldung_type.night_init_delete, 'START DSD order backup ' , l_meldung_prio.info );
+
+  delete from zb_t_dsd_orders 
+   where 1 = 1
+     and (trunc(bestell_dat) = (pi_trans_dat)
+      or  trunc(bestell_dat) < trunc(sysdate));
+
+  insert into zb_t_dsd_orders
+  select distinct b.tid, b.hier_lfd, r.bkz, b.bestell_typ, l.art_nr, l.var, l.gebi_nr, l.soll_menge, l.subsys_art_nr, l.projektartikel_xd_id, b.projekt_xd_id, b.bestell_dat, b.liefer_dat, b.erste_zweite_lief_kz, b.lief_nr, b.eksg_xd_id, 
+         b.erst_pers_nr,b.erst_dat,  b.aend_pers_nr, b.letz_aend_dat, eksg.eksg, m.art_bez,b.KOMMENTAR
+    from zb_bestellung b, zb_lief_bestellung l, zb_eksg_xd eksg, rt_bkz2 r, ma_ww_dat m
+   where 1 = 1 
+     and trunc(b.bestell_dat) = trunc(pi_trans_dat)
+     and trunc (pi_trans_dat) between m.gueltig_ab and m.gueltig_bis
+     and b.tid = l.tid
+     and b.bestell_typ = 'DSD'
+     and b.hier_lfd = r.hier_lfd
+     and b.eksg_xd_id = eksg.eksg_xd_id
+     and b.projekt_xd_id is not null
+     and nvl(l.soll_menge,0) > 0
+     and l.art_nr = m.art_nr;
+
+  commit;
+
+ zb010k01.log_msg( l_meldung_type.night_init_delete, 'END DSD order backup ' , l_meldung_prio.info );
+
+return null;
+
+exception
+when others then
+  zb010k01.log_msg( l_meldung_type.night_init_delete, 'Error : dsd_order_Backup Failed ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+  rollback;
+  return sqlcode || '--'||sqlerrm;
+end dsd_order_backup;
+
+-- validate the captured data from green tables and dsd_backups
+-- prepares notification messages
+function validate_nr_data(pi_hier_lfd_vl in number default null, pi_trans_date in date default trunc(sysdate)) return number
+is 
+l_nr_error_msg varchar2(500);
+l_nr_worn_msg varchar2(500);
+l_nr_dsd_msg  varchar2(500);
+l_nr_msg_notify varchar2(500);
+l_hier_lfd_vl number(5);
+begin
+if pi_hier_lfd_vl is null then 
+select hier_lfd
+  into l_hier_lfd_vl
+  from zb_vl
+ where sub_in_hier_lfd is null
+   and kz_aktiv= 1;
+else
+l_hier_lfd_vl := pi_hier_lfd_vl ;
+end if;
+ zb010k01.log_msg( l_meldung_type.night_init_validate, 'START VALIDATE_NR_DATA for ' || pi_trans_date , l_meldung_prio.info );
+
+  open  c_order_data(l_hier_lfd_vl,pi_trans_date);
+  fetch  c_order_data bulk collect into ord_tab;
+  close c_order_data;
+
+  for i in 1..ord_tab.count loop
+    begin
+      l_nr_worn_msg := nr_worning_check(ord_tab(i));
+    exception
+      when others then
+        zb010k01.log_msg( l_meldung_type.night_init_validate, 'VALIDATE_NR_DATA Error ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+    end;
+  
+    begin
+      l_nr_error_msg := nr_error_check (ord_tab(i));
+    exception
+      when others then
+        zb010k01.log_msg( l_meldung_type.night_init_validate, 'VALIDATE_NR_DATA Error ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+    end;
+
+  end loop;
+
+  begin
+     l_nr_dsd_msg := dsd_orders_validate(l_hier_lfd_vl, pi_trans_date);
+  exception
+    when others then
+      zb010k01.log_msg( l_meldung_type.night_init_validate, 'VALIDATE_NR_DATA Error ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+  end;
+
+  begin
+    l_nr_msg_notify := notification_json(pi_trans_date);
+  exception
+    when others then
+      zb010k01.log_msg( l_meldung_type.night_init_validate, 'VALIDATE_NR_DATA Error ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+  end;
+
+ zb010k01.log_msg( l_meldung_type.night_init_validate, 'END VALIDATE_NR_DATA for ' || pi_trans_date , l_meldung_prio.info );
+
+return l_run_success;
+
+exception
+when others then
+  zb010k01.log_msg( l_meldung_type.night_init_validate, 'VALIDATE_NR_DATA Error ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+  return l_run_failed;
+end validate_nr_data;
+
+--Function for check Wornings 
+function nr_worning_check ( pi_rec in c_order_data%rowtype)
+return varchar2
+is
+
+delete_order boolean default false;
+proc_count number(2) default 0;
+l_message zb_notification_xd.message%type;
+l_msg_status varchar2(500);
+l_subject varchar2(30) := 'NR_WARNING_INFO';
+ma_lager_lief_nr number;
+l_trans_count number(3) := 0;
+
+begin
+    -- UFM-765 : MOQ Validation
+    moq_validation(pi_rec);
+
+    if pi_rec.ord_projekt_xd_id != pi_rec.new_projekt_xd_id then
+       
+       l_message := k_assortment_change || ' : ' || pi_rec.ord_projekt_xd_id ||' -->  '|| pi_rec.new_projekt_xd_id;
+       l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_typ_ufm,pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);
+
+       update zb_t_markt_best_temp_xd b
+          set b.projekt_xd_id = pi_rec.new_projekt_xd_id
+        where 1 = 1
+          and b.markt_best_temp_xd_id = pi_rec.markt_best_temp_xd_id;
+
+    end if;
+
+   for r_trans_data in c_trans_data (pi_rec) loop
+      -- DC check
+      l_trans_count := l_trans_count  + 1;
+      if pi_rec.log_lief_nr != r_trans_data.log_lief_nr then
+
+        l_message := k_dc_change || ' : ' || pi_rec.log_lief_nr ||' -->  '|| r_trans_data.log_lief_nr;
+        l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_typ_ufm,pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);
+
+        update zb_t_markt_best_temp_art_xd ba
+           set ba.log_lief_nr = r_trans_data.log_lief_nr
+         where 1 = 1
+           and ba.markt_best_temp_xd_id = pi_rec.markt_best_temp_xd_id
+           and ba.markt_best_temp_art_xd_id = pi_rec.markt_best_temp_art_xd_id;
+
+      end if;
+
+  -- check for delivery date changes
+    if trunc(pi_rec.liefer_dat) != trunc(r_trans_data.liefer_dat) then
+
+       l_message := k_delday_change || ' : ' || to_char(trunc(pi_rec.liefer_dat),'dd.mm.yyyy') || ' --> ' || to_char(trunc(r_trans_data.liefer_dat),'dd.mm.yyyy');
+       l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_typ_ufm,pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);
+
+       update zb_t_markt_best_temp_art_xd ba
+          set ba.liefer_dat = r_trans_data.liefer_dat
+        where 1 = 1
+          and ba.markt_best_temp_xd_id = pi_rec.markt_best_temp_xd_id
+          and ba.markt_best_temp_art_xd_id = pi_rec.markt_best_temp_art_xd_id;
+
+    end if;
+
+ end loop;
+
+if l_trans_count = 0 then
+  begin
+     select lief_nr
+       into ma_lager_lief_nr
+       from zb_ma_nww_aufl_dat 
+      where art_nr = pi_rec.art_nr
+        and var = pi_rec.var
+        and ek_gebi_nr = pi_rec.gebi_nr
+        and hier_lfd = pi_rec.hier_lfd
+        and trunc(pi_rec.bestell_dat) between gueltig_ab and gueltig_bis
+		and rownum<2;
+  
+        if pi_rec.log_lief_nr != ma_lager_lief_nr then
+  
+          l_message := k_dc_change || ' : ' || pi_rec.log_lief_nr ||' -->  '|| ma_lager_lief_nr;
+          l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_typ_ufm,pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);
+  
+        end if;
+  
+  exception
+  when others then
+    zb010k01.log_msg( l_meldung_type.night_init_validate, 'Error while fetching DC for ' || pi_rec.bkz||','|| pi_rec.art_nr||','|| pi_rec.var||','|| pi_rec.gebi_nr || '; ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.info );
+    dbms_output.put_line('Error while fetching DC for ' || pi_rec.bkz||','|| pi_rec.art_nr||','|| pi_rec.var||','|| pi_rec.gebi_nr);
+  end;
+end if;
+
+  commit;
+
+  return 'Success';
+
+exception
+  when others then
+    zb010k01.log_msg( l_meldung_type.night_init_validate, l_subject || ' Error ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+    return sqlcode || ' -- ' || sqlerrm;
+end nr_worning_check;
+
+-- Function for check errors
+function nr_error_check ( pi_rec in c_order_data%rowtype)
+return varchar2
+is
+
+delete_order boolean default false;
+proc_count number(2) default 0;
+l_message zb_notification_xd.message%type;
+l_msg_status varchar2(500);
+l_sperr_stat number := 0;
+l_activ_status number := 0;
+l_subject varchar2(30) := 'NR_ERROR_INFO';
+l_trans_count number(3) := 0;
+l_info_type varchar2(10);
+l_art_expiry date;
+l_proj_expiry date;
+l_ma_validity date;
+
+begin
+
+-- Data preperation check and OS Validity check
+   for r_trans_data in c_trans_data (pi_rec) loop
+      l_trans_count := l_trans_count+1;
+      -- check OS validity
+      if trunc(r_trans_data.os_valid_from) >= trunc(pi_rec.bestell_dat) then
+          l_message := k_os_valid_change || ' : ' || to_char(r_trans_data.os_valid_from,'dd.mm.yyyy');
+ --         l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_typ_ufm,pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);
+      end if;
+   end loop;
+
+      if l_trans_count = 0 then
+         delete_order := true;
+         if pi_rec.bestell_dat > pi_rec.os_gueltig_bis then
+             l_message := k_os_valid_change || ' : OS Expired on ' || to_char(pi_rec.os_gueltig_bis,'dd.mm.yyyy');
+             l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_typ_os,pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);
+         end if;
+      end if;
+
+
+    -- check for BC code change and activ status change
+begin
+   select sperr_stat, aktiv_status
+     into l_sperr_stat, l_activ_status
+     from zb_ma_nww_aufl_dat m
+    where m.art_nr = pi_rec.art_nr	
+      and m.var = pi_rec.var 
+      and m.ek_gebi_nr = pi_rec.gebi_nr
+      and trunc(pi_rec.bestell_dat) between gueltig_ab and gueltig_bis
+      and hier_lfd = pi_rec.hier_lfd
+    --  and sperr_stat = 0
+      and rownum < 2
+      ;
+    
+    -- if L_SPERR_COUNT = 0 then
+   if l_sperr_stat != 0 then
+            delete_order := true;
+            l_info_type := l_info_typ_md;
+            l_message := k_bc_code_change || ' : ' || l_sperr_stat;
+            l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_type, pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);
+           end if;
+
+exception
+when others then
+          zb010k01.log_msg( l_meldung_type.night_init_validate, l_subject || ' : Unable to fetch sperr/aktiv status for A/V/G/HierLFD ' || pi_rec.art_nr ||'/'|| pi_rec.var ||'/'|| pi_rec.gebi_nr ||'/'|| pi_rec.hier_lfd || ' due to ' || sqlcode || ' -- ' || sqlerrm, l_meldung_prio.info );
+end;
+   if l_activ_status != 0 then
+            delete_order := true;
+            l_info_type := l_info_typ_md;
+            l_message := k_activ_code_change || ' : ' || l_activ_status;
+            l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_type, pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);
+   end if;
+
+    -- check for ma_aufl expiry
+   select max(m.gueltig_bis)
+       into l_ma_validity
+     from zb_ma_nww_aufl_dat m
+    where m.art_nr = pi_rec.art_nr	
+      and m.var = pi_rec.var 
+      and m.ek_gebi_nr =	pi_rec.gebi_nr
+      and hier_lfd = pi_rec.hier_lfd;
+
+   if l_ma_validity < trunc(pi_rec.bestell_dat) then
+         delete_order := true;
+         l_message := k_assortment_change || ' : Master Article Expired on ' || to_char(l_ma_validity,'dd.mm.yyyy');
+         l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_typ_md,pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);
+     end if;
+  
+   select max(pa.gueltig_bis)
+     into l_art_expiry
+     from zb_projektartikel_xd pa
+    where pa.art_nr = pi_rec.art_nr
+      and pa.var = pi_rec.var
+      and pa.gebi_nr = pi_rec.gebi_nr;
+
+   if l_art_expiry < trunc(pi_rec.bestell_dat) then
+         delete_order := true;
+         l_message := k_assortment_change || ' : Article Expired on ' || to_char(l_art_expiry,'dd.mm.yyyy');
+         l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_typ_md,pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);
+   end if;
+
+   select max(p.zeitr_bis)
+     into l_proj_expiry
+     from zb_projekte_xd p
+    where p.projekt_xd_id = pi_rec.new_projekt_xd_id;
+
+   if l_proj_expiry < trunc(pi_rec.bestell_dat) then
+         delete_order := true;
+         l_message := k_assortment_change || ' : Assortment Expired on ' || to_char(l_proj_expiry,'dd.mm.yyyy');
+         l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_typ_md,pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);
+   end if;
+
+      if delete_order then
+        begin
+          delete from zb_t_markt_best_temp_art_xd ba where ba.markt_best_temp_xd_id = pi_rec.markt_best_temp_xd_id and ba.markt_best_temp_art_xd_id = pi_rec.markt_best_temp_art_xd_id;
+            begin
+              delete from zb_t_markt_best_temp_xd ba where ba.markt_best_temp_xd_id = pi_rec.markt_best_temp_xd_id;
+            exception
+             when others then
+              dbms_output.put_line(' ');
+            end;
+        exception
+         when others then
+          zb010k01.log_msg( l_meldung_type.night_init_validate, l_subject || ' : Unable to delete data : ' || pi_rec.markt_best_temp_art_xd_id || ' and ' || pi_rec.markt_best_temp_xd_id ||  ' due to ' || sqlcode || ' -- ' || sqlerrm, l_meldung_prio.error );
+        end;
+      end if;
+  
+      l_trans_count := 0;
+  return 'Success';
+exception
+when others then
+  zb010k01.log_msg( l_meldung_type.night_init_validate, l_subject || ' Error ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+  return sqlcode || ' -- ' || sqlerrm;
+end nr_error_check;
+
+-- Function for DSD orders validation
+function dsd_orders_validate(pi_hier_lfd_vl in number, pi_trans_dat in date) return varchar2
+is
+
+  cursor c_dsd_orders is
+  select t.*
+    from zb_t_dsd_orders t
+   where 1 = 1 
+     and t.bestell_dat = trunc(pi_trans_dat);
+
+  type t_ord_tab  is table of c_dsd_orders%rowtype index by binary_integer;
+
+  ord_tab         t_ord_tab;
+  l_update        boolean default false;
+  l_proc_code     number(3);
+  l_message       zb_notification_xd.message%type;
+  l_msg_status    varchar2(500);
+  l_subject       varchar2(30) := 'NR_DSD_INFO';
+  l_aktiv_status  number;
+  l_sperr_stat    number;
+  l_aufl_expiry   date;
+
+begin
+
+  open  c_dsd_orders;
+  fetch  c_dsd_orders bulk collect into ord_tab;
+  close c_dsd_orders;
+
+  for i in 1..ord_tab.count loop
+
+  begin
+     select p.beschaf_kz
+       into l_proc_code
+       from ma_nww_hier_var_geb_lief_dt p
+      where 1 = 1
+        and trunc(pi_trans_dat) between p.gueltig_ab and p.gueltig_bis
+        and p.hier_lfd in (ord_tab(i).hier_lfd,pi_hier_lfd_vl)
+        and p.art_nr = ord_tab(i).art_nr
+        and p.var = ord_tab(i).var
+        and p.gebi_nr = ord_tab(i).gebi_nr
+        and rownum < 2;
+  
+    if l_proc_code != 5 then
+
+       l_message := k_proc_code_change || ' : ' || l_proc_code;
+       l_msg_status := notification_info(pi_trans_dat, ord_tab(i).bestell_dat, l_info_typ_ufm,ord_tab(i).eksg, ord_tab(i).bkz, ord_tab(i).art_nr, ord_tab(i).var, ord_tab(i).gebi_nr, l_message, ord_tab(i).soll_menge, ord_tab(i).art_bez);
+
+      delete from zb_t_dsd_orders d
+       where d.tid = ord_tab(i).tid;
+      commit;
+
+    end if;
+
+  exception
+    when others then
+      zb010k01.log_msg( l_meldung_type.night_init_validate, l_subject || ' Error ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+  end;
+
+    -- check for ma_aufl expiry
+   select max(m.gueltig_bis)
+     into l_aufl_expiry
+     from zb_ma_nww_aufl_dat m
+    where m.art_nr = ord_tab(i).art_nr
+      and m.var = ord_tab(i).var
+      and m.ek_gebi_nr =	ord_tab(i).gebi_nr
+      and hier_lfd = ord_tab(i).hier_lfd
+	  and rownum<2;
+
+
+   if l_aufl_expiry < trunc(pi_trans_dat) then
+
+          delete from zb_t_dsd_orders d
+           where d.tid = ord_tab(i).tid;
+          commit;
+
+         l_message := k_assortment_change || ' : Master Article Expired on ' || to_char(l_aufl_expiry,'dd.mm.yyyy');
+         l_msg_status := notification_info(ord_tab(i).letz_aend_dat, ord_tab(i).bestell_dat, l_info_typ_md,ord_tab(i).eksg, ord_tab(i).bkz, ord_tab(i).art_nr, ord_tab(i).var, ord_tab(i).gebi_nr, l_message, ord_tab(i).soll_menge,ord_tab(i).art_bez);
+   end if;
+
+  begin
+     select ma.aktiv_status, ma.sperr_stat
+       into l_aktiv_status, l_sperr_stat
+       from zb_ma_nww_aufl_dat ma
+      where 1 = 1
+        and trunc(pi_trans_dat) between ma.gueltig_ab and ma.gueltig_bis
+        and ma.hier_lfd in (ord_tab(i).hier_lfd,pi_hier_lfd_vl)
+        and ma.art_nr = ord_tab(i).art_nr
+        and ma.var = ord_tab(i).var
+        and ma.ek_gebi_nr = ord_tab(i).gebi_nr
+		and rownum<2;
+
+    if l_aktiv_status != 0 then
+
+      l_message := k_activ_code_change || ' : ' || l_aktiv_status;
+      l_msg_status := notification_info(ord_tab(i).letz_aend_dat, ord_tab(i).bestell_dat, l_info_typ_md,ord_tab(i).eksg, ord_tab(i).bkz, ord_tab(i).art_nr, ord_tab(i).var, ord_tab(i).gebi_nr, l_message, ord_tab(i).soll_menge,ord_tab(i).art_bez);
+
+      delete from zb_t_dsd_orders d
+       where d.tid = ord_tab(i).tid;
+      commit;
+
+    end if;
+
+    if l_sperr_stat != 0 then
+
+      l_message := k_bc_code_change || ' : ' || l_sperr_stat;
+      l_msg_status := notification_info(ord_tab(i).letz_aend_dat, ord_tab(i).bestell_dat, l_info_typ_md, ord_tab(i).eksg, ord_tab(i).bkz, ord_tab(i).art_nr, ord_tab(i).var, ord_tab(i).gebi_nr, l_message, ord_tab(i).soll_menge,ord_tab(i).art_bez);
+
+      delete from zb_t_dsd_orders d
+       where d.tid = ord_tab(i).tid;
+      commit;
+
+    end if;
+
+  exception
+    when others then
+      zb010k01.log_msg( l_meldung_type.night_init_validate, l_subject || ' Error ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+  end;
+
+    for j in c_dsd_trans_data(ord_tab(i)) loop
+
+      if trunc(j.os_valid_from) >= trunc(sysdate) then
+          l_message := k_os_valid_change || ' : ' || to_char(j.os_valid_from,'dd.mm.yyyy');
+--          l_msg_status := notification_info(ord_tab(i).letz_aend_dat, ord_tab(i).bestell_dat, l_info_typ_os,ord_tab(i).eksg, ord_tab(i).bkz, ord_tab(i).art_nr, ord_tab(i).var, ord_tab(i).gebi_nr, l_message, ord_tab(i).soll_menge, ord_tab(i).art_bez);
+    
+      end if;
+
+-- check for delivery date changed
+      if ord_tab(i).liefer_dat != j.liefer_dat then
+          l_message := k_delday_change || ' : ' || to_char(trunc(ord_tab(i).liefer_dat),'dd.mm.yyyy') ||' --> '|| to_char(trunc(j.liefer_dat),'dd.mm.yyyy') || ' please check the delivery dates';
+          l_msg_status := notification_info(ord_tab(i).letz_aend_dat, ord_tab(i).bestell_dat, l_info_typ_ufm, ord_tab(i).eksg, ord_tab(i).bkz, ord_tab(i).art_nr, ord_tab(i).var, ord_tab(i).gebi_nr, l_message, ord_tab(i).soll_menge,ord_tab(i).art_bez);
+
+          l_update := true;
+      end if;
+
+      if ord_tab(i).projekt_xd_id != j.projekt_xd_id then
+          l_message := k_assortment_change || ' : ' || ord_tab(i).projekt_xd_id || ' --> ' || j.projekt_xd_id;
+          l_msg_status := notification_info(ord_tab(i).letz_aend_dat, ord_tab(i).bestell_dat, l_info_typ_ufm,ord_tab(i).eksg, ord_tab(i).bkz, ord_tab(i).art_nr, ord_tab(i).var, ord_tab(i).gebi_nr, l_message, ord_tab(i).soll_menge,ord_tab(i).art_bez);
+
+          l_update := true;
+      end if;
+
+      if ord_tab(i).lief_nr != j.lief_nr then
+          l_message := k_supplier_change || ' : ' || ord_tab(i).lief_nr || ' --> ' || j.lief_nr;
+          l_msg_status := notification_info(ord_tab(i).letz_aend_dat, ord_tab(i).bestell_dat, l_info_typ_md,ord_tab(i).eksg, ord_tab(i).bkz, ord_tab(i).art_nr, ord_tab(i).var, ord_tab(i).gebi_nr, l_message, ord_tab(i).soll_menge,ord_tab(i).art_bez);
+
+          l_update := true;
+      end if;
+
+      if ord_tab(i).bestell_typ != j.bestell_typ then
+
+          l_message := k_flowtyp_change || ' : ' || ord_tab(i).bestell_typ || ' --> ' || j.bestell_typ;
+          l_msg_status := notification_info(ord_tab(i).letz_aend_dat, ord_tab(i).bestell_dat, l_info_typ_ufm,ord_tab(i).eksg, ord_tab(i).bkz, ord_tab(i).art_nr, ord_tab(i).var, ord_tab(i).gebi_nr, l_message, ord_tab(i).soll_menge,ord_tab(i).art_bez);
+
+          l_update := false;
+	
+      end if;
+
+        if ord_tab(i).soll_menge > 0 then
+
+          update zb_lief_bestellung lb
+             set lb.soll_menge = ord_tab(i).soll_menge
+           where 1 = 1
+             and lb.art_nr = j.art_nr
+             and lb.var = j.var
+             and lb.gebi_nr = j.gebi_nr
+             and lb.tid in 
+             (select b.tid
+                from zb_bestellung b, zb_lief_bestellung l
+               where 1 = 1 
+                 and trunc(b.bestell_dat) = trunc(ord_tab(i).bestell_dat)
+				 and trunc(b.liefer_dat)= trunc(ord_tab(i).liefer_dat)
+                 and b.hier_lfd = ord_tab(i).hier_lfd
+                 and b.tid = l.tid
+                 and b.bestell_typ = 'DSD'
+                 and b.projekt_xd_id is not null
+                 and l.art_nr = j.art_nr
+                 and l.var = j.var
+                 and l.gebi_nr = j.gebi_nr);
+                 
+                 UPDATE zb_bestellung b
+                 SET b.KOMMENTAR=ord_tab(i).KOMMENTAR
+                 WHERE trunc(b.bestell_dat) = trunc(ord_tab(i).bestell_dat)
+                 and b.hier_lfd=ord_tab(i).hier_lfd
+                 and b.bestell_typ='DSD'
+                 and b.tid in  (select b.tid
+                from zb_bestellung b, zb_lief_bestellung l
+               where 1 = 1 
+                 and trunc(b.bestell_dat) = trunc(ord_tab(i).bestell_dat)
+				 and trunc(b.liefer_dat)= trunc(ord_tab(i).liefer_dat)
+                 and b.hier_lfd = ord_tab(i).hier_lfd
+                 and b.tid = l.tid
+                 and b.bestell_typ = 'DSD'
+                 and b.projekt_xd_id is not null
+                 and l.art_nr = j.art_nr
+                 and l.var = j.var
+                 and l.gebi_nr = j.gebi_nr);
+                 
+
+          commit;
+
+        end if;
+
+    end loop;
+  end loop;
+
+return 'Success ';
+exception
+when others then
+zb010k01.log_msg( l_meldung_type.night_init_validate, l_subject || ' Error ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+return 'Error ' || sqlcode || ' -- ' || sqlerrm;
+end dsd_orders_validate;
+
+-- create messages for wornings and errors
+function notification_info(pi_trans_dat in date, 
+                      pi_bestell_dat in date, 
+                      pi_info_type in varchar2, 
+                      pi_eksg in number, 
+                      pi_bkz in number, 
+                      pi_art_nr in number, 
+                      pi_var in number, 
+                      pi_gebi_nr in number, 
+                      pi_message in varchar2, 
+                      pi_soll_menge number,
+                      pi_art_bez in varchar2
+                     ) return varchar2
+is
+rec_count number(5) := 0;
+begin
+
+select count(1)
+  into rec_count
+  from zb_nr_info i
+ where 1= 1
+   and i.notif_type = pi_info_type
+   and i.capture_dat = pi_trans_dat
+   and i.bestell_dat = pi_bestell_dat
+   and i.eksg = pi_eksg
+   and i.bkz = pi_bkz
+   and i.art_nr = pi_art_nr
+   and i.var = pi_var
+   and i.gebi_nr = pi_gebi_nr
+   and i.soll_menge = pi_soll_menge
+   and i.info = pi_message;
+if rec_count = 0 then
+insert into zb_nr_info 
+values(pi_info_type, null, pi_trans_dat, pi_bestell_dat, pi_eksg, pi_bkz,
+       pi_art_bez, pi_art_nr, pi_var, pi_gebi_nr, pi_soll_menge, pi_message,
+       'AUTO', sysdate, 'AUTO', sysdate);
+
+
+commit;
+end if;
+
+return 'Success';
+exception
+  when others then
+    zb010k01.log_msg( l_meldung_type.night_init_validate, 'insert into message Error ' || sqlcode || '-- ' || sqlerrm, l_meldung_prio.error );
+    return 'Error ' || sqlcode || ' -- ' || sqlerrm;
+end notification_info;
+
+-- creates JSON format messages to display in Application Home screen
+function notification_json(pi_trans_dat in date)
+return varchar2
+is 
+  l_subject varchar2(500);
+  l_notif_id number(10);
+  l_notify zb_notification_xd.message%type;
+  
+  l_puar_count number := 0;
+  l_bkz_count number := 0;
+  
+  l_messageid varchar2(100);
+  l_puarlist varchar2(4000);
+  l_targetpuars varchar2(4000);
+  l_isbuyer varchar2(400);
+  l_relavent varchar2(400);
+  l_storeslist varchar2(4000);
+  l_prio number(1);
+  l_priority  varchar2(100);
+  l_headline varchar2(500);
+  l_message varchar2(4000);
+  l_from  varchar2(100);
+
+begin
+
+  for i in (select distinct notif_type from zb_nr_info where 1 = 1 and trunc(bestell_dat) = trunc(pi_trans_dat)) loop
+  
+    l_notif_id := zb_notification_seq.nextval;
+    
+    l_messageid := '{"messageId":' || l_notif_id ||',' ;
+    l_isbuyer :=  '"isBuyer":"true","isStores":"true",';
+    l_relavent :=  '"relaventDate":"' ||pi_trans_dat||'",';
+    
+    case 
+    when i.notif_type = l_info_typ_md then 
+    l_prio := 1;
+    l_priority :=  '"priority":"3",';
+    l_headline :=  '"headLine":"MD_CHANGES_'|| to_char(pi_trans_dat,'dd.mm.yyyy')  ||'",';
+    l_message :=  '"message":"' || k_md_changes|| ' : '||to_char(pi_trans_dat,'dd.mm.yyyy')||'",';
+    l_subject := 'MD_CHANGES_'|| to_char(pi_trans_dat,'dd.mm.yyyy');
+    when  i.notif_type = l_info_typ_os then 
+    l_prio := 1;
+    l_priority :=  '"priority":"3",';
+    l_headline :=  '"headLine":"OS_CHANGES_'|| to_char(pi_trans_dat,'dd.mm.yyyy')  ||'",';
+    l_message :=  '"message":"' || k_os_changes|| ' : '||to_char(pi_trans_dat,'dd.mm.yyyy')||'",';
+    l_subject := 'OS_CHANGES_'|| to_char(pi_trans_dat,'dd.mm.yyyy');
+    when i.notif_type = l_info_typ_ufm then
+    l_prio := 2;
+    l_priority :=  '"priority":"1",';
+    l_headline :=  '"headLine":"UFM_CHANGES_'|| to_char(pi_trans_dat,'dd.mm.yyyy')  ||'",';
+    l_message :=  '"message":"' || k_ufm_changes|| ' : '||to_char(pi_trans_dat,'dd.mm.yyyy')||'",';
+    l_subject := 'UFM_CHANGES_'|| to_char(pi_trans_dat,'dd.mm.yyyy');
+    end case;
+    
+    l_from :=  '"from":"Nightrun"}';
+    
+    l_puar_count := 0;
+      for j in (select distinct eksg from zb_nr_info where 1 = 1 and trunc(bestell_dat) = trunc(pi_trans_dat) and notif_type = i.notif_type) loop
+          if l_puar_count = 0 then
+            l_puarlist :=    '"puarList":[{"puar":"' || j.eksg || '","isread":"true"}';
+            l_targetpuars := '"targetPuars":[{"targetPuar":"'||j.eksg || '"}';
+            l_puar_count := l_puar_count +1;
+          else
+            l_puarlist := l_puarlist  || ',{"puar":"' || j.eksg || '","isread":"true"}';
+            l_targetpuars := l_targetpuars || ',{"targetPuar":"'|| j.eksg ||'"}';
+          end if;
+      end loop;
+    
+      l_puarlist := l_puarlist || '],';
+      l_targetpuars := l_targetpuars || '],';
+    
+      l_bkz_count := 0;
+      for j in (select distinct bkz from zb_nr_info where 1 = 1 and trunc(bestell_dat) = trunc(pi_trans_dat) and notif_type = i.notif_type) loop
+          if l_bkz_count = 0 then
+            l_storeslist := '"storesList":[{"sid":"' ||  j.bkz ||'","isread":"false"}';
+            l_bkz_count := l_bkz_count +1;
+          else
+            l_storeslist := l_storeslist || ',{"sid":"' || j.bkz ||'","isread":"false"}';
+          end if;
+      end loop;
+    
+      l_storeslist := l_storeslist  || '],';
+      
+      l_notify := l_messageid || l_puarlist || l_targetpuars || l_isbuyer || l_relavent || l_storeslist || l_priority || l_headline || l_message || l_from;
+      
+      if l_puar_count > 0 or l_bkz_count > 0 then
+      
+          insert into zb_notification_xd
+          values ( l_notif_id, l_subject, l_notify,
+                   'Nightrun', l_prio, trunc(sysdate), 
+                   pi_trans_dat, 'AUTO', sysdate);
+      
+      end if;
+      
+      update zb_nr_info 
+         set notif_id = l_notif_id
+       where 1 = 1 
+         and trunc(bestell_dat) = trunc(pi_trans_dat) 
+         and notif_type = i.notif_type
+         and notif_id is null;
+      
+      commit;     
+      
+      l_puarlist := null;
+      l_targetpuars := null;
+      l_storeslist := null;
+      l_notify := null;
+  
+  end loop;
+
+return ' success';
+
+exception
+  when others then
+    zb010k01.log_msg( l_meldung_type.night_init_validate, 'notification_json Error ' || sqlcode || '-- ' || sqlerrm , l_meldung_prio.error );
+    return l_notif_id || 'Notification Failed due to ' || sqlcode || ' -- ' || sqlerrm;
+end notification_json;
+
+function get_nr_init_run_date(pi_trans_dat in date, pi_flow_typ in varchar2, pi_init_status in varchar2, pi_bbxd_status in varchar2, pi_stas_status in varchar2) return date
+is
+l_trans_dat date;
+begin
+  if pi_flow_typ = 'INIT' then
+		select min(bestell_dat)
+		  into l_trans_dat
+		  from ZB_NR_RUNNABLE_DAYS 
+		 where 1 = 1 
+--		   and trunc(trans_dat) = pi_trans_dat
+		   and init_status = pi_init_status;
+  return l_trans_dat;
+  elsif pi_flow_typ = 'BBXD' then
+		select min(bestell_dat)
+		  into l_trans_dat
+		  from ZB_NR_RUNNABLE_DAYS 
+		 where 1 = 1
+--		   and trunc(trans_dat) = pi_trans_dat
+		   and init_status = pi_init_status
+		   and bbxd_status = pi_bbxd_status;
+  return l_trans_dat;
+  elsif pi_flow_typ = 'STAS' then
+		select min(bestell_dat)
+		  into l_trans_dat
+		  from ZB_NR_RUNNABLE_DAYS 
+		 where 1 = 1
+--		   and trunc(trans_dat) = pi_trans_dat
+		   and init_status = pi_init_status
+		   and stas_status = pi_stas_status;
+  return l_trans_dat;
+  end if;
+exception
+		when others then
+			zb010k01.log_msg( 'NIGHT_JOB_INIT', 'Error while fetching runnable dates  for trans_dat = ' || l_trans_dat || sqlcode ||'--'|| sqlerrm, 'I' );
+  return null;
+end get_nr_init_run_date;
+function update_nr_days_init_status(pi_trans_dat in date, pi_best_dat in date, pi_flow_typ in varchar2, pi_init_status in varchar2, pi_old_status in varchar2, pi_new_status in varchar2) return varchar2
+is
+begin
+if pi_flow_typ = 'INIT' then
+  update ZB_NR_RUNNABLE_DAYS 
+     set init_status = pi_new_status,
+         AEND_PERS_NR  = 'AUTO',
+				 LETZ_AEND_DAT = sysdate
+   where 1 = 1 
+--     and trunc(trans_dat) = pi_trans_dat
+     and bestell_dat = pi_best_dat;
+  commit;
+  return null;
+elsif pi_flow_typ = 'BBXD' then
+  update zb_nr_runnable_days 
+     set bbxd_status = pi_new_status,
+         aend_pers_nr  = 'AUTO',
+				 letz_aend_dat = sysdate
+   where 1 = 1 
+--     and trunc(trans_dat) = pi_trans_dat
+		 and (bestell_dat = pi_best_dat or pi_best_dat is null)
+		 and init_status = pi_init_status
+		 and (bbxd_status = pi_old_status or pi_old_status is null);
+  commit;
+  return null;
+elsif pi_flow_typ = 'STAS' then
+  update zb_nr_runnable_days 
+     set stas_status = pi_new_status,
+         aend_pers_nr  = 'AUTO',
+				 letz_aend_dat = sysdate
+   where 1 = 1 
+--     and trunc(trans_dat) = pi_trans_dat
+		 and (bestell_dat = pi_best_dat or pi_best_dat is null)
+		 and init_status = pi_init_status
+		 and (stas_status = pi_old_status or pi_old_status is null);
+  commit;
+  return null;
+end if;
+exception
+  when others then
+    zb010k01.log_msg( 'NIGHT_JOB_INIT', 'unable to update BBXD_STATUS for bestell_dat = ' || pi_best_dat || sqlcode || '--'|| sqlerrm, 'I' );
+    return 'unable to update BBXD_STATUS for bestell_dat = ' || pi_best_dat || sqlcode || '--'|| sqlerrm;
+end update_nr_days_init_status;
+function update_c02_parameters(pi_best_dat in date, pi_name in varchar2) return varchar2
+is
+begin
+   update C02_PARAMETERS
+      set D_VALUE = pi_best_dat
+    where structure = 'ZB'
+      and name = pi_name;
+  commit;
+  return null;
+exception
+when others then
+    zb010k01.log_msg( 'NIGHT_JOB_INIT', 'unable to update c02_parameters to ' || pi_best_dat || sqlcode || '--'|| sqlerrm, 'I' );
+    return 'unable to update c02_parameters to ' || pi_best_dat || sqlcode || '--'|| sqlerrm;
+end update_c02_parameters;
+procedure nr_wait4day2
+is
+l_count number := 0;
+begin
+	loop
+	l_count:=0;
+	select count(*) 
+	  into l_count 
+	  from zb_nr_runnable_days
+	 where init_status='RUN';             
+	  exit when l_count <2;
+	  DBMS_LOCK.sleep( 120 );
+	dbms_output.put_line(' GetFlag '||l_count||' TIME'||SYSDATE);
+	end loop;
+exception
+when others then
+zb010k01.log_msg( 'NIGHT_JOB_INIT', 'ERROR : NR Wait Failed ' || SQLCODE , 'I' );
+end nr_wait4day2;
+
+function is_schedule(pi_trans_dat in date) return number is
+  l_sql varchar2(4000);
+  l_sql_con varchar2(500);
+  l_rec_count number(6);
+begin
+
+  l_sql := 
+  'select count(1)
+    from ZB_BEST_SCHEMA_HIER_LIEF_WO_XD a, zb_best_schema_xd b
+   where 1=1
+     and a.best_schema_xd_id=b.best_schema_xd_id
+     and trunc( to_date( '''||pi_trans_dat||''',''dd.mm.yyyy hh24:mi:ss'')) between gueltig_ab and gueltig_bis'||chr(10);
+
+case when to_char(pi_trans_dat, 'd') = 1 then l_sql_con := '   and KZ_BESTELLTAG_SO = 1';
+     when to_char(pi_trans_dat, 'd') = 2 then l_sql_con := '   and KZ_BESTELLTAG_MO = 1';
+     when to_char(pi_trans_dat, 'd') = 3 then l_sql_con := '   and KZ_BESTELLTAG_DI = 1';
+     when to_char(pi_trans_dat, 'd') = 4 then l_sql_con := '   and KZ_BESTELLTAG_MI = 1';
+     when to_char(pi_trans_dat, 'd') = 5 then l_sql_con := '   and KZ_BESTELLTAG_DO = 1';
+     when to_char(pi_trans_dat, 'd') = 6 then l_sql_con := '   and KZ_BESTELLTAG_FR = 1';
+     when to_char(pi_trans_dat, 'd') = 7 then l_sql_con := '   and KZ_BESTELLTAG_SA = 1';
+end case;
+  
+  execute immediate l_sql||l_sql_con into l_rec_count;
+  
+  if l_rec_count > 0 then
+    return 1;
+  else
+    return 0;
+  end if;
+exception
+when others then
+zb010k01.log_msg( 'NIGHT_JOB_INIT', 'ERROR : NR is_schedule Failed ' || SQLCODE || '--' || SQLERRM , 'I' );
+return 1;
+end is_schedule;
+
+procedure moq_validation( pi_rec in c_order_data%rowtype)
+is
+l_message zb_notification_xd.message%type;
+l_msg_status varchar2(500);
+l_new_miab_menge number(3) := 0;
+l_old_miab_menge number(3) := 0;
+l_vielf_kz number(3) := 0;
+l_new_soll_menge number(3) := 0;
+
+begin
+
+SELECT distinct MIAB_MENGE, vielf_kz
+ into l_new_miab_menge, l_vielf_kz
+  FROM
+  (SELECT MIAB_MENGE, VIELF_KZ, HIER_LFD, GUELTIG_AB, GUELTIG_BIS, SQNO
+			FROM
+    (SELECT NVL(A.MIAB_MENGE,1) MIAB_MENGE,
+      NVL(A.vielf_kz,0) vielf_kz,
+      hier_lfd,
+      A.GUELTIG_AB,
+      A.GUELTIG_BIS,
+      CASE
+        WHEN hier_lfd = pi_rec.hier_lfd THEN 1
+        WHEN HIER_LFD = (SELECT HIER_LFD FROM ZB_VL WHERE KZ_AKTIV = 1 AND SUB_IN_HIER_LFD IS NULL) THEN 2
+        WHEN hier_lfd = 0 THEN 4
+        ELSE 5
+      END sqno
+             FROM ma_hier_var_ek_gebi_lief_dt a
+            WHERE 1=1
+			AND a.art_nr = pi_rec.art_nr
+              AND a.var = pi_rec.var
+              AND a.gebi_nr = pi_rec.gebi_nr
+               AND (a.hier_lfd IN
+      (SELECT HIER_LFD FROM ZB_VL WHERE KZ_AKTIV = 1 AND sub_in_hier_lfd IS NULL
+      )
+    OR A.HIER_LFD = 0
+    OR A.HIER_LFD = pi_rec.hier_lfd)
+    and gueltig_ab = trunc(sysdate)
+
+    )
+  ORDER BY SQNO
+			)
+WHERE rownum < 2;
+
+if l_new_miab_menge > 0 then
+    begin
+        
+SELECT distinct MIAB_MENGE , vielf_kz
+ into l_old_miab_menge, l_vielf_kz
+  FROM
+  (SELECT MIAB_MENGE, SQNO,max(GUELTIG_BIS), vielf_kz
+			FROM
+    (SELECT NVL(A.MIAB_MENGE,1) MIAB_MENGE,
+      NVL(A.vielf_kz,0) vielf_kz,
+      hier_lfd,
+      A.GUELTIG_AB,
+      A.GUELTIG_BIS,
+      CASE
+        WHEN hier_lfd = pi_rec.hier_lfd THEN 1
+        WHEN HIER_LFD = (SELECT HIER_LFD FROM ZB_VL WHERE KZ_AKTIV = 1 AND SUB_IN_HIER_LFD IS NULL) THEN 2
+        WHEN hier_lfd = 0 THEN 4
+        ELSE 5
+      END sqno
+             FROM ma_hier_var_ek_gebi_lief_dt a
+            WHERE 1=1
+			AND a.art_nr = pi_rec.art_nr
+              AND a.var = pi_rec.var
+              AND a.gebi_nr = pi_rec.gebi_nr
+               AND (a.hier_lfd IN
+      (SELECT HIER_LFD FROM ZB_VL WHERE KZ_AKTIV = 1 AND sub_in_hier_lfd IS NULL
+      )
+    OR A.HIER_LFD = 0
+    OR A.HIER_LFD = pi_rec.hier_lfd)
+   AND TRUNC(gueltig_bis) BETWEEN trunc(sysdate)-4 AND trunc(sysdate)
+    )
+   group by MIAB_MENGE, SQNO, vielf_kz
+  ORDER BY SQNO
+			)
+WHERE rownum < 2;
+
+if l_old_miab_menge<>l_new_miab_menge then
+
+  l_message := k_miab_change || ' : ' || l_old_miab_menge ||' -->  '|| l_new_miab_menge;
+  l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_typ_ufm,pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);    
+
+    if l_vielf_kz = 0 then
+        -- considering the highest value from NEW MOQ and captured value
+        select greatest(l_new_miab_menge, pi_rec.soll_menge)
+          into l_new_soll_menge
+         from dual;
+        
+        update zb_t_markt_best_temp_art_xd ba
+           set ba.soll_menge = l_new_soll_menge
+         where 1 = 1
+           and ba.markt_best_temp_xd_id = pi_rec.markt_best_temp_xd_id
+           and ba.markt_best_temp_art_xd_id = pi_rec.markt_best_temp_art_xd_id;
+        
+        commit;
+    
+    else
+
+        -- Rounding up to the nearest higher value for captured menge
+        l_new_soll_menge := 0;
+      
+       if mod(pi_rec.soll_menge,l_new_miab_menge)=0 THEN
+
+        l_new_soll_menge:=pi_rec.soll_menge;
+        
+       else
+       
+        while l_new_soll_menge < pi_rec.soll_menge loop
+            l_new_soll_menge := l_new_soll_menge + l_new_miab_menge;
+        end loop;
+        
+       end if;
+ 
+        update zb_t_markt_best_temp_art_xd ba
+           set ba.soll_menge = l_new_soll_menge
+         where 1 = 1
+           and ba.markt_best_temp_xd_id = pi_rec.markt_best_temp_xd_id
+           and ba.markt_best_temp_art_xd_id = pi_rec.markt_best_temp_art_xd_id;
+        
+        commit;
+    
+    end if;
+ 
+end if;
+
+    exception
+    when no_data_found then
+                l_message := k_miab_change || ' : MOQ not changed';
+    when others then
+        l_message := k_miab_change || ' : ' || l_old_miab_menge ||' -->  '|| l_new_miab_menge;
+        l_msg_status := notification_info(pi_rec.erst_dat, pi_rec.bestell_dat, l_info_typ_ufm,pi_rec.eksg, pi_rec.bkz, pi_rec.art_nr, pi_rec.var, pi_rec.gebi_nr, l_message, pi_rec.soll_menge, pi_rec.art_bez);    
+    end;
+end if;
+    exception
+    when no_data_found then
+                l_message := k_miab_change || ' : MOQ not changed';
+end;
+
+function zb_update_notif(pi_id number, pi_msg varchar2) return number
+is
+begin
+
+    update Zb_Notification_Xd n
+       set n.message = pi_msg
+     where n.id = pi_id;
+    
+    commit;
+    
+    return 1;
+
+exception
+    when others then
+        zb010k01.log_msg( 'UPDATE_UPDATE_NOTIF', 'ERROR : Update Notification message is Failed ' || SQLCODE || '--' || SQLERRM , 'I' );
+    return 0;
+end zb_update_notif;
+
+
+end zb480k01;
+/

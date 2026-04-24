@@ -1,0 +1,241 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+<wicket:panel>
+<form wicket:id="storeQtyArtListForm">
+<div wicket:id="modal"></div>
+<div wicket:id="splitModal"></div>
+	<div wicket:id="mainwmc">
+    <table class="ufmTable width99per" id="pageList" > 
+      <thead class="backgroundblue">
+	     <tr>
+	       <th><a href="" wicket:id="blockartLnk" class="tableheaderlink"><span><wicket:message key="blockartLnk"/></span></a></th>
+	       <th><a href="" wicket:id="sortgroupLnk" class="tableheaderlink"><span><wicket:message key="sortgroupLnk"/></span></a></th>
+	       <th><a href="" wicket:id="subsysNumberLnk" class="tableheaderlink"><span><wicket:message key="subsysNumberLnk"/></span></a></th>
+	       <th><a href="" wicket:id="merchandizegroupLnk" class="tableheaderlink"><span><wicket:message key="merchandizegroupLnk"/></span></a></th>
+	       <th><a href="" wicket:id="artnoLnk" class="tableheaderlink"><span><wicket:message key="artnoLnk"/></span></a></th>
+	       <th><a href="" wicket:id="varnoLnk" class="tableheaderlink"><span><wicket:message key="varnoLnk"/></span></a></th>
+	       <th><a href="" wicket:id="articleDescriptionLnk" class="tableheaderlink"><span><wicket:message key="articleDescriptionLnk"/></span></a></th>
+	       <th><a href="" wicket:id="variantDescriptionLnk" class="tableheaderlink"><span><wicket:message key="variantDescriptionLnk"/></span></a></th>
+	       <th><a href="" wicket:id="asstCodeLnk" class="tableheaderlink"><span><wicket:message key="asstCodeLnk"/></span></a></th>
+	       <th><a href="" wicket:id="dcMoqLnk" class="tableheaderlink"><span><wicket:message key="dcMoqLnk"/></span></a></th>	       
+	       <th><a href="" wicket:id="buyingbundleQtyLnk" class="tableheaderlink"><span><wicket:message key="buyingbundleQtyLnk"/></span></a></th>
+	       <th><a href="" wicket:id="vaLnk" class="tableheaderlink"><span><wicket:message key="vaLnk"/></span></a></th>
+	       
+	       <!-- calculated field  .  dc moq*ek-gebi  -->
+	       <th class="rightAligned"><a href="" wicket:id="klbmLnk" class="tableheaderlink">
+	                          <span><wicket:message key="klbmLnk"/></span></a>
+	                          <br><br><br><div style="text-align: right;"><input style="text-align: center;" wicket:id="klbmTotal" class="inputdefault width50px marginright1_10em" autofocus /></div></th>
+		   <th class="leftAligned width10em"><a href="" wicket:id="orderQty1Lnk" class="tableheaderlink"><span><wicket:message key="orderQty1Lnk"/></span></a>
+	   							<br><br><input wicket:id="ordeQtyTotal" class="inputdefault width50px marginright1_6em" autofocus /></th>
+		   <th><a href="" wicket:id="delDay1Lnk" class="tableheaderlink"><span><wicket:message key="delDay1Lnk"/></span></a>
+		                       <br><br><br><input wicket:id="DD1" class="inputdefault width50px marginright1_10em" autofocus /></th>
+<!-- 		   <th><a href="" wicket:id="split1Lnk" class="tableheaderlink"><span><wicket:message key="split1Lnk"/></span></a></th> -->
+	       <th class="leftAligned width10em"><a href="" wicket:id="orderQty2Lnk" class="tableheaderlink"><span><wicket:message key="orderQty2Lnk"/></span></a>
+	                           <br><br><input wicket:id="ordeQty2Total" class="inputdefault width50px marginright1_6em" autofocus /></th>
+	       <th><a href="" wicket:id="delDay2Lnk" class="tableheaderlink"><span><wicket:message key="delDay2Lnk"/></span></a></th>	       
+	       <th><a href="" wicket:id="storeStockLnk" class="tableheaderlink"><span><wicket:message key="storeStockLnk"/></span></a></th>
+	       <th><a href="" wicket:id="storeSalesLnk" class="tableheaderlink"><span><wicket:message key="storeSalesLnk"/></span></a></th>
+	       <th><a href="" wicket:id="DMSLnk" class="tableheaderlink"><span><wicket:message key="DMSLnk"/></span></a></th>
+	       <th><a href="" wicket:id="todayLnk" class="tableheaderlink"><span><wicket:message key="todayLnk"/></span></a></th>
+	       <th><a href="" wicket:id="futureLnk" class="tableheaderlink"><span><wicket:message key="futureLnk"/></span></a></th>
+	       
+	       <th><a href="" wicket:id="salespricetodayLnk" class="tableheaderlink"><span><wicket:message key="salespricetodayLnk"/></span></a></th>
+ 	       <th><a href="" wicket:id="salespriceDD1Lnk" class="tableheaderlink"><span><wicket:message key="salespriceDD1Lnk"/></span></a>
+ 	                                 <br><br><br><input wicket:id="spDD1Total" class="inputdefault width50px marginright1_10em" autofocus /></th>
+ 	       <th><a href="" wicket:id="salespriceDD2Lnk" class="tableheaderlink"><span><wicket:message key="salespriceDD2Lnk"/></span></a>
+ 	                                <br><br><br><input wicket:id="spDD2Total" class="inputdefault width50px marginright1_10em" autofocus /></th>
+	       
+	       
+          <!--  <th><a href="" wicket:id="split2Lnk" class="tableheaderlink"><span><wicket:message key="split2Lnk"/></span></a></th> -->
+	      <!--  <th><a href="" wicket:id="commentsLnk" class="tableheaderlink"><span><wicket:message key="commentsLnk"/></span></a></th> -->
+	       <th><a href="" wicket:id="taxClassLnk" class="tableheaderlink"><span><wicket:message key="taxClassLnk"/></span></a></th>
+	       <th><a href="" wicket:id="salesbundleLnk" class="tableheaderlink"><span><wicket:message key="salesbundleLnk"/></span></a></th>
+	       <th><a href="" wicket:id="buyingbundleLnk" class="tableheaderlink"><span><wicket:message key="buyingbundleLnk"/></span></a></th>
+	       <!--  <th><a href="" wicket:id="buyingbundleQtyLnk" class="tableheaderlink"><span><wicket:message key="buyingbundleQtyLnk"/></span></a></th> -->
+	        <!-- <th><a href="" wicket:id="vaLnk" class="tableheaderlink"><span><wicket:message key="vaLnk"/></span></a></th>  -->
+ 
+	       <th><a href="" wicket:id="dcNrLnk" class="tableheaderlink"><span><wicket:message key="dcNrLnk"/></span></a></th>
+	       <!-- <th><a href="" wicket:id="dcNameLnk" class="tableheaderlink"><span><wicket:message key="dcNameLnk"/></span></a></th> -->
+	       <th><a href="" wicket:id="flowTypeLnk" class="tableheaderlink"><span><wicket:message key="flowTypeLnk"/></span></a></th>
+	       
+	       <th><a href="" wicket:id="openDeliveryLnk" class="tableheaderlink"><span><wicket:message key="openDeliveryLnk"/></span></a></th>
+	       <th><a href="" wicket:id="openDelDateLnk" class="tableheaderlink"><span><wicket:message key="openDelDateLnk"/></span></a></th>
+	       
+	       
+	       <th><a href="" wicket:id="acot1Lnk" class="tableheaderlink"><span><wicket:message key="acot1Lnk"/></span></a></th>
+	       <th><a href="" wicket:id="acot2Lnk" class="tableheaderlink"><span><wicket:message key="acot2Lnk"/></span></a></th>
+	       
+	       
+ 	       <!--  IM20845211: To improve performance
+	       <th><a href="" wicket:id="marginLnk" class="tableheaderlink"><span><wicket:message key="marginLnk"/></span></a></th>
+ 		   <th><a href="" wicket:id="buyingpriceLnk" class="tableheaderlink"><span><wicket:message key="buyingpriceLnk"/></span></a></th>  	       
+ 		   -->
+	     </tr>
+	    </thead>
+		 
+			<tbody wicket:id="artList">	       
+				<tr style="white-space: nowrap;" wicket:id="wmc">
+			        <td class="centerAligned"><input wicket:id="blockArt" type="checkbox"/></td>
+					<td class="rightAligned"><span wicket:id="sortgroup" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="subsysNr" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="merchandizegroup" class="digitspan"/></td>
+					<td class="rightAligned textunderline">
+						<a href="" wicket:id="callPromotionPanelLnk" style="color:black;text-decoration:underline;">
+					    	<span wicket:id="artnr" class="ul digitspan"/>
+					 	</a>
+					</td>
+					<td class="rightAligned"><span wicket:id="varnr" class="digitspan "/></td>
+					<td><span wicket:id="artDescWmc"><a href="" wicket:id="articleDescriptionLnk"> <span style="font-style: Normal; font-size: 90%;color:black;" wicket:id="artDesc"/></a></span> </td>
+	             
+					<!-- <td><span wicket:id="artDesc"/></td>	 -->				
+					<td><span wicket:id="varDesc"/></td>
+					<td class="rightAligned"><span wicket:id="asstCode" class="digitspan " /></td>
+					
+					<td style="white-space:nowrap;" class="rightAligned"><span wicket:id="dcMoq" class="digitspan "/>
+					<span><input wicket:id="dcMoqFactor" type="checkbox" disabled /></span>
+					</td>
+					
+					<td class="rightAligned"><span wicket:id="buyingbundleQty" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="va" class="digitspan "/></td>	
+					<td class="rightAligned"><span wicket:id="klbm" class="digitspan "/></td>
+					<td class="rightAligned"><input wicket:id="orderQty1" class="inputdefault width50px marginright1_6em" autofocus /></td>
+					<td class="rightAligned"><span wicket:id="delDay1" class="digitspan "/></td>					
+					<!-- <td class="rightAligned textunderline">
+						<a href="" wicket:id="callSplit1PanelLnk" style="color:black;text-decoration:underline;">
+					    	<span wicket:id="split1" class="ul digitspan"/>
+					 	</a>
+					</td>	 -->				
+	 				<td class="rightAligned"><input wicket:id="orderQty2" class="inputdefault width50px marginright1_6em" autofocus /></td>
+					<td class="rightAligned"><span wicket:id="delDay2" class="digitspan "/></td>					
+					<!-- <td class="rightAligned textunderline">
+						<a href="" wicket:id="callSplit2PanelLnk" style="color:black;text-decoration:underline;">
+					    	<span wicket:id="split2" class="ul digitspan"/>
+					 	</a>
+					</td> -->
+			<!-- 		<td class="rightAligned"><input wicket:id="comments" class="inputdefault width50px marginright1_6em" /></td> -->					
+					
+					<td class="rightAligned"><span wicket:id="storestock" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="storeSales" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="DMS" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="today" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="future" class="digitspan "/></td>
+					
+					<td class="rightAligned"><span wicket:id="salespriceToday" class="digitspan "/></td>		
+					<td class="rightAligned"><span wicket:id="salespriceDD1" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="salespriceDD2" class="digitspan "/></td>
+					
+									
+					<td class="rightAligned"><span wicket:id="taxClass" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="salesbundle" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="buyingbundle" class="digitspan "/></td>
+					<!-- <td class="rightAligned"><span wicket:id="buyingbundleQty" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="va" class="digitspan "/></td>		 -->
+					<td class = "rightAligned width1em"><span wicket:id="dcNrWmc"><a href="" wicket:id="dcNrLnk"> <span style="font-style: Normal; font-size: 90%;color:black;" wicket:id="dcNr"/></a></span> </td>
+	             
+					<!-- <td wicket:id="dcNrWmc"><span wicket:id="dcNr" class="digitspan "/></td> -->
+					
+					
+					<!-- <td class="rightAligned"><span title="Name" style="width:12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" wicket:id="dcName" class="digitspan"/></td>
+					 --><td><span wicket:id="flowType"/></td>
+					
+					<td class="rightAligned"><span wicket:id="opendeliveryqty" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="opendeldate" class="digitspan "/></td>
+					
+					<td class="rightAligned"><span wicket:id="cot1" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="cot2" class="digitspan "/></td>
+					
+					
+					<!-- IM20845211: To improve performance					
+					<td class="rightAligned"><span wicket:id="margin" class="digitspan "/></td>					
+					<td class="rightAligned"><span wicket:id="buyingprice" class="digitspan "/></td>
+					 -->
+					 </tr>
+					 
+			<tr style="white-space: nowrap;" wicket:id="multiQtywmc">
+			<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+			
+			<td class="rightAligned"><input wicket:id="multiorderQty2" class="inputdefault width50px marginright1_6em" autofocus /></td>
+			<td class="rightAligned"><input wicket:id="multiorderQty3" class="inputdefault width50px marginright1_6em" autofocus /></td>
+			<td class="rightAligned"><input wicket:id="multiorderQty4" class="inputdefault width50px marginright1_6em" autofocus /></td>
+			<td></td>
+			
+			<td class="rightAligned"><input wicket:id="multiorderQty22" class="inputdefault width50px marginright1_6em" autofocus /></td>
+			<td class="rightAligned"><input wicket:id="multiorderQty23" class="inputdefault width50px marginright1_6em" autofocus /></td>
+			<td class="rightAligned"><input wicket:id="multiorderQty24" class="inputdefault width50px marginright1_6em" autofocus /></td>
+			<td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+			</tr>
+			
+		</tbody>
+
+			<tfoot>
+				<td colspan="35"><div wicket:id="pager"></div></td>      
+			</tfoot>
+			
+    </table>
+    <br/>
+  </div>
+</form>
+<script type="text/javascript">
+
+      $(document).ready(function() {
+            highletTable();
+            menuLinkClick();
+      });
+      function highletTable() {
+            $('#pageList tbody tr').each(function() {
+                  if ($(this).closest('tr').hasClass('odd')) {
+                        $(this).nextAll('tr').addClass('odd');
+                        if ($(this).closest('tr').hasClass('selected')) {
+                              $(this).nextAll('tr').addClass('selected');
+                              $(this).prevAll('tr').addClass('selected');
+                        }
+                  } else if ($(this).closest('tr').hasClass('even')) {
+                        $(this).nextAll('tr').addClass('even');
+                        if ($(this).closest('tr').hasClass('selected')) {
+                              $(this).nextAll('tr').addClass('selected');
+                              $(this).prevAll('tr').addClass('selected');
+                        }
+                  }
+            });
+      }
+      function menuLinkClick() {
+			$('#myModalCancle').click(function() {
+				  $("#allpage").css("opacity", "");
+				  $("#allpage").css('pointer-events','all');
+				  $('#myModal').hide();
+				  $('#myModalOk').attr("href", "#"); 
+				  //return false;
+			});
+			$('#myModalOk').click(function() {
+				  $("#allpage").css("opacity", "");
+				  $("#allpage").css('pointer-events','all');
+				  $('#myModal').hide();
+				  $(".wicket-modal").css("visibility", "visible"); 
+				  return true;
+			});
+			$('#menubar a').click(function() {
+					if ($('.storeQtySave').length > 0 ) {
+						if($(this).prop('onclick')==undefined){
+							$("#allpage").css("opacity", "0.6");
+							$("#allpage").css('pointer-events','none');
+							$('#myModal').show();
+							var a=$(this).prop('href');
+							$('#myModalOk').attr("href", a);
+							console.info(a);
+							return false;
+						}
+						else return true;
+						
+					}
+
+			});
+
+		}
+</script>
+</wicket:panel>
+</body>
+</html>

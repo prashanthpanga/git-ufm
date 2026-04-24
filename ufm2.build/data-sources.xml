@@ -1,0 +1,13 @@
+<?xml version="1.0" standalone='yes'?>
+<data-sources
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:noNamespaceSchemaLocation="http://xmlns.oracle.com/oracleas/schema/data-sources-10_1.xsd"
+  schema-major-version="10"
+  schema-minor-version="1"
+>
+       <managed-data-source connection-pool-name="UFMXD_CP" user="zb" password="europa" jndi-name="jdbc/UFMDSXD" name="UFMDSXD"/>
+
+       <connection-pool name="UFMXD_CP">
+         <connection-factory factory-class="oracle.jdbc.pool.OracleDataSource" url="jdbc:oracle:thin:@h099serv.metro-dus.de:15099:CB03DED"/>
+       </connection-pool>
+</data-sources>

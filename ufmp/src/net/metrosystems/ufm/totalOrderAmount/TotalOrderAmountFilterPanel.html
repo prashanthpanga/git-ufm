@@ -1,0 +1,72 @@
+<html>
+
+<body>
+<wicket:panel>
+	<div style="margin: 1em">
+		<form wicket:id="form" name="form">
+		<table>
+			<tr>
+				<td>
+					<span class="b"><wicket:message key="lEKSG"></wicket:message></span>
+				</td>
+				<td>
+					<select wicket:id="puarCombo" class="f7focus"></select>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<span class="b"><wicket:message key="lSuppl"></wicket:message></span>
+				</td>
+				<td>
+					<input wicket:id="supplierField"></input>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<span class="b"><wicket:message key="lOrderDate"></wicket:message></span>
+				</td>
+				<td>
+					<input type="text" wicket:id="orderDate" />
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<span class="b"><wicket:message key="lDeliveryDate"></wicket:message></span>
+				</td>
+				<td>
+					
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<wicket:message key="lFrom"></wicket:message>
+				</td>
+				<td>
+					<input type="text" wicket:id="deliveryDateFrom" />
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<wicket:message key="lUntil"></wicket:message>
+				</td>
+				<td>
+					<input type="text" wicket:id="deliveryDateUntil" />
+				</td>
+			</tr>
+			<tr>
+				<td>
+				
+				</td>
+				<td>
+                  <a wicket:id="ok" href="#"><img src="./img/icons/button_ok.png" > </a>&nbsp;&nbsp; 
+                  <a wicket:id="cancel" href="#"><img src="./img/icons/button_cancel.png" /></a>
+					<!-- <input wicket:id="ok" type="submit" class="button" />
+					<input wicket:id="cancel" type="submit" class="button" />  -->	
+				</td>
+			</tr>
+		</table>
+		</form>
+	</div>
+</wicket:panel>
+</body>
+</html>

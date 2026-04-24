@@ -1,0 +1,18 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: ufm.build
+Bundle-SymbolicName: ufm.build; singleton:=true
+Bundle-Version: 1.0.0
+Bundle-Localization: plugin
+Require-Bundle: org.openarchitectureware.core.workflow,
+ org.openarchitectureware.core.xpand2,
+ org.apache.commons.cli,
+ org.apache.commons.logging,
+ org.openarchitectureware.core.emftools,
+ org.openarchitectureware.core.expressions,
+ org.eclipse.emf.ecore,
+ org.eclipse.emf.ecore.xmi,
+ org.eclipse.jdt,
+ org.openarchitectureware.workflow,
+ org.eclipse.jdt.core,
+ comet.oaw

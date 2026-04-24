@@ -1,0 +1,119 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_t_markt_sales_gms.syn
+PROMPT ***********************************************************************************************************
+PROMPT  creating synonym  zb_t_markt_sales_gms
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 10.08.2021   21.2.002  PREM             UFM-667 -GMS store details
+
+
+DECLARE
+ synonym_exists   BOOLEAN;
+ dblink_exists    BOOLEAN;
+ lpi_wws          NUMBER (10);
+ lprod         VARCHAR2(20);
+BEGIN
+ SELECT n_value
+   INTO lpi_wws
+   FROM c02_parameters
+  WHERE NAME = 'PI_WWS' AND STRUCTURE = 'GLOBAL';
+  
+  SELECT NAME INTO lprod FROM V$DATABASE;
+  
+ IF lpi_wws = 298
+ THEN
+  dblink_exists := FALSE;
+
+  FOR i IN (SELECT 1
+              FROM all_db_links
+             WHERE db_link = 'DBL_CZ_GMS.WORLD')
+  LOOP
+   dblink_exists := TRUE;
+  END LOOP;
+
+  IF dblink_exists = FALSE
+  THEN
+    
+  IF lprod='MD01CZP' THEN
+  
+   
+   EXECUTE IMMEDIATE '
+          CREATE DATABASE LINK "DBL_CZ_GMS.WORLD"
+          CONNECT TO "UFM_OWNER" IDENTIFIED BY "ufm"
+           USING ''//FFM11DBAZST0065.ASF.MADM.NET:1552/SHEADPRD.CZ.MADM.NET''';
+  
+  ELSE
+   EXECUTE IMMEDIATE '
+          CREATE DATABASE LINK "DBL_CZ_GMS.WORLD"
+          CONNECT TO "UFM_OWNER" IDENTIFIED BY "ufm"
+           USING ''//FFM11DBAZST0078.ASF.MADM.NET:1552/SHEADTST.cz.madm.net''';
+  END IF;
+  END IF;
+
+  synonym_exists := FALSE;
+
+  FOR i IN (SELECT 1
+              FROM all_synonyms
+             WHERE synonym_name = 'ZB_T_MARKT_SALES_GMS'
+               AND table_name = 'ZB_T_MARKT_SALES')
+  LOOP
+   synonym_exists := TRUE;
+  END LOOP;
+
+  IF synonym_exists = FALSE
+  THEN
+   EXECUTE IMMEDIATE '
+          CREATE OR REPLACE NONEDITIONABLE PUBLIC SYNONYM "ZB_T_MARKT_SALES_GMS" FOR "ZB_T_MARKT_SALES"@"DBL_CZ_GMS.WORLD"';
+  END IF;
+ ELSIF lpi_wws = 308
+THEN
+  FOR i IN (SELECT 1
+              FROM all_db_links
+             WHERE db_link = 'DBL_SK_GMS.WORLD')
+  LOOP
+   dblink_exists := TRUE;
+  END LOOP;
+
+  IF dblink_exists = FALSE
+  THEN
+   IF lprod='MD01SKP' THEN
+    
+   EXECUTE IMMEDIATE '
+          CREATE DATABASE LINK "DBL_SK_GMS.WORLD"
+          CONNECT TO "UFM_OWNER" IDENTIFIED BY "ufm"
+           USING ''//FFM11DBAZST0066.asf.madm.net:1552/SHEADPRD.SK.MADM.NET''';
+	 
+		   
+  ELSE
+  
+   EXECUTE IMMEDIATE '
+          CREATE DATABASE LINK "DBL_SK_GMS.WORLD"
+          CONNECT TO "UFM_OWNER" IDENTIFIED BY "ufm"
+          USING ''//FFM11DBAZST0079.ASF.MADM.NET:1552/SHEADTST.sk.madm.net''';
+  END IF;
+  END IF;
+
+  synonym_exists := FALSE;
+
+  FOR i IN (SELECT 1
+              FROM all_synonyms
+             WHERE synonym_name = 'ZB_T_MARKT_SALES_GMS'
+               AND table_name = 'ZB_T_MARKT_SALES')
+  LOOP
+   synonym_exists := TRUE;
+  END LOOP;
+
+  IF synonym_exists = FALSE
+  THEN
+   EXECUTE IMMEDIATE '
+       CREATE OR REPLACE NONEDITIONABLE PUBLIC SYNONYM "ZB_T_MARKT_SALES_GMS" FOR "ZB_T_MARKT_SALES"@"DBL_SK_GMS.WORLD"';
+  END IF;
+ END IF;
+END;
+/
+

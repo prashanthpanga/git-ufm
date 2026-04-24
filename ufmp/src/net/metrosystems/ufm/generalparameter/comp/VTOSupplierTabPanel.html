@@ -1,0 +1,49 @@
+<html>
+<head>
+</head>
+
+<wicket:panel>
+  <div class="tabPanelBody">
+		<form wicket:id="VTOSuppTabForm">			
+			<div wicket:id="mainwmc">	
+			  <p align="left">&nbsp;</p>			
+		    <table class="ufmTable" width="70%" id="vtosupptable">		
+		        
+		     
+			    <thead>
+			      <tr>
+			      	<th><a href="" wicket:id="VTOSuppNoLink" class="tableheaderlink"> <span><wicket:message key="supplierNo"/></span> </a></th>
+			       	<th><a href="" wicket:id="VTOSuppNameLink" class="tableheaderlink"> <span><wicket:message key="supplierName"/></span> </a></th>
+			        <th align="left"><a href="" wicket:id="webserviceLink" class="tableheaderlink"> <span><wicket:message key="vto_flag_for_webservice_enable"/></span> </a></th>
+			       	<th><a href="" wicket:id="DelButtonLink" class="tableheaderlink"> <span><wicket:message key="delete"/></span> </a></th>       
+			     	</tr>
+			    </thead>			   
+			    
+					<tbody wicket:id="VTOSupplierTable">
+					     <tr wicket:id="wmc">
+					       <td><span wicket:id="VTOSuppNo"/></td>
+					       <td><span wicket:id="VTOSuppName"/></td>	
+					       	<td> <input wicket:id="webserviceCheck" value="webserviceCheck" type="checkbox" name=isWebservCheck></td>		        
+					       <td> 
+					         <a href="#" wicket:id="DelButton"><img src="./img/icons/rec_delete.png" /></a>  
+					       </td>
+					     </tr>		 
+					</tbody>
+					
+					<tfoot>
+				  	<td colspan="13"> <div wicket:id="pager"> </div></td>    
+			    </tfoot>			    
+		   	</table>
+		   	
+		   	<table class="ufmTable" width="70%">
+		   	  <tr>
+		   	    <!-- <td align="LEFT"> Number:&nbsp;&nbsp; <input wicket:id="TxtSuppNo" style="WIDTH: 80px" name="tbSuppNo"> </td> -->
+		   	    <td align="RIGHT"><a href="#" wicket:id="AddVTOSupp"> <img src="./img/icons/edit_add.png" /> </a></td>  		   	     
+		   	  </tr>
+		   	</table>		   			   		          		   							  
+			</div>
+			<div wicket:id="modal"></div>
+		</form>
+	</div>
+	</wicket:panel>
+</html>

@@ -1,0 +1,212 @@
+create or replace
+package zb480k01
+is
+--* 	Changes for 212000 
+  l_meldung_type       zb001k01.t_meldungs_type;
+  l_meldung_prio       zb001k01.t_meldungs_prio;
+  l_user               varchar2(20)  := 'AUTO';
+  l_info_typ_md        varchar2(5)   := 'MD';
+  l_info_typ_os        varchar2(5)   := 'OS';
+  l_info_typ_ufm       varchar2(5)   := 'UFM';
+
+  l_status_new         varchar2(5)   := 'NEW';
+  l_status_run         varchar2(5)   := 'RUN';
+  l_status_fin         varchar2(5)   := 'FIN';
+  l_status_err         varchar2(5)   := 'ERR';
+
+  l_run_success        number := 1;
+  l_run_failed         number := 0;
+
+  k_bc_code_change     varchar2(50)  := 'bc_code_changed_to';
+  k_activ_code_change  varchar2(50)  := 'activation_code_changed_to';
+  k_os_valid_change    varchar2(50)  := 'os_validity_from_changed_to';
+  k_assortment_change  varchar2(50)  := 'assortment_changed_from';
+  k_dc_change          varchar2(50)  := 'dc_changed_from';
+  k_delday_change      varchar2(50)  := 'delivery_date_changed_from';
+  k_proc_code_change   varchar2(50)  := 'procurement_code_changed_to';
+  k_flowtyp_change     varchar2(50)  := 'flow_type_changed_from';
+  k_supplier_change    varchar2(50)  := 'supplier_changed_from';
+  k_miab_change        varchar2(50)  := 'moq_changed_from';
+  k_md_changes         varchar2(200) := 'due_to_master_data_changes_following_attached_articles_ordered_quantity_will_not_be_orderable_for_the_business_day';
+  k_os_changes         varchar2(200) := 'due_to_order_schema_changes_following_attached_articles_ordered_quantity_will_notbe_orderable_for_the_business_day';
+  k_ufm_changes        varchar2(200) := 'due_to_ufm_changes_following_attached_articles_flowtype/assotment/dc/supplier/_has_been_changed_for_the_business_day';
+
+cursor c_dsd_trans_data(cp_rec in zb_t_dsd_orders%rowtype) is
+   select distinct b.tid, b.hier_lfd, r.bkz,b.bestell_typ, l.art_nr, l.var, l.gebi_nr, l.soll_menge, l.subsys_art_nr, l.projektartikel_xd_id, 
+           b.projekt_xd_id, b.bestell_dat, b.liefer_dat, b.erste_zweite_lief_kz, b.lief_nr, b.eksg_xd_id, 
+           b.erst_pers_nr,b.erst_dat,  b.aend_pers_nr, b.letz_aend_dat, eksg.eksg, bs.best_schema_xd_id, bs.gueltig_ab os_valid_from
+      from zb_bestellung b, zb_lief_bestellung l, zb_eksg_xd eksg, rt_bkz2 r, zb_best_schema_artikel_xd ba, zb_best_schema_xd bs
+     where 1 = 1 
+       and b.tid = l.tid
+       and b.hier_lfd = r.hier_lfd
+       and trunc(b.bestell_dat) = trunc(cp_rec.bestell_dat)
+       and b.eksg_xd_id = eksg.eksg_xd_id
+       and bs.best_schema_xd_id = ba.best_schema_xd_id
+       and b.hier_lfd = cp_rec.hier_lfd
+       and l.art_nr = ba.art_nr
+       and l.var = ba.var
+       and l.gebi_nr = ba.gebi_nr
+       and l.art_nr = cp_rec.art_nr
+       and l.var = cp_rec.var
+       and l.gebi_nr = cp_rec.gebi_nr;
+
+cursor c_order_data(cp_hier_lfd_vl in number, cp_trans_dat in date) is
+select  distinct cp_hier_lfd_vl as hier_lfd_vl,
+        a.bestell_dat,
+        ba.liefer_dat,
+        a.hier_lfd,
+        r.bkz,
+        a.best_ende_zeit,
+        ba.log_lief_nr,
+        eksg.eksg,
+        eksg.eksg_xd_id,
+        a.projekt_xd_id ord_projekt_xd_id,
+        (select projekt_xd_id from zb_projektartikel_xd pa1 where pa1.art_nr = c.art_nr and pa1.var = c.var and pa1.gebi_nr = c.gebi_nr and trunc(cp_trans_dat) between pa1.gueltig_ab and pa1.gueltig_bis) new_projekt_xd_id,
+        proj.kz_sortiment_typ,
+        ba.subsys_art_nr,
+        ba.projektartikel_xd_id ord_projektartikel_xd_id,
+        c.art_nr art_nr,
+        c.var var,
+        c.gebi_nr gebi_nr,
+        a.markt_best_temp_xd_id,
+        ba.markt_best_temp_art_xd_id,
+        ba.erst_pers_nr,
+--        ma.sperr_stat,
+--        ma.aktiv_status,
+        (ba.soll_menge + ba.soll_menge_2 + ba.soll_menge_3 + ba.soll_menge_4) soll_menge,
+        ba.erst_dat,
+        av.art_bez,
+        ( select gueltig_bis 
+            from 
+         (select os.gueltig_ab, os.gueltig_bis
+            from zb_best_schema_xd os,
+                 zb_best_schema_artikel_xd osa
+           where 1 = 1 
+             and os.best_schema_xd_id = osa.best_schema_xd_id
+             and osa.art_nr = c.art_nr
+             and osa.var= c.var
+             and osa.gebi_nr = c.gebi_nr
+           order by os.gueltig_ab desc)
+           where rownum = 1
+        ) os_gueltig_bis
+  from
+    zb_t_markt_best_temp_xd a,
+    zb_t_markt_best_temp_art_xd ba,
+    zb_projektartikel_xd c,
+    zb_projekte_xd proj,
+    zb_projekte_vl_xd projvl,
+    zb_projekt_art_vl_xd projartvl,
+    zb_eksg_xd eksg,
+    rt_bkz2 r,
+--    zb_ma_nww_aufl_dat ma,
+    zb_artikel_view av
+  where 1 = 1 
+    and a.markt_best_temp_xd_id = ba.markt_best_temp_xd_id
+    and ba.projektartikel_xd_id = c.projektartikel_xd_id
+    and a.status != 'FIN'
+    and nvl(ba.art_status,'NEW')  = 'NEW'
+    and trunc(a.bestell_dat) = trunc(cp_trans_dat)
+    and projartvl.projekt_vl_xd_id = projvl.projekt_vl_xd_id
+    and projartvl.projektartikel_xd_id = c.projektartikel_xd_id
+    and proj.projekt_xd_id = c.projekt_xd_id
+    and eksg.eksg_xd_id = proj.eksg_xd_id
+    and a.hier_lfd = r.hier_lfd
+    and trunc (cp_trans_dat) between projartvl.gueltig_ab and projartvl.gueltig_bis
+--    and trunc (cp_trans_dat) between proj.zeitr_von and proj.zeitr_bis
+--    and trunc (cp_trans_dat) between ma.gueltig_ab and ma.gueltig_bis
+    and trunc(cp_trans_dat) between av.maj_gueltig_ab and av.maj_gueltig_bis
+    and trunc(cp_trans_dat) between av.max_gueltig_ab and av.max_gueltig_bis
+    and trunc(cp_trans_dat) between av.mam_gueltig_ab and av.mam_gueltig_bis
+    and c.art_nr = av.art_nr
+    and c.var = av.var
+    and c.gebi_nr = av.gebi_nr
+    order by c.art_nr
+;
+
+
+cursor c_trans_data (c_rec in c_order_data%rowtype) is
+ select distinct
+        v.tid,
+        v.tid_lief,
+        c_rec.hier_lfd_vl as hier_lfd_vl,
+        b.bestell_dat,
+        b.liefer_dat,
+        b.hier_lfd,
+        b.erste_zweite_lief_kz best_ende_zeit,
+        b.lager_lief_nr log_lief_nr,
+        b.eksg_xd_id,
+        b.projekt_xd_id,
+        p.kz_sortiment_typ,
+        v.subsys_art_nr,
+        v.projektartikel_xd_id,
+        v.art_nr art_nr,
+        v.var var,
+        v.gebi_nr gebi_nr,
+        os.best_schema_xd_id, os.gueltig_ab os_valid_from, osa.best_schema_artikel_xd_id, osa.gueltig_ab os_art_valid_from
+    from zb_bestellung b,
+         zb_bkz_verteilung v,
+         zb_projekte_xd p,
+         zb_best_schema_xd os,
+         zb_best_schema_artikel_xd osa
+   where 1 = 1
+     and b.tid = v.tid
+     and trunc(b.bestell_dat) = trunc(c_rec.bestell_dat)
+     and b.projekt_xd_id = p.projekt_xd_id
+     and osa.art_nr = v.art_nr
+     and osa.var = v.var
+     and osa.gebi_nr = v.gebi_nr
+     and os.best_schema_xd_id = osa.best_schema_xd_id
+     and trunc(c_rec.bestell_dat) between os.gueltig_ab and os.gueltig_bis
+     and trunc(c_rec.bestell_dat) between osa.gueltig_ab and osa.gueltig_bis
+     and b.hier_lfd = c_rec.hier_lfd
+     and b.erste_zweite_lief_kz = c_rec.best_ende_zeit
+     and v.art_nr = c_rec.art_nr
+     and v.var= c_rec.var
+     and v.gebi_nr = c_rec.gebi_nr
+;
+
+  type t_ord_tab is table of c_order_data%rowtype index by binary_integer;
+
+  ord_tab           t_ord_tab;
+
+  function get_nr_runnabledays(pi_trans_dat in date, pi_dateoffset in number, pi_nr_multi_days in varchar2 default 'N') return varchar2;
+  
+  function delete_trans_data(pi_trans_dat in date) return varchar2;
+
+  function dsd_order_backup(pi_trans_dat in date) return varchar2;
+  
+  function validate_nr_data(pi_hier_lfd_vl in number default null, pi_trans_date in date default trunc(sysdate)) return number;
+  
+  function nr_worning_check ( pi_rec in c_order_data%rowtype) return varchar2;
+  
+  function nr_error_check ( pi_rec in c_order_data%rowtype) return varchar2;
+
+  function dsd_orders_validate(pi_hier_lfd_vl in number, pi_trans_dat in date) return varchar2;
+  
+  function notification_info( pi_trans_dat in date, 
+                              pi_bestell_dat in date, 
+                              pi_info_type in varchar2, 
+                              pi_eksg in number, 
+                              pi_bkz in number, 
+                              pi_art_nr in number, 
+                              pi_var in number, 
+                              pi_gebi_nr in number, 
+                              pi_message in varchar2, 
+                              pi_soll_menge number, 
+                              pi_art_bez in varchar2) return varchar2;
+
+  function notification_json(pi_trans_dat in date) return varchar2;
+
+  function get_nr_init_run_date(pi_trans_dat in date, pi_flow_typ in varchar2, pi_init_status in varchar2, pi_bbxd_status in varchar2, pi_stas_status in varchar2) return date;
+  function update_nr_days_init_status(pi_trans_dat in date, pi_best_dat in date, pi_flow_typ in varchar2, pi_init_status in varchar2, pi_old_status in varchar2, pi_new_status in varchar2) return varchar2;
+  function update_c02_parameters(pi_best_dat in date, pi_name in varchar2) return varchar2;
+  
+procedure nr_wait4day2;
+
+function is_schedule(pi_trans_dat in date) return number;
+
+function zb_update_notif(pi_id number, pi_msg varchar2) return number;
+
+procedure moq_validation( pi_rec in c_order_data%rowtype);
+end zb480k01;
+/

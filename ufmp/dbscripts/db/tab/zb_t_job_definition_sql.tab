@@ -1,0 +1,65 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_T_JOB_DEFINITION_SQL.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_T_JOB_DEFINITION_SQL 
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 04.04.2018  18.1.002   Prem             
+
+DECLARE
+   	column_exists BOOLEAN;
+BEGIN
+        
+	column_exists := FALSE;
+    
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_JOB_DEFINITION_SQL' AND column_name = 'SQL_STMT_1')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'alter table ZB_T_JOB_DEFINITION_SQL add  sql_stmt_1 varchar2(4000)';
+	 END IF;
+
+column_exists := FALSE;
+    
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_JOB_DEFINITION_SQL_JN' AND column_name = 'SQL_STMT_1')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'alter table ZB_T_JOB_DEFINITION_SQL_JN add  sql_stmt_1 varchar2(4000)';
+	 END IF;	 
+
+column_exists := FALSE;	 
+	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_JOB_DEFINITION_SQL' AND column_name = 'OPERATION')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'alter table ZB_T_JOB_DEFINITION_SQL add  OPERATION varchar2(10)';
+	 END IF;
+
+column_exists := FALSE;
+    
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_JOB_DEFINITION_SQL_JN' AND column_name = 'OPERATION')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'alter table ZB_T_JOB_DEFINITION_SQL_JN add  OPERATION varchar2(10)';
+	 END IF;	 
+	
+	
+END;
+/
+

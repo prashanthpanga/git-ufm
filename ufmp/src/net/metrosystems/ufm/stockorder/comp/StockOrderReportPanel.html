@@ -1,0 +1,237 @@
+<html>
+
+<body>
+<wicket:extend>
+
+
+<div wicket:id="mainwmc" id="mainwmc">
+
+<br>
+
+
+<a data-tooltip="Download CSV" class="tooltipClass" href="#" wicket:id="ExportCSV"><img src="./img/icons/csv_icon.gif" width="25" height="25"/>
+</a> 
+
+<br>
+<b><wicket:message key="lStOSReportCurrentDay"/> <span wicket:id = "lblsysdate"></span> 
+</b>
+
+<br>
+<br>
+
+		<table class="width200em ufmTable" border="1">
+		
+			<thead>
+				<th><a href="" wicket:id="sgLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportSG"/></span> </a></th>
+			    <th><a href="" wicket:id="artNrLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportArtNr"/></span> </a></th>
+			    <th><a href="" wicket:id="varNrLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportVarNr"/></span> </a></th>
+			    <th><a href="" wicket:id="gebiNrLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportGebiNr"/></span> </a></th>
+			    <th><a href="" wicket:id="subsysLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportSubsys"/></span> </a></th>
+			    <th><a href="" wicket:id="artDescLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportArtDesc"/></span> </a></th>
+			    <th><a href="" wicket:id="sortTextLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportSortText"/></span> </a></th>
+			    <th><a href="" wicket:id="sizeTextLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportSizeText"/></span> </a></th>
+			    <th><a href="" wicket:id="cbbLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportCbb"/></span> </a></th>
+			    <th><a href="" wicket:id="dcLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportDc"/></span> </a></th>
+			    <th><a href="" wicket:id="merchandiseGroupLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportMerchandiseGroup"/></span> </a></th>
+			    <th><a href="" wicket:id="assortmentLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportAssortment"/></span> </a></th>
+			    <th><a href="" wicket:id="salesBundleQuantityLink" class="tableheaderlink"> <span><wicket:message key="lStOSReportSalesBundleQuantity"/></span> </a></th>
+			    
+			    <th><span wicket:id="lblSalesBundleDay1"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay2"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay3"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay4"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay5"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay6"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay7"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay8"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay9"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay10"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay11"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay12"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay13"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay14"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay15"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay16"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay17"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay18"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay19"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay20"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay21"></span></th>
+			    <th><span wicket:id="lblSalesBundleDay22"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay23"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay24"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay25"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay26"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay27"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay28"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay29"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay30"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay31"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay32"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay33"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay34"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay35"></span></th>
+		        <th><span wicket:id="lblSalesBundleDay36"></span></th>
+		        
+		        <th><span><wicket:message key="lStOSReportMinSalesBundle"/></span></th>
+			    <th><span><wicket:message key="lStOSReportMaxSalesBundle"/></span></th>
+			    
+			    <th><span wicket:id="lblBuyingBundleDay1"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay2"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay3"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay4"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay5"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay6"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay7"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay8"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay9"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay10"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay11"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay12"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay13"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay14"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay15"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay16"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay17"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay18"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay19"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay20"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay21"></span></th>
+			    <th><span wicket:id="lblBuyingBundleDay22"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay23"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay24"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay25"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay26"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay27"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay28"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay29"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay30"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay31"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay32"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay33"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay34"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay35"></span></th>
+		        <th><span wicket:id="lblBuyingBundleDay36"></span></th>
+			    
+			    <th><span><wicket:message key="lStOSReportMinBuyingBundle"/></span></th>
+			    <th><span><wicket:message key="lStOSReportMaxBuyingBundle"/></span></th>
+		       
+			</thead>
+			
+			<tbody wicket:id="reportRV">
+		
+		
+			<tr >
+					<td class="rightAligned"><span wicket:id="sg"></span></td>
+					<td class="rightAligned"><span wicket:id="artNr"></span></td>
+					<td class="rightAligned"><span wicket:id="varNr"></span></td>
+					<td class="rightAligned"><span wicket:id="gebiNr"></span></td>
+					<td class="rightAligned"><span wicket:id="subsys"></span></td>
+					<td><span wicket:id="artDesc"></span></td>
+					
+					<td><span wicket:id="sortText"></span></td>
+					<td><span wicket:id="sizeText"></span></td>
+					<td class="rightAligned"><span wicket:id="cbb"></span></td>
+							
+					<td class="rightAligned"><span wicket:id="dc"></span></td>
+					<td><span wicket:id="merchandiseGroup"></span></td>
+					<td><span wicket:id="assortment"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleQuantity"></span></td>
+					
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty1"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty2"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty3"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty4"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty5"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty6"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty7"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty8"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty9"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty10"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty11"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty12"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty13"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty14"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty15"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty16"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty17"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty18"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty19"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty20"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty21"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty22"></span></td>
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty23"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty24"></span></td>
+					
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty25"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty26"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty27"></span></td>
+				    
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty28"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty29"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty30"></span></td>
+				    
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty31"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty32"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty33"></span></td>
+			
+					<td class="rightAligned"><span wicket:id="salesBundleOrdQty34"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty35"></span></td>
+				    <td class="rightAligned"><span wicket:id="salesBundleOrdQty36"></span></td>
+					<td class="rightAligned"><span wicket:id="minSalesBundle"></span></td>
+					<td class="rightAligned"><span wicket:id="maxSalesBundle"></span></td>
+					
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty1"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty2"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty3"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty4"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty5"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty6"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty7"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty8"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty9"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty10"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty11"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty12"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty13"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty14"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty15"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty16"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty17"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty18"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty19"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty20"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty21"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty22"></span></td>
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty23"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty24"></span></td>
+					
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty25"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty26"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty27"></span></td>
+				    
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty28"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty29"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty30"></span></td>
+				    
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty31"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty32"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty33"></span></td>
+			
+					<td class="rightAligned"><span wicket:id="buyingBundleOrdQty34"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty35"></span></td>
+				    <td class="rightAligned"><span wicket:id="buyingBundleOrdQty36"></span></td>
+				    <td class="rightAligned"><span wicket:id="minBuyingBundle"></span></td>
+					<td class="rightAligned"><span wicket:id="maxBuyingBundle"></span></td>
+					
+				</tr>
+				
+				</tbody>
+		</table>
+		
+</div>		
+
+</wicket:extend>
+
+</body>
+</html>   

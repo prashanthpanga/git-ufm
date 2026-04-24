@@ -1,0 +1,39 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_PROJEKTARTIKEL_XD.tab - ZB_PROJEKTARTIKEL_XD table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 29.04.2020  20.2.000     kalyan	         						 : UFM 449 IBC
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTARTIKEL_XD' AND column_name = 'IBC_KZ')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTARTIKEL_XD ADD IBC_KZ NUMBER(1) DEFAULT 0';
+	 END IF;	
+	 
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_PROJEKTARTIKEL_XD' AND column_name = 'LETZ_AEND_DAT_IBC') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTARTIKEL_XD ADD LETZ_AEND_DAT_IBC DATE';
+    END IF;
+	 
+END;
+/
+

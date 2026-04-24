@@ -1,0 +1,39 @@
+<html>
+	<body>
+		<wicket:panel>
+			<div class="margin1em" >				
+				<!-- Delivery Day Selection form -->
+				<form wicket:id="form" name="form">
+					<!-- puar and Assortment Selection -->
+					<table class="alignleft width85per valigncenter ufmTable" cellpadding="10" >
+					
+							<tr class="height50">
+								<td class="width40per"><span class="b"><wicket:message key="osPuar"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="puar" class="width117px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>	
+							
+							<tr class="height35">
+	              <td class="width40per">
+	                      <span class="b"><wicket:message key="osValidFrom"></wicket:message></span></td>
+	              <td>  <input wicket:id="validFrom"></input> </td>
+              </tr>
+              
+					</table>
+										
+          <table class="alignleft width85per valigncenter ufmTable">
+            <tr>
+              <td class="width49per rightAligned"> <a href="#" wicket:id="ok"><img src="./img/icons/button_ok.png" ></a> </td> 
+              <td> <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a></td>
+            </tr>
+          </table>
+				</form>
+			</div>
+		</wicket:panel>
+	</body>
+</html>

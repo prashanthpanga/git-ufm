@@ -1,0 +1,31 @@
+SET VERIFY    OFF
+SET FEEDBACK  OFF
+SET TRIMSPOOL ON
+SET LINESIZE 500
+  
+PROMPT
+PROMPT ==========================================================================
+PROMPT SQL_Script
+PROMPT
+PROMPT Name     : ZB_C02_UPDATE.DAT
+PROMPT                                                  
+PROMPT Funktion : SQL_Skript zum Fuellen de
+PROMPT                                                  
+PROMPT ==========================================================================
+PROMPT
+
+begin
+
+	update c02_parameters set c_value = null where name = 'FILE_NAME_GMS_EXP' and c_value is not null;
+	update c02_parameters set c_value = null where name = 'FILE_PATH_GMS_EXP' and c_value is not null;
+
+	-- UFM-706 
+	update c02_parameters set l_value = c_value
+	 where structure = 'ZB'
+       and name in ('ORDER_COMMENT_FIELD','ORDER_COMMENT_FIELD_ENG')
+	   and l_value is null;
+
+	COMMIT;
+
+end;
+/

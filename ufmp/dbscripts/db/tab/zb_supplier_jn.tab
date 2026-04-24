@@ -1,0 +1,72 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_supplier_jn.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  zb_supplier_jn
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 07.10.2015  16.1.000   BSR             1EGT211106 - Order interface for VTO suppliers
+
+DECLARE
+    table_exists BOOLEAN ;
+	column_exists BOOLEAN;
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_SUPPLIER_JN' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+                        EXECUTE IMMEDIATE '
+                        create table zb_supplier_jn( 
+                         jn_operation                    char(9)               
+                         ,jn_oracle_user                 varchar2(30)          
+                         ,jn_datetime                    date                  
+                         ,jn_notes                       varchar2(720)
+                         ,jn_appln                       varchar2(105)
+                         ,jn_session                     number(38,0)
+                         ,lief_nr                        number(5,0)           
+                         ,supp_type                      varchar2(12)          
+                         ,erst_pers_nr                   varchar2(12)          
+                         ,erst_dat                       date                  
+                         ,aend_pers_nr                   varchar2(12)          
+                         ,letz_aend_dat                   date  
+						 ,FILE_IDENTIFIER     			 VARCHAR2(12 CHAR))
+                         ';
+    
+        execute immediate  'create or replace public synonym zb_supplier_jn for zb_supplier_jn' ;                                                     
+     else 
+		execute immediate  'create or replace public synonym zb_supplier_jn for zb_supplier_jn' ;                            
+    
+    END IF;
+
+	column_exists := FALSE;
+    
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_SUPPLIER_JN' AND column_name = 'FILE_IDENTIFIER')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_SUPPLIER_JN ADD FILE_IDENTIFIER VARCHAR2(5)';
+	 END IF;	
+
+	column_exists := FALSE;
+    
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_SUPPLIER_JN' AND column_name = 'WS_KZ')
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_SUPPLIER_JN ADD WS_KZ NUMBER(1) DEFAULT 0';
+	END IF;	
+	
+END;
+/
+

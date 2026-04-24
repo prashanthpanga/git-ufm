@@ -1,0 +1,83 @@
+<html>
+<head>
+</head>
+	<wicket:extend>
+		<div wicket:id="artWmc" id="artWmc">
+	    <table class="ufmTable" width="90%" id="arttable">   		       
+		    <thead>
+		      <tr>
+		        <th><input type="checkbox" wicket:id="selAllArticles"></th>
+		        <th><a href="" wicket:id="sgNoLink" class="tableheaderlink"> <span><wicket:message key="omSgNo"/></span> </a></th>
+		      	<th><a href="" wicket:id="merchGrp" class="tableheaderlink"><span><wicket:message key="merchandizegroupLnk"/></span></a></th>	      
+		      	<th><a href="" wicket:id="artNoLink" class="tableheaderlink"> <span><wicket:message key="omArtNo"/></span> </a></th>
+		      	<th><a href="" wicket:id="varNoLink" class="tableheaderlink"> <span><wicket:message key="omVarNo"/></span> </a></th>
+		      	<th><a href="" wicket:id="gebiNoLink" class="tableheaderlink"> <span><wicket:message key="omGebiNo"/></span> </a></th>
+		      	<th><a href="" wicket:id="subSysNoLink" class="tableheaderlink"> <span><wicket:message key="omArtSubSysNo"/></span> </a></th>
+		      	<th><a href="" wicket:id="descLink" class="tableheaderlink"> <span><wicket:message key="omArtDesc"/></span> </a></th>
+		      	<th><a href="" wicket:id="sortTextLink" class="tableheaderlink"> <span><wicket:message key="sortTextLnk"/></span> </a></th>
+		      	<th><a href="" wicket:id="sizeTextLink" class="tableheaderlink"> <span><wicket:message key="sizeTextLnk"/></span> </a></th>
+		      	<th><a href="" wicket:id="cbbLink" class="tableheaderlink"> <span><wicket:message key="contentBuyingBundleLnk"/></span> </a></th>
+		       	<th><a href="" wicket:id="ptLink" class="tableheaderlink"> <span><wicket:message key="packingTypeLink"/></span> </a></th>
+		       			       	<th><a href="" wicket:id="supNoLnk"  class="tableheaderlink" >
+								<span><wicket:message key="artInfo.supplierNumber" /></span></a></th>
+								
+								<th></th>
+		       	
+		       	<th><a href="" wicket:id="phyQtyLink" class="tableheaderlink"> <span><wicket:message key="omPhyQty"/></span> </a></th>
+		       	<th><a href="" wicket:id="assQtyLink" class="tableheaderlink"> <span><wicket:message key="omAssQty"/></span> </a></th>
+		       	<th><a href="" wicket:id="remQtyLink" class="tableheaderlink"> <span><wicket:message key="omRemQty"/></span> </a></th>
+		       	<th><a href="" wicket:id="moqLink" class="tableheaderlink"> <span><wicket:message key="omMoq"/></span> </a></th>
+		       	<th><a href="" wicket:id="mmsBubpLnk" class="tableheaderlink"><span><wicket:message key="mmsBubpLnk"/></span></a></th>
+		       	<th><a href="" wicket:id="ordQtyLink" class="tableheaderlink"> <span><wicket:message key="omOrdQty"/></span> </a></th>
+		       	<th><a href="" wicket:id="priceLink" class="tableheaderlink"> <span><wicket:message key="omPrice"/></span> </a></th>
+		       	<th><a href="" wicket:id="artStatusLink" class="tableheaderlink"> <span><wicket:message key="omArtSataus"/></span> </a></th>
+		       	<th><a href="" wicket:id="promoLink" class="tableheaderlink"> <span><wicket:message key="PromotionLink"/></span> </a></th>
+		     			       	<th><a href="" wicket:id="newOrdNoLnk"  class="tableheaderlink" >
+								<span><wicket:message key="order_number_soq" /></span></a></th>
+								
+							
+		     	
+		     	</tr>
+		    </thead>			
+		       
+		    <tfoot>
+			  	<tr>
+			  	  <td colspan="24"> <div wicket:id="artPager"> </div></td>  
+			  	</tr>  
+		    </tfoot>
+		    			    
+				<tbody wicket:id="artTable" >
+				     <tr wicket:id="rowWmc" >
+				       <td class="width4em"> <input wicket:id="artSelect" value="artSelect" type="checkbox" name=cbArtSelect> </td>
+				      <td class="width4em"> <span wicket:id="sgNo"/> </td>
+				       <td class="width4em"> <span wicket:id="merchGrp"/> </td>
+				       <td class="width8em"> <span wicket:id="artNo"/> </td>
+				       <td class="width4em"> <span wicket:id="variantNo"/> </td>
+						   <td class="width4em"> <span wicket:id="gebiNo"/> </td>	
+						   <td class="width8em"> <span wicket:id="subSysNo"/> </td>
+						   <td class="width35em" nowrap> <span wicket:id="desc"/> </td>	
+						   <td style="white-space:pre;overflow:hidden;text-overflow:ellipsis;"> <span wicket:id="sortText"/> </td>	
+						   <td class="width35em"> <span wicket:id="sizeText"/> </td>	
+						   <td class="width35em"> <span wicket:id="cbb"/> </td>	
+						   <td class="width35em"> <span wicket:id="pt"/> </td>
+						   						    <td> <span class="b" wicket:id="suppNo"></span></td>
+					
+	     	   <td>		 <a href="#" wicket:id="addSup" ><img src="./img/icons/add_supplier.png"  width=25 height=25 /></a>
+	     	   <a href="#" wicket:id="addSupDisable"><img src="./img/icons/add_supplier_disabled.png"  width=25 height=25 /></a></td>
+						   <td class="width8em"> <span wicket:id="phyQty"/> </td>
+						   <td class="width8em"> <span wicket:id="assQty"/> </td>
+						   <td class="width8em"> <span wicket:id="remQty"/> </td>
+						   <td class="width8em"> <span wicket:id="moq"/> <input wicket:id="factor" value="Factor" type="checkbox" name=cbFactor> </td>
+						   <td class="width8em rightAligned"><span wicket:id="bubp" class="digitspan "/></td>
+						   
+						   <td class="width8em"> <input wicket:id="ordQty" class="inputdefault width90px" /> </td>		
+						   <td class="width8em"> <input wicket:id="price" class="inputdefault width90px" /> </td>
+						   <td class="width8em"> <span wicket:id="artStatus"/> </td>
+						   <td class="width8em"> <span wicket:id="promo"/> </td>
+						   <td> <span class="b" wicket:id="newOrdNo"></span></td>
+				     </tr>		 
+				</tbody>
+	   	</table>
+		</div>
+	</wicket:extend>
+</html>

@@ -1,0 +1,57 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_BKZ_MAINTENANCE.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_BKZ_MAINTENANCE
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 
+
+DECLARE
+    table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_BKZ_MAINTENANCE' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+   CREATE TABLE ZB_BKZ_MAINTENANCE
+  ( BKZ_ID NUMBER(5,0) NOT NULL ENABLE,
+    BKZ          NUMBER(5,0) NOT NULL ENABLE,
+    BKZ_BEZ      VARCHAR2(40 BYTE),
+    HIER_LFD     NUMBER(7,0),
+    IS_CLOSED NUMBER(1,0),
+    AEND_PERS_NR VARCHAR2(20 BYTE),
+    ERST_DAT DATE,
+    LETZ_AEND_DAT DATE,
+    GUELTIG_AB DATE,
+    GUELTIG_BIS DATE,
+CONSTRAINT ZB_BKZ_MAINTENANCE_PK PRIMARY KEY (BKZ_ID)
+   )
+ 
+  TABLESPACE ZB_D';
+  
+  END IF;
+
+	column_exists := FALSE;
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_BKZ_MAINTENANCE' AND column_name = 'EXCLUDE_STORE_EXP') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_BKZ_MAINTENANCE ADD EXCLUDE_STORE_EXP NUMBER(1) default 0';
+	END IF;
+
+  
+ END;
+/
+

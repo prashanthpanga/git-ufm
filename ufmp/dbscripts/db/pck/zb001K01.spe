@@ -1,0 +1,292 @@
+create or replace
+PACKAGE zb001k01 IS
+  --
+--* ==========================================================================
+--*   Name: ZB001K01
+--*   Autor:         Holger Ostlender Comet Software-Beratung GmbH
+--*   Version:       1.0.001
+--*   Aufgabe:       Default Werte fuer Produkt ZB.
+--*
+--*   Realisierung:  Stored/Library-Package (nur Spezifikation-Teil).
+--*   Parameter:     keine
+--*
+--*   R?ckgabewert:  keine
+--*
+--*   ?derungsindex:
+--*   Index  Datum         Name    Beschreibung
+--*   #1     28.05.2008    HOs     Erstellt
+--*   #2     22.10.2008    US      ?derung Satzart auf MW, Record t_export_rec
+--*   #3     24.10.2008    US      Aufnahme Konstante f?r MD_PLUS und Country
+--*   #4     30.01.2009    CTe     Konstanten f?r Dyn-Cursor eingef?gt
+--*   #5     27.05.2009    US      Azfteilung DB-Link in TD und MD
+--*                                Aufnahme neue Konstante SYSTEM_ART
+--*   #5     28.10.2009    US      Aufnahme neue Konstante G_C_SIEBEL_STORE
+--*   #6     05.02.2010    US      Aufnahme neue Konstante G_C_MSG_LEVEL
+--*   #7     19.04.2010    MFR     New value AUTOMATIC_EXPORT and AUTOMATIC_BC_UPDATE
+--*                                for t_meldungs_type
+--*   #8     27.04.2010    MFR     New value for initializing BKZ parameter in
+--*                                C02_PARAMETERS for t_meldungs_type
+--*   #9     17.05.2010    DCA     Refactoring package (names, comments)
+--*   #10    11.08.2010    HKA     ETG72374 - Neue Konstanten
+--*   #10    18.08.2910    US      New meldungs type UFM_DELETE
+--*   #11    27.08.2910    US      New meldungs type BC_UPDATE
+--*   #12    01.09.2010    SKE     New meldungs types EXP_152_ORDERSCHEME_GMS and EXP_TO_GMS
+--*   #13    16.09.2010    DCA     fixed wrong export type/trans_nr and wrong function name (DSD 153 instead of 105)
+--*   #14    08.03.2012    MFR     Added type
+--*   #15    29.03.2012    MHE     Added CLEANUP_MOQ in t_meldungs_type
+--*   #16    04.04.2012    MHE     Added JOB_SCHEDULE in t_meldungs_type
+--*   #17    15.11.2012    MFR     Added meldungs type OS_RESEND
+--*   #18    07.10.2014    GI      Added meldungs type IMPORT_STORE_ORDERS_TD2UFM and START_UFM_IMP ;
+--*   #19    05.01.2015    BOM     1EGT187032  Implementation of re-ordering process in UFM (Nachbesteller)
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+
+--* ==========================================================================
+--
+ G_C_MD_PLUS  constant c02_parameters.c_value%TYPE
+                        := c02k01.C02P01_GET_PAR_C('GLOBAL',
+                                            'MD_PLUS',
+                                            'NO');
+
+ G_C_COUNTRY constant c02_parameters.c_value%TYPE
+                        :=   c02k01.C02P01_GET_PAR_C('BD',
+                                                     'BD_COUNTRY' );
+ G_C_SYSTEM_ART constant c02_parameters.c_value%TYPE
+                        :=   c02k01.C02P01_GET_PAR_C('GLOBAL',
+                                                     'SYSTEM_ART' );
+ G_C_SIEBEL_STORE constant c02_parameters.n_value%TYPE
+                       :=   c02k01.C02P02_GET_PAR_N('ZB',
+                                                     'SIEBEL_STORE',555 );
+
+ G_C_MSG_LEVEL   constant c02_parameters.n_value%TYPE
+                       :=   c02k01.C02P02_GET_PAR_N('ZB',
+                                                     'MSG_LEVEL',1 );
+
+  TYPE t_export_rec   IS RECORD
+  (
+       sa                      VARCHAR2(2)  DEFAULT 'MW'
+  ,    hier_zentr              NUMBER(7)    DEFAULT 990920
+  ,    aender_kz               NUMBER(3)    DEFAULT 1
+  ,    ihds_version            NUMBER(3)    DEFAULT 1
+  ,    bkz_grp                 NUMBER(2)    DEFAULT 12
+  ,    max_rec_exp             NUMBER(5)    DEFAULT 20000
+  );
+  --
+  --
+  TYPE t_trans_kz     IS RECORD
+  (
+       offen                   NUMBER(1)    DEFAULT 1
+  ,    exportiert              NUMBER(1)    DEFAULT 2
+  ,    fehlerhaft              NUMBER(1)    DEFAULT 9
+  );
+  --
+  --
+  TYPE t_db_link_td      IS RECORD
+  (
+       db_link                 VARCHAR2(64) DEFAULT '@UFM_TO_TD_<COUNTRY>_<VL>_WRITE.WORLD'
+  );
+  --
+ TYPE t_db_link_md      IS RECORD
+  (
+       db_link                 VARCHAR2(64) DEFAULT '@UFM_TO_MD_<COUNTRY>_<VL>_WRITE.WORLD'
+  );
+
+
+  --
+  TYPE t_daten_kenn   IS RECORD
+  (
+       orderscheme             NUMBER(3)    DEFAULT 152
+  ,    orders_to_store         NUMBER(3)    DEFAULT 153
+  ,    orders_to_mdls          NUMBER(3)    DEFAULT 105
+  );
+  --
+  --
+  TYPE t_sub_kenn     IS RECORD
+  (
+       STANDARD                NUMBER(2)    DEFAULT  0
+  ,    preorder                NUMBER(2)    DEFAULT 24
+  ,    price_upd               NUMBER(2)    DEFAULT 24
+  ,    bestellvorschlaege      NUMBER(2)    DEFAULT 27
+  );
+  --
+  TYPE t_pflege_prz   IS RECORD
+  (
+       vk_preis                NUMBER(1)    DEFAULT 1
+  ,    aktivierung             NUMBER(1)    DEFAULT 2
+  ,    lieferweg               NUMBER(1)    DEFAULT 3
+  ,    werbepreis              NUMBER(1)    DEFAULT 4
+  );
+  --
+  TYPE t_sperr_stat   IS RECORD
+  (
+       frei                    NUMBER(1)    DEFAULT 0
+  ,    lief_weg_gesperrt       NUMBER(1)    DEFAULT 1
+  ,    dispo_gesperrt          NUMBER(1)    DEFAULT 2
+  ,    loesch_mit_rueckg       NUMBER(1)    DEFAULT 3
+  ,    loesch_ohne_rueckg      NUMBER(1)    DEFAULT 4
+  ,    log_loeschen            NUMBER(1)    DEFAULT 5
+  );
+  --
+  TYPE t_aktiv        IS RECORD
+  (
+       aktiv                   NUMBER(1)    DEFAULT 0
+  ,    nicht_aktiv             NUMBER(1)    DEFAULT 1
+  );
+  --
+  TYPE t_hier_ebene   IS RECORD
+  (
+       konzern                 NUMBER(2)    DEFAULT 0
+  ,    vertriebslinie          NUMBER(2)    DEFAULT 10
+  ,    pflegegruppe            NUMBER(2)    DEFAULT 15
+  ,    betrieb                 NUMBER(2)    DEFAULT 20
+  );
+  --
+  TYPE t_sonstige_konstanten IS RECORD
+  (
+       SORTGRP_NR              NUMBER       DEFAULT 9999999
+  );
+  --
+  TYPE t_meldungs_prio IS RECORD
+  (
+       ERROR                   CHAR       DEFAULT 'E'
+  ,    WARN                    CHAR       DEFAULT 'W'
+  ,    INFO                    CHAR       DEFAULT 'I'
+  ,    FATAL                   CHAR       DEFAULT 'F'
+  );
+  --
+  TYPE t_meldungs_type IS RECORD
+  (
+       IMP_FROM_TD             VARCHAR2(20)   DEFAULT 'IMP_FROM_TD'
+  ,    IMP_FROM_MDLS           VARCHAR2(20)   DEFAULT 'IMP_FROM_MDLS'
+  ,    IMP_STORE_ORDERS        VARCHAR2(20)   DEFAULT 'IMP_STORE_ORDERS'
+  ,    IMP_STORE_ORDER_EMPTIES VARCHAR2(20)   DEFAULT 'IMP_STORE_ORDER_EMP'
+  ,    EXP_TO_TD               VARCHAR2(20)   DEFAULT 'EXP_TO_TD'
+  ,    EXP_TO_GMS              VARCHAR2(20)   DEFAULT 'EXP_TO_GMS'
+  ,    EXP_153_BBXD            VARCHAR2(20)   DEFAULT 'EXP_153_BBXD'
+  ,    EXP_152_ORDERSCHEME     VARCHAR2(20)   DEFAULT 'EXP_152_ORDERSCHEME'
+  ,    EXP_152_ORDERSCHEME_GMS VARCHAR2(20)   DEFAULT 'EXP_152_ORDERSC_GMS'
+  ,    EXP_105_PREORDER        VARCHAR2(20)   DEFAULT 'EXP_105_PREORDER'
+  ,    EXP_105_BBXD            VARCHAR2(20)   DEFAULT 'EXP_105_BBXD'
+  ,    EXP_153_DSD             VARCHAR2(20)   DEFAULT 'EXP_153_DSD'
+  ,    EXP_153_DSD_EMPTIES     VARCHAR2(20)   DEFAULT 'EXP_153_DSD_EMPTIES'
+  ,    EXP_105_PRICE_UPD       VARCHAR2(20)   DEFAULT 'EXP_105_PRICE_UPD'
+  ,    EXP_105_ORDER_CHG       VARCHAR2(20)   DEFAULT 'EXP_105_ORDER_CHG'
+  ,    EXP_105_RUSH_PRED       VARCHAR2(20)   DEFAULT 'EXP_105_RUSH_PRED'
+  ,    EXP_153_BBXD_EMPTIES    VARCHAR2(20)   DEFAULT 'EXP_153_BBXD_EMPTIES'
+  ,    EXP_152_ORDERSCHEME_RES VARCHAR2(20)   DEFAULT 'EXP_152_OSD_RESEND'
+  ,    EXP_153_BBXD_CLEANUP    VARCHAR2(20)   DEFAULT 'EXP_153_BBXD_CLEANUP'
+  ,    EXP_CONTROL_BBXD        VARCHAR2(20)   DEFAULT 'EXP_CONTROL_BBXD'
+  ,    UPD_EXP_STATE_BBXD      VARCHAR2(20)   DEFAULT 'UPD_EXP_STATE_BBXD'
+  ,    NIGHT_INIT_ORDERS       VARCHAR2(20)   DEFAULT 'NIGHT_INIT_ORDERS'
+  ,    NIGHT_INIT_SUBSYS_NO    VARCHAR2(20)   DEFAULT 'NIGHT_INIT_SUBSYS_NO'
+  ,    NIGHT_INIT_DELIVERYDAYS VARCHAR2(20)   DEFAULT 'NIGHT_INIT_DELIVERYD'
+  ,    NIGHT_INIT_SUPPLIERS    VARCHAR2(20)   DEFAULT 'NIGHT_INIT_SUPPLIERS'
+  ,    COPY_SINGLE_SUPPLIERS   VARCHAR2(20)   DEFAULT 'COPY_SINGLE_SUPPL'
+  ,    COPY_STDRD_ORDERS       VARCHAR2(20)   DEFAULT 'COPY_STDRD_ORDERS'
+  ,    DELIVERY_WAY            VARCHAR2(20)   DEFAULT 'DELIVERY_WAY'
+  ,    AUTOMATIC_EXPORT        VARCHAR2(20)   DEFAULT 'AUTOMATIC_EXPORT'
+  ,    AUTOMATIC_BC_UPDATE     VARCHAR2(20)   DEFAULT 'AUTOMATIC_BC_UPDATE'
+  ,    INIT_C02_PARA_BKZ       VARCHAR2(20)   DEFAULT 'INIT_C02_PARA_BKZ'
+  ,    UFM_DELETE              VARCHAR2(20)   DEFAULT 'UFM_DELETE'
+  ,    BC_UPDATE               VARCHAR2(20)   DEFAULT 'BC_UPDATE'
+  ,    EXP_153_RUSH            VARCHAR2(20)   DEFAULT 'EXP_153_RUSH'
+  ,    EXP_153_PRED            VARCHAR2(20)   DEFAULT 'EXP_153_PRED'
+  ,    EXP_105_RUSH            VARCHAR2(20)   DEFAULT 'EXP_105_RUSH'
+  ,    EXP_105_PRED            VARCHAR2(20)   DEFAULT 'EXP_105_PRED'
+  ,    CLEANUP_MOQ             VARCHAR2(20)   DEFAULT 'CLEANUP_MOQ'
+  ,    JOB_SCHEDULE            VARCHAR2(20)   DEFAULT 'JOB_SCHEDULE'
+  ,    OS_RESEND               VARCHAR2(20)   DEFAULT 'OS_RESEND'
+  ,    IMPORT_STORE_ORDERS_TD2UFM VARCHAR2 (20) DEFAULT 'IMP_STORE_ORD_TD2UFM'
+  ,    START_UFM_IMP           VARCHAR2 (20)  DEFAULT 'START_UFM_IMP'
+  ,    FILE_UPLOAD             VARCHAR2 (20)  DEFAULT 'FILE_UPLOAD'
+  ,    NIGHT_INIT_BC           VARCHAR2 (20)  DEFAULT 'NIGHT_INIT_BC'
+  ,    NIGHT_INIT_ORDS         VARCHAR2 (20)  DEFAULT 'NIGHT_INIT_ORDS'
+  ,    NIGHT_INIT_ORDS_DSD     VARCHAR2 (20)  DEFAULT 'NIGHT_INIT_ORDS_DSD'
+  ,    NIGHT_INIT_ORDS_STAS    VARCHAR2 (20)  DEFAULT 'NIGHT_INIT_ORDS_STAS'
+  ,    NIGHT_INIT_ORDS_BBXD    VARCHAR2 (20)  DEFAULT 'NIGHT_INIT_ORDS_BBXD'
+  ,    GET_DISPLAYHANDLING4PT  varchar2 (20)  default 'GET_DISPLAY4PT'
+  ,    NIGHT_INIT_VALIDATE     VARCHAR2 (20)  DEFAULT 'NIGHT_INIT_VALIDATE'
+  ,    NIGHT_INIT_DELETE       VARCHAR2 (20)  DEFAULT 'NIGHT_INIT_DELETE'
+  ,    NIGHT_INIT_GETDATE      VARCHAR2 (20)  DEFAULT 'NIGHT_INIT_GETDATE'
+  );
+  --
+  TYPE t_schnittstellen_nr IS RECORD
+  (    EXP_153_BBXD            NUMBER   DEFAULT 1
+  ,    EXP_152_ORDERSCHEME     NUMBER   DEFAULT 2
+  ,    EXP_105_PREORDER        NUMBER   DEFAULT 3
+  ,    EXP_105_BBXD            NUMBER   DEFAULT 4
+  ,    EXP_105_BBXD_PREDISTR   NUMBER   DEFAULT 5
+  ,    EXP_153_DSD             NUMBER   DEFAULT 6
+  ,    EXP_105_PRICE_UPD       NUMBER   DEFAULT 7
+  ,    EXP_105_QTY_UPD         NUMBER   DEFAULT 14
+  ,    EXP_105_OM_ADD          NUMBER   DEFAULT 15
+  ,    EXP_105_OM_DEL          NUMBER   DEFAULT 16
+  -- 1EGT154383 -UFM PL ? update of delivery dates for CS and BBXD orders
+  ,    EXP_105_DAT_UPD         NUMBER   DEFAULT 17
+
+  -- "helper types", not written in zb_t_export_td
+  ,    EXP_153_RUSH            NUMBER   DEFAULT 8
+  ,    EXP_105_RUSH            NUMBER   DEFAULT 9
+  ,    EXP_105_FLEX_PREDISTR   NUMBER   DEFAULT 10
+  ,    EXP_153_FLEX_PREDISTR   NUMBER   DEFAULT 11
+    ---20120405:BSR:us272
+  ,    EXP_105_STAS            NUMBER   DEFAULT 12   --mdls
+  ,    EXP_153_STAS            NUMBER   DEFAULT 13   ---store
+  ,    EXP_105_SSSO            NUMBER   DEFAULT 18
+  ,    EXP_153_SSSO            NUMBER   DEFAULT 19
+  ,    EXP_153_BBXD_DSD        NUMBER   DEFAULT 20
+
+  );
+  --
+  TYPE t_bestnr_pool_type IS RECORD
+  (    DSD                     VARCHAR2(10)   DEFAULT 'DSD'
+  ,    XD                      VARCHAR2(10)   DEFAULT 'XD'
+  );
+
+  TYPE t_export_status IS RECORD
+  (    VORBEREITET             NUMBER   DEFAULT 1
+  ,    GESTARTET               NUMBER   DEFAULT 2
+  ,    BEENDET                 NUMBER   DEFAULT 3
+  ,    FEHLER                  NUMBER   DEFAULT 4
+  ,    PARTIAL_EXPORT          NUMBER   DEFAULT 5
+  ,    WAITING                 NUMBER   DEFAULT 6
+  );
+  --
+  TYPE t_assortment_type IS RECORD
+  (    BBXD                    NUMBER   DEFAULT 0
+  ,    BBXD_AUTO_STOCK         NUMBER   DEFAULT 1
+  ,    STOCK_ASSIGN            NUMBER   DEFAULT 2
+  ,    BBXD_DSD                NUMBER   DEFAULT 3
+  ,    DSD                     NUMBER   DEFAULT 4
+  );
+
+  TYPE t_order_type IS RECORD
+  (    BBXD                    VARCHAR2(4) DEFAULT 'BBXD'  -- BBXD Legacy
+  ,    BBSU                    VARCHAR2(4) DEFAULT 'BBSU'  -- BBXD Supplier=>Warehouse
+  ,    BBST                    VARCHAR2(4) DEFAULT 'BBST'  -- BBXD Warehouse=>Store
+  ,    RUSH                    VARCHAR2(4) DEFAULT 'RUSH'  -- RUSH Legacy
+  ,    RUSU                    VARCHAR2(4) DEFAULT 'RUSU'  -- RUSH Supplier=>Warehouse
+  ,    RUST                    VARCHAR2(4) DEFAULT 'RUST'  -- RUSH Warehouse=>Store
+  ,    STOC                    VARCHAR2(4) DEFAULT 'STOC'  -- Stock Orders (Supplier=>Warehouse)
+  ,    PRED                    VARCHAR2(4) DEFAULT 'PRED'  -- Stock Assignment (Warehouse=>Store)
+  ,    DSD                     VARCHAR2(4) DEFAULT 'DSD'   -- DSD (both systems) (Supplier=>Store)
+  ,    STAS                    VARCHAR2(4) DEFAULT 'STAS'  -- Stock Assignment (Warehouse=>Store used in the stock assignment screen)
+  ,    SSSO                    VARCHAR2(4) DEFAULT 'SSSO'  -- Re-ordering process in UFM (Nachbesteller)
+  );
+
+    TYPE STORE_WISH_INFO  IS RECORD(
+        bestell_nr_2     zb_t_markt_best_temp_art_xd.markt_bestell_nr%type default null,
+        soll_menge_2   zb_t_markt_best_temp_art_xd.soll_menge_2%type default 0,
+        bestell_pos_2    zb_t_markt_best_temp_art_xd.markt_bestell_pos%type default null,
+
+        bestell_nr_3     zb_t_markt_best_temp_art_xd.markt_bestell_nr%type default null,
+        soll_menge_3   zb_t_markt_best_temp_art_xd.soll_menge_3%type default 0,
+        bestell_pos_3    zb_t_markt_best_temp_art_xd.markt_bestell_pos%type default null,
+
+        bestell_nr_4     zb_t_markt_best_temp_art_xd.markt_bestell_nr%type default null,
+        soll_menge_4   zb_t_markt_best_temp_art_xd.soll_menge_4%type default 0,
+        bestell_pos_4    zb_t_markt_best_temp_art_xd.markt_bestell_pos%type default null
+    );
+
+END ZB001K01;
+/

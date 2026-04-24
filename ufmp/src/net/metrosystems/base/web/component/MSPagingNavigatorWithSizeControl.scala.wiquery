@@ -1,0 +1,97 @@
+package net.metrosystems.base.web.component
+import org.odlabs.wiquery.ui.dialog.Dialog;
+import org.odlabs.wiquery.core.javascript.JsScope;
+import org.odlabs.wiquery.core.javascript.JsStatement;
+import org.odlabs.wiquery.core.options.ListItemOptions;
+import org.odlabs.wiquery.ui.core.JsScopeUiEvent;
+import org.odlabs.wiquery.ui.dialog.Dialog;
+import org.odlabs.wiquery.ui.dialog.DialogButton;
+
+import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.ajax.markup.html.AjaxLink
+import org.apache.wicket.ajax.markup.html.navigation.paging.AjaxPagingNavigator; 
+import org.apache.wicket.markup.html.WebPage; 
+import org.apache.wicket.markup.html.navigation.paging.IPageable;
+import org.apache.wicket.markup.repeater.data.DataView;
+import org.apache.wicket.extensions.ajax.markup.html.AjaxEditableLabel;
+import org.apache.wicket.extensions.ajax.markup.html.IndicatingAjaxLink
+import org.apache.wicket.extensions.ajax.markup.html.modal.ModalWindow;
+import net.metrosystems.base.web.model.VarModel;
+import scala.collection.mutable.HashMap
+
+class MSPagingNavigatorWithSizeControl[T](id: String, dv: DataView[T], headerMap: HashMap[String, AjaxLink[_]])
+  extends AjaxPagingNavigator(id, dv.asInstanceOf[IPageable]) {
+
+  var modalDlg = new Dialog("modaldlg");
+  modalDlg.setCloseOnEscape(false);
+  modalDlg.setModal(true);
+  modalDlg.setHeight(490);
+  modalDlg.setWidth(400);
+  
+//  modalDlg.setOpenEvent(JsScopeUiEvent.quickScope(new JsStatement().
+//    self().chain("parents", "'.ui-dialog:first'").
+//    chain("find", "'.ui-dialog-titlebar-close'").
+//    chain("hide").render())); // When we open the dialog, we remove the close button
+//  // on the title :)
+
+  val colSelectDlg = new ColSelectDialog("colselectdlg", modalDlg, headerMap);
+  
+  this add modalDlg
+
+  val colSelectLnk = new IndicatingAjaxLink("colselectlnk") {
+    @Override
+    def onClick(target: AjaxRequestTarget) {
+//      target.addComponent(colSelectDlg)
+      modalDlg.open(target);
+    }
+  }
+  this add colSelectLnk
+  
+
+  // Modal Dialog for Column Selection....
+
+  //  lazy val colSelectDlg = new ModalWindow("colselectdlg")
+  //  colSelectDlg.setPageMapName(id + "_colselectdlg");
+  //  colSelectDlg.setCookieName(id + "_colselectdlg");
+  //  colSelectDlg.setMinimalHeight(800);
+  //  colSelectDlg.setMinimalWidth(800);
+  //
+  //  colSelectDlg.setPageCreator(new ModalWindow.PageCreator() {
+  //    def createPage: WebPage = {
+  //      lazy val result = new ColSelectDialog(MSPagingNavigatorWithSizeControl.this, colSelectDlg, headerMap);
+  //      result
+  //    }
+  //  });
+  //  colSelectDlg.setWindowClosedCallback(new ModalWindow.WindowClosedCallback() {
+  //    def onClose(target: AjaxRequestTarget) = {
+  //    	 target.addComponent(dv.getParent())
+  //    }
+  //  });
+  //  colSelectDlg.setCloseButtonCallback(new ModalWindow.CloseButtonCallback() {
+  //    def onCloseButtonClicked( target: AjaxRequestTarget) = {
+  //      target.addComponent(dv.getParent())
+  //      true;
+  //    }
+  //  });
+  //  this add colSelectDlg
+  //
+  //  val colSelectLnk = new IndicatingAjaxLink("colselectlnk") {
+  //    @Override
+  //    def onClick(target: AjaxRequestTarget) {
+  //      colSelectDlg.show(target);
+  //    }
+  //  }
+  //  this add colSelectLnk
+
+  val sizeTextfield = new AjaxEditableLabel("sizefield", VarModel(dv.getItemsPerPage, dv.setItemsPerPage)) {
+    override def onSubmit(target: AjaxRequestTarget) {
+      super.onSubmit(target);
+      dv.setCurrentPage(1);
+      target.addComponent(dv.getParent())
+    }
+
+  }
+  sizeTextfield.setType(classOf[Integer]);
+
+  this add sizeTextfield
+}

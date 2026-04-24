@@ -1,0 +1,64 @@
+<html>
+	<head>
+	</head>
+	<wicket:panel>
+		<div class="margin1em">
+			<form wicket:id="form" name="form">	
+			  <div wicket:id="mainwmc">				    			   
+			    <span wicket:id="AddArtCaption" class="ufmTableCaption captionfond"><b>Caption</b></span>             
+			    <table class="ufmTable width100per" id="addArtTbl">		    			      				     
+				    <thead>
+				        <tr><th><input type="checkbox" wicket:id="selAllArticles"></th>
+				       
+				        
+				        <!--  <th><a href="" wicket:id="SelectLink" class="tableheaderlink"> <span><wicket:message key="SelectLink"/></span> </a></th>  -->
+				        <th><a href="" wicket:id="SortGroupLink" class="tableheaderlink"> <span><wicket:message key="sortgroupLnk"/></span> </a></th>
+				        <th><a href="" wicket:id="ArtNumberLink" class="tableheaderlink"> <span><wicket:message key="artInfo.artNo"/></span> </a></th>
+				        <th><a href="" wicket:id="VariantNumberLink" class="tableheaderlink"> <span><wicket:message key="artInfo.var"/></span> </a></th>
+				        <th><a href="" wicket:id="BundleLink" class="tableheaderlink"> <span><wicket:message key="artInfo.bdle"/></span> </a></th>
+				        <th><a href="" wicket:id="SubsysLink" class="tableheaderlink"> <span><wicket:message key="subsysNumberLink"/></span> </a></th>
+				        <th><a href="" wicket:id="DescriptionLink" class="tableheaderlink"> <span><wicket:message key="articleDescription"/></span> </a></th>				     
+				      	<th><a href="" wicket:id="SortLink" class="tableheaderlink"> <span><wicket:message key="sortTextLnk"/></span> </a></th>				      	
+				      	<th><a href="" wicket:id="SizeLink" class="tableheaderlink"> <span><wicket:message key="sizeTextLnk"/></span> </a></th>
+				 		<th><a href="" wicket:id="ContentBuyingBundleLink" class="tableheaderlink"> <span><wicket:message key="contentBuyingBundleLnk"/></span> </a></th>
+				       	<th><a href="" wicket:id="InfoLink" class="tableheaderlink"> <span><wicket:message key="InfoLink"/></span> </a></th>
+				       	<th><a href="" wicket:id="PromotionLink" class="tableheaderlink"> <span><wicket:message key="artInfo.promo"/></span> </a></th>		       	
+		            			            			       	       
+				     	</tr>
+				    </thead>			   
+				    
+						<tbody wicket:id="addArtListView">
+					     <tr wicket:id="wmc">
+					       <td> <input wicket:id="Select" value="Active" type="checkbox" name=cbIsSelect> </td>
+					       <td> <span wicket:id="SortGroup"> </span></td>					       
+					       <td> <span wicket:id="ArticleNumber"> </span></td>
+					       <td> <span wicket:id="VariantNumber"> </span></td>
+					       <td> <span wicket:id="Bundle"> </span></td>
+					       <td> <span wicket:id="Subsys"> </span></td>
+					       <td> <span wicket:id="Description"> </span></td>
+					       <td> <span wicket:id="Sort"> </span></td>
+					       <td> <span wicket:id="Size"> </span></td>					       					    					       
+					       <td> <span wicket:id="CBB"> </span></td>
+					       <td> <span wicket:id="Info"> </span></td>
+					       <td> <span wicket:id="Promotion"> </span></td>					       					       
+					     </tr>					     
+						</tbody>	
+						
+						<tfoot> 
+						  <td colspan="14"><div wicket:id="pager"></div></td>    
+            </tfoot>													  
+			   	</table>			   	
+		   	</div>
+		   	
+		   	<table class="ufmTable width100per">
+          <tr ALIGN="CENTER">                        
+            <td ALIGN="CENTER"> 
+             <a href="#" wicket:id="ok"><img src="./img/icons/button_ok.png" /></a> &nbsp;&nbsp; 
+             <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a>                                             
+            </td>
+          </tr>       
+        </table>		   			   			   		   
+	   	</form>		   			   			   																		   	
+		</div>
+	</wicket:panel>
+</html>

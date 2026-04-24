@@ -1,0 +1,135 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+	<wicket:panel>
+		<form wicket:id="proListForm">
+			<div wicket:id="mainwmc">
+ 
+				<table class="ufmTable" id="pageList">
+					
+					<thead class="backgroundblue">
+						<tr>
+							<th><a href="" wicket:id="proNameLnk" >
+							<span><wicket:message key="proNameLnk" /></span></a></th>
+							
+							<th><a href="" wicket:id="puarLnk" ><span>
+								<wicket:message key="puarLnk" /></span></a></th>
+								
+							<th ><a href="" wicket:id="periodLnk" ><span>
+							<wicket:message key="periodLnk" /></span></a></th>
+							
+							<th ><a href="" wicket:id="statusLnk" ><span>
+								<wicket:message key="statusLnk" /></span></a></th>
+								
+							<th ><a href="" wicket:id="COT1Lnk" ><span>
+								<wicket:message key="COT1Lnk" /></span></a></th>
+								
+							<th ><a href="" wicket:id="cot2Lnk" ><span>
+							    <wicket:message key="cot2Lnk" /></span></a></th>
+							
+							<th ><a href="" wicket:id="acot1Lnk" ><span>
+							    <wicket:message key="acot1Lnk" /></span></a></th>    
+							    
+							<th ><a href="" wicket:id="acot2Lnk" ><span>
+							    <wicket:message key="acot2Lnk" /></span></a></th>    
+							
+							
+							<th ><a href="" wicket:id="slLnk" >
+							<span wicket:id="activeSl"></span></a></th>
+							
+							<th style="white-space:nowrap;"><a href="" wicket:id="holApprLnk" ><span>
+								<wicket:message key="holApprLnk" /></span></a></th>
+								
+							<th><a href="" wicket:id="proTypeLnk" ><span>
+							<wicket:message key="proTypeLnk" /></span></a></th>
+							
+							<th style="white-space:nowrap;"><a href="" wicket:id="pushThroughLnk" ><span>
+								<wicket:message key="pushThroughLnk" /></span></a></th>
+
+							<th style="white-space: nowrap;"><a href=""
+								wicket:id="wsexportLnk"><span> <wicket:message
+											key="wsexportLnk" /></span></a></th>
+
+							<th ><a href="" wicket:id="ufmMoqPercentageLink">
+								<span><wicket:message key="moqPercentageLnk" /></span></a></th>
+							<th ><a href="" wicket:id="ufmsqsBoxesAllowedLnk">
+								<span><wicket:message key="sqsBoxesAllowedLnk" /></span></a></th>
+							<th ><a href="" wicket:id="ufmsqsMultipleDMSLnk">
+								<span><wicket:message key="sqsMultipleDMSLnk" /></span></a></th>
+							<th ><a href="" wicket:id="ufmsqsMaxSBLnk">
+								<span><wicket:message key="sqsMaxSBLnk" /></span></a></th>
+								
+							<th><a href="" wicket:id="isSplitAllowedLnk" ><span>
+							<wicket:message key="isSplitAllowed" /></span></a></th>
+							<th><a href="" wicket:id="autoExportLnk" ><span>
+							<wicket:message key="autoExportLnk" /></span></a></th>
+							
+						
+							
+							<th><a href="" wicket:id="expLnk" ><span>
+							<wicket:message key="expAllowed" /></span></a></th>
+						</tr>
+					</thead>
+
+					<tbody wicket:id="projectList">
+						<tr wicket:id="wmc">
+							<td><span wicket:id="proName" /></td>
+							
+							<td  class="width2em rightAligned"><span wicket:id="puar" class="digitspan "/></td>
+							
+							<td class="width4em"><span wicket:id="period"  /></td>
+							 
+							<td class="width3em"><span wicket:id="status"  /></td>
+								<td class="width3em"><span wicket:id="cot1"  /></td>
+                           	
+                           	<td class="width3em"><span wicket:id="cot2"  /></td>
+  							
+  								<td class="width3em"><span wicket:id="acot1"  /></td>
+                                	<td class="width3em"><span wicket:id="acot2"  /></td>							
+							<td class="width3em rightAligned"><span>
+							<input wicket:id="isActiveSl" type="checkbox" disabled /></span></td>
+							
+							<td class="width6em rightAligned"><span>
+							<input wicket:id="isApproval" type="checkbox" disabled /></span></td>
+							
+							<td ><span wicket:id="proType"  /></td>
+							<td class="width3em rightAligned"><span>
+							<input wicket:id="pushThrough" type="checkbox" disabled /></span></td>
+							<td class="width3em rightAligned"><span>
+							<input wicket:id="wsexport" type="checkbox" disabled /></span></td>
+							<td class="width6em "><input wicket:id="ufmMoqPercentage" class="inputdefault width90px"/></td>
+							<td class="width6em "><input wicket:id="ufmsqsBoxesAllowed" class="inputdefault width90px"/></td>
+							<td class="width6em "><input wicket:id="ufmsqsMultipleDMS" class="inputdefault width90px"/></td>
+							<td class="width6em "><input wicket:id="ufmsqsMaxSB" class="inputdefault width90px"/></td>
+							<td class="width3em rightAligned"><span>
+							<input wicket:id="isSplitAllowed" type="checkbox" disabled /></span></td>
+							<td class="width6em rightAligned"><span>
+							<input wicket:id="autoExport" type="checkbox" disabled /></span></td>
+							
+							
+							<td class=""> 						         
+	      	   				<a href="#" wicket:id="exp"><img src="./img/icons/db_update.png"  width=20 height=20 /></a>
+	      	   				<a href="#" wicket:id="expDisable"><img src="./img/icons/db_update_disabled.png"  width=20 height=20 /></a>
+	      	   				</td>
+						</tr>
+					</tbody>
+
+					<tfoot>
+						<td colspan="21"><div wicket:id="pager"></div></td>
+					</tfoot>
+
+				</table>
+				<br/>
+				<br/>
+				<br/>
+				<br/>
+			</div>
+		</form>
+		
+	
+	</wicket:panel>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<html>
+<body>
+	<wicket:head></wicket:head>
+	<wicket:panel>
+		<div wicket:id="wmc">
+			<table class="ufmTable" id="StoreList" style="width: auto;">
+				<thead class="backgroundblue">
+					<tr>
+						<th wicket:id="storehrv"><span wicket:id="storeGroupName"></span>
+							<span><input wicket:id="stgcheckbox" type="checkbox" /></span></th>
+
+					</tr>
+				</thead>
+				<tbody wicket:id="storeList">
+					<tr wicket:id="wmc2">
+						<div wicket:id="group">
+							<td wicket:id="storerv" align="left"><input
+								wicket:id="radioBtn" type="radio" /><span wicket:id="sid"></span></td>
+						</div>
+					</tr>
+				</tbody>
+				<tfoot>
+					<tr>
+						<td colspan="18" wicket:id="pagerColumns">
+							<div wicket:id="pager"></div>
+						</td>
+					</tr>
+				</tfoot>
+			</table>
+		</div>
+
+	</wicket:panel>
+</body>
+</html>

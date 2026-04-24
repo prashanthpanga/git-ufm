@@ -1,0 +1,3201 @@
+create or replace
+PACKAGE BODY zb020k01
+IS
+-- Konstanten
+
+/*==============================================================================
+
+Version      Date          Name            Details
+15.1.200.1   06.04.2015    B.Oprea         1EGT155780 - UFM Process exclude not operative stores (such as MMS DC, Siebel etc)
+											 Replaced rt_bkz2 with zb_rt_bkz2_view
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+
+==============================================================================*/
+
+   k_ordernr   zb001k01.t_bestnr_pool_type;
+
+--==============================================================================
+  --*    Name:         GET_LIEF_KZ
+  --*    Autor:        Christoph Telle Comet Software-Beratung GmbH
+  --*    Version:      1.0.001
+  --*    Aufgabe:      Ermitteln des Lieferanten KZ fuer ein Lager
+  --*
+  --*    Realisierung: Stored-Function
+  --*    Parameter:
+  --*    Rückgabewert: Lieferantenkennzeichen
+  --*
+  --*   Änderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     10.06.2009  CTe    Erstellt
+  -- *====
+   FUNCTION get_lief_kz
+      RETURN VARCHAR2
+   IS
+   BEGIN
+      IF UPPER (TRIM (zb001k01.g_c_md_plus)) = 'NO'
+      THEN
+         RETURN 'L';
+      ELSE
+         RETURN 'I';
+      END IF;
+   END;
+
+--
+-- Ermitteln Lieferweg
+--
+   FUNCTION get_lieferweg (
+      pi_art_nr       IN   NUMBER,
+      pi_var          IN   NUMBER,
+      pi_ek_gebi_nr   IN   NUMBER,
+      pi_vk_gebi_nr   IN   NUMBER,
+      pi_hier_lfd     IN   NUMBER,
+      pi_stichtag     IN   DATE
+   )
+      RETURN NUMBER
+   IS
+--==============================================================================
+--*    Name:         GET_LIEFERWEG
+--*    Autor:        Holger Ostlender Comet Software-Beratung GmbH
+--*    Version:      1.0.001
+--*    Aufgabe:      Ermitteln des liefernden Lieferanten zu
+--*                  einem Artikel - Betrieb - Datum -- Kombination
+--*
+--*    Realisierung: Stored-Function
+--*    Parameter:    Artikelnummer
+--*                  Variante
+--*                  EK-Gebinde
+--*                  VK-Gebinde
+--*                  Hierarchie
+--*                  Datum
+--*    Rückgabewert: Lieferantennummer
+--*
+--*   Änderungsindex:
+--*   Index  Datum       Name    Beschreibung
+--*   #1     21.05.2008  HOs     Erstellt
+--*   #2     27.10.2008  CTe     Abfrage nur aktiver Lieferanten
+--*   #3     09.04.2010  MKe     Wenn DB-Link nicht verfügbar, warten auf restart
+--*   #4     19.04.2010  MKe     When others else eingebaut
+--*   #5     12.05.2010  US      Defect 3390 gefixt durch Voranstellen eines - vor SQLCODE
+--*                              ausserdem doppeltes Fehlerschreiben auskommentiert
+--*   #6     30.08.2010  US      ITG 221049:Umstellung Zugriffe auf MA_NWW_AUFL_DAT auf ZB_MA_NWW_AUFL_DAT
+--*   #7     21.09.2012  JJK     QC 15400: included zb_li_dispo to filter for kz_crossdocking=5
+-- *==============================================================================
+--
+--
+      l_vl           NUMBER;
+      --
+      l_lief_nr      NUMBER;
+      --
+      l_dyn_select   LONG;
+      --
+      --l_db_link      VARCHAR2 (200);
+
+      l_meldung_type ZB001K01.t_meldungs_type ;
+      l_meldung_prio ZB001K01.t_meldungs_prio ;
+
+      --
+      --
+      TYPE curstype IS REF CURSOR;
+
+      --
+      cd_in          curstype;
+      txt            VARCHAR2 (2000);
+      lief_kz        VARCHAR2 (1);
+   --
+         l_warten boolean := FALSE;
+
+   BEGIN
+    <<beginning>>
+    l_warten:= FALSE;
+      --
+      -- get Salesline for pi_hier_lfd
+      --
+      l_vl :=
+         zb030k01.get_vl_hier_lfd (pi_hier_lfd,
+                                   NVL (pi_stichtag, TRUNC (SYSDATE))
+                                  );
+
+      --
+      IF l_vl IS NULL
+      THEN
+         RETURN NULL;
+      END IF;
+
+      --
+      -- DEFINE DATABASE-LINK-Name
+      --
+      --l_db_link := zb010k01.get_dblink_md (l_vl);
+
+      --
+      -- select LIEF_NR
+      --
+      BEGIN
+         lief_kz := get_lief_kz;
+
+         --
+         -- Select mit Gebinde
+         --
+         IF pi_vk_gebi_nr IS NOT NULL AND pi_ek_gebi_nr IS NOT NULL
+         THEN
+            l_dyn_select :=
+                  'SELECT a.lief_nr'
+               || ' FROM zb_ma_nww_aufl_dat'
+               --|| l_db_link
+               || ' a '
+               || ' , li_allg b'
+			   || ' , zb_li_dispo c' --#7
+               || ' WHERE a.hier_lfd = :thier'
+               || ' AND a.art_nr = :tart'
+               || ' AND a.var = :tvar'
+               || ' AND a.Aktiv_status = 0'
+               || ' AND a.sperr_stat = 0'
+               || ' AND a.vk_gebi_nr = :tvk'
+               || ' AND a.ek_gebi_nr = :tek'
+               || ' AND :tdat BETWEEN a.gueltig_ab'
+               || ' AND a.gueltig_bis'
+               || ' AND a.lief_nr = b.lief_nr '
+               || ' AND b.lief_art = '''
+               || lief_kz
+               || ''' '
+               || ' AND :tdat2 BETWEEN b.gueltig_ab'
+               || ' AND b.gueltig_bis'
+			   || ' AND :tdat3 BETWEEN c.gueltig_ab'--#7
+               || ' AND c.gueltig_bis'
+               || ' AND c.kz_crossdocking = 5'
+               || ' AND c.lief_nr = b.lief_nr ';
+               --|| ' AND c.hier_lfd = a.hier_lfd ';
+
+            --
+            OPEN cd_in FOR l_dyn_select
+            USING pi_hier_lfd,
+                  pi_art_nr,
+                  pi_var,
+                  pi_vk_gebi_nr,
+                  pi_ek_gebi_nr,
+                  pi_stichtag,
+                  pi_stichtag,
+                  pi_stichtag;
+         --
+         -- Select ohne  VK-Gebinde
+         --
+         ELSIF pi_vk_gebi_nr IS NULL AND pi_ek_gebi_nr IS NOT NULL
+         THEN
+            l_dyn_select :=
+                  'SELECT a.lief_nr'
+               || ' FROM zb_ma_nww_aufl_dat'
+               --|| l_db_link
+               || ' a '
+               || ' , li_allg b'
+               || ' , zb_li_dispo c'--#7
+               || ' WHERE a.hier_lfd = :thier'
+               || ' AND a.art_nr = :tart'
+               || ' AND a.var = :tvar'
+               || ' AND a.Aktiv_status = 0'
+               || ' AND a.sperr_stat = 0'
+               || ' AND a.ek_gebi_nr = :tek'
+               || ' AND :tdat BETWEEN a.gueltig_ab'
+               || ' AND a.gueltig_bis'
+               || ' AND a.lief_nr = b.lief_nr '
+               || ' AND b.lief_art = '''
+               || lief_kz
+               || ''' '
+               || ' AND :tdat2 BETWEEN b.gueltig_ab'
+               || ' AND b.gueltig_bis'
+               || ' AND :tdat3 BETWEEN c.gueltig_ab'--#7
+               || ' AND c.gueltig_bis'
+               || ' AND c.kz_crossdocking = 5'
+               || ' AND c.lief_nr = b.lief_nr '
+               || ' AND c.hier_lfd = a.hier_lfd ';
+
+            --
+            OPEN cd_in FOR l_dyn_select
+            USING pi_hier_lfd,
+                  pi_art_nr,
+                  pi_var,
+                  pi_ek_gebi_nr,
+                  pi_stichtag,
+                  pi_stichtag,
+                  pi_stichtag;
+         --
+         -- Select ohne EK_GEBI_NR
+         --
+         ELSIF pi_vk_gebi_nr IS NOT NULL AND pi_ek_gebi_nr IS NULL
+         THEN
+            l_dyn_select :=
+                  'SELECT a.lief_nr'
+               || ' FROM zb_ma_nww_aufl_dat'
+               --|| l_db_link
+               || ' a '
+               || ' , li_allg b'
+               || ' , zb_li_dispo c'--#7
+               || ' WHERE hier_lfd = :thier'
+               || ' AND a.art_nr = :tart'
+               || ' AND a.var = :tvar'
+               || ' AND a.Aktiv_status = 0'
+               || ' AND a.sperr_stat = 0'
+               || ' AND a.vk_gebi_nr = :tvk'
+               || ' AND :tdat BETWEEN a.gueltig_ab'
+               || ' AND a.gueltig_bis'
+               || ' AND a.lief_nr = b.lief_nr '
+               || ' AND b.lief_art = '''
+               || lief_kz
+               || ''' '
+               || ' AND :tdat2 BETWEEN b.gueltig_ab'
+               || ' AND b.gueltig_bis'
+               || ' AND :tdat3 BETWEEN c.gueltig_ab'--#7
+               || ' AND c.gueltig_bis'
+               || ' AND c.kz_crossdocking = 5'
+               || ' AND c.lief_nr = b.lief_nr '
+               || ' AND c.hier_lfd = a.hier_lfd ';
+
+            --
+            OPEN cd_in FOR l_dyn_select
+            USING pi_hier_lfd,
+                  pi_art_nr,
+                  pi_var,
+                  pi_vk_gebi_nr,
+                  pi_stichtag,
+                  pi_stichtag,
+                  pi_stichtag;
+         --
+         -- Select ohne GEBI_NR
+         --
+         ELSE
+            l_dyn_select :=
+                  'SELECT a.lief_nr'
+               || ' FROM zb_ma_nww_aufl_dat'
+               --|| l_db_link
+               || ' a '
+               || ' , li_allg b'
+               || ' , zb_li_dispo c'
+               || ' WHERE a.hier_lfd = :thier'
+               || ' AND a.art_nr = :tart'
+               || ' AND a.var = :tvar'
+               || ' AND a.Aktiv_status = 0'
+               || ' AND a.sperr_stat = 0'
+               || ' AND :tdat BETWEEN a.gueltig_ab'
+               || ' AND a.gueltig_bis'
+               || ' AND a.lief_nr = b.lief_nr '
+               || ' AND b.lief_art = '''
+               || lief_kz
+               || ''' '
+               || ' AND :tdat2 BETWEEN b.gueltig_ab'
+               || ' AND b.gueltig_bis'
+               || ' AND :tdat3 BETWEEN c.gueltig_ab'--#7
+               || ' AND c.gueltig_bis'
+               || ' AND c.kz_crossdocking = 5'
+               || ' AND c.lief_nr = b.lief_nr '
+               || ' AND c.hier_lfd = a.hier_lfd ';
+
+            --
+            OPEN cd_in FOR l_dyn_select
+            USING pi_hier_lfd, pi_art_nr, pi_var, pi_stichtag, pi_stichtag, pi_stichtag;
+         END IF;
+
+         --
+         -- Lesen LIEF_NR
+         --
+         FETCH cd_in
+          INTO l_lief_nr;
+
+         --
+         CLOSE cd_in;
+      --
+      EXCEPTION
+         WHEN OTHERS
+         THEN
+            IF (-SQLCODE in (02063, 01034, 01033, 12537,01089)) --#3
+             THEN
+              l_warten := TRUE;
+             else
+                ZB010K01.log_msg( l_meldung_type.DELIVERY_WAY,
+                 'Error ZB020K01.get_lieferweg'
+                  || pi_art_nr || ', ' || pi_var || ', ' || pi_ek_gebi_nr
+                  || ', ' ||  pi_hier_lfd || ', ' || to_char(pi_stichtag,'dd.mm.yyyy')
+                  , l_meldung_prio.ERROR );
+
+            END IF;
+            txt := SQLERRM;
+
+            -- Lieferant 'hart' raus, nur zu Testzwecken
+            --l_lief_nr := 42493;
+
+            l_lief_nr := 0;
+           /*
+            ZB010K01.log_msg( l_meldung_type.DELIVERY_WAY , 'Lieferwegsermittlung fuer: '
+                || pi_art_nr || ', ' || pi_var || ', ' || pi_ek_gebi_nr
+                || ', ' ||  pi_hier_lfd || ', ' || to_char(pi_stichtag,'dd.mm.yyyy') || ' nicht moeglich (' || txt || ')'
+                , l_meldung_prio.INFO );
+           */
+      END;
+
+      IF(l_warten)  --#3
+         THEN
+           ZB010K01.log_msg( l_meldung_type.DELIVERY_WAY ,
+              'Waiting for Restart in ZB020K01.get_lieferweg'
+                || pi_art_nr || ', ' || pi_var || ', ' || pi_ek_gebi_nr
+                || ', ' ||pi_hier_lfd || ', ' || to_char(pi_stichtag,'dd.mm.yyyy')
+                , l_meldung_prio.ERROR );
+            DBMS_LOCK.sleep(60);
+            goto beginning;
+         END IF;
+
+      --
+      -- Exit
+      --
+      RETURN l_lief_nr;
+   --
+   --
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         CLOSE cd_in;
+
+         --
+         RETURN NULL;
+--
+   END;                                                     -- GET_LIEFERWEG
+
+--
+-- Ermitteln Mindestabnahmemenge
+--
+   FUNCTION get_miab_menge (
+      pi_art_nr     IN   NUMBER,
+      pi_var        IN   NUMBER,
+      pi_gebi_nr    IN   NUMBER,
+      pi_hier_lfd   IN   NUMBER,
+      pi_lief_nr    IN   NUMBER,
+      pi_stichtag   IN   DATE
+   )
+      RETURN NUMBER
+   IS
+--==============================================================================
+--*    Name:         GET_MIAB_MENGE
+--*    Autor:        Holger Ostlender Comet Software-Beratung GmbH
+--*    Version:      1.0.001
+--*    Aufgabe:      Ermitteln der Mindestabnahmemenge
+--*
+--*    Realisierung: Stored-Function
+--*    Parameter:    Artikelnummer
+--*                  Variante
+--*                  EK-Gebinde
+--*                  Hierarchie
+--*                  Lieferant
+--*                  Datum
+--*    Rückgabewert: Mindestabnahmemenge
+--*
+--*   Aenderungsindex:
+--*   Index  Datum       Name    Beschreibung
+--*   #1     21.05.2008  HOs     Erstellt
+--*   #2     27.01.2010  DC      Aenderung/Vereinfachung
+-- *==============================================================================
+--
+--
+      l_found      BOOLEAN;
+      --
+      l_miab       ma_hier_var_ek_gebi_lief_dt.miab_menge%TYPE;
+      l_vielf      ma_hier_var_ek_gebi_lief_dt.vielf_kz%TYPE;
+      --
+      l_stichtag   DATE;
+   --
+   BEGIN
+      --
+      -- Stichtag bestimmen
+      --
+      l_stichtag := NVL (pi_stichtag, TRUNC (SYSDATE));
+      --
+      -- Ermitteln Mindestabnahmemenge (Hierarchiekonzept: erst VL, dann (wenn VL nicht vorhanden) Konzern)
+      --
+      get_miab_menge_vielfach (pi_art_nr,
+                               pi_var,
+                               pi_gebi_nr,
+                               pi_hier_lfd,
+                               pi_lief_nr,
+                               pi_stichtag,
+                               l_miab,
+                               l_vielf
+                              );
+      --
+      RETURN l_miab;
+   --
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         --
+         l_miab := -1;                      -- negative value indicates error
+         --
+         RETURN l_miab;
+   --
+   END;                                                      -- GET_MIAB_MENGE
+
+--
+-- Ermitteln Mindestabnahmemenge und Vielfach-Kz
+--
+   PROCEDURE get_miab_menge_vielfach (
+      pi_art_nr        IN       NUMBER,
+      pi_var           IN       NUMBER,
+      pi_gebi_nr       IN       NUMBER,
+      pi_hier_lfd      IN       NUMBER,
+      pi_lief_nr       IN       NUMBER,
+      pi_stichtag      IN       DATE,
+      po_miab_menge    OUT      NUMBER,
+      po_vielfach_kz   OUT      NUMBER
+   )
+   IS
+--==============================================================================
+--*    Name:         GET_MIAB_MENGE_VIELFACH
+--*    Autor:        Chrisoph Telle Comet Software-Beratung GmbH
+--*    Version:      1.0.001
+--*    Aufgabe:      Ermitteln der Mindestabnahmemenge
+--*
+--*    Realisierung: Stored-Function
+--*    Parameter:    Artikelnummer
+--*                  Variante
+--*                  EK-Gebinde
+--*                  Hierarchie
+--*                  Lieferant
+--*                  Datum
+--*    Rückgabewert: Mindestabnahmemenge
+--*                  Vielfach-Kz
+--*
+--*   Änderungsindex:
+--*   Index  Datum       Name             Beschreibung
+--*   #1     21.05.2008  Chrisoph Telle     Erstellt
+--*   #2     27.01.2010  DC      Aenderung/Vereinfachung
+--*   #3     27.01.2010  US      Cursor statt select into
+--*   #4     15.02.2010  US      Wenn miab_menge NULL dann 1
+-- *==============================================================================
+--
+--
+      l_found      BOOLEAN;
+      --
+      l_miab       ma_hier_var_ek_gebi_lief_dt.miab_menge%TYPE;
+      l_vielf      ma_hier_var_ek_gebi_lief_dt.vielf_kz%TYPE;
+      --
+      l_stichtag   DATE;
+
+      CURSOR c_cur
+      IS
+SELECT MIAB_MENGE, VIELF_KZ --, HIER_LFD, GUELTIG_AB, GUELTIG_BIS, SQNO
+  FROM
+  (SELECT MIAB_MENGE, VIELF_KZ, HIER_LFD, GUELTIG_AB, GUELTIG_BIS, SQNO
+			FROM
+    (SELECT NVL(A.MIAB_MENGE,1) MIAB_MENGE,
+      NVL(A.vielf_kz,0) vielf_kz,
+      hier_lfd,
+      A.GUELTIG_AB,
+      A.GUELTIG_BIS,
+      CASE
+        WHEN hier_lfd = pi_hier_lfd THEN 1
+        WHEN HIER_LFD = (SELECT HIER_LFD FROM ZB_VL WHERE KZ_AKTIV = 1 AND SUB_IN_HIER_LFD IS NULL) THEN 2
+--        WHEN HIER_LFD = (SELECT HIER_LFD FROM ZB_VL WHERE KZ_AKTIV       = 1 AND SUB_IN_HIER_LFD IS NOT NULL ) THEN 3
+        WHEN hier_lfd = 0 THEN 4
+        ELSE 5
+      END sqno
+             FROM ma_hier_var_ek_gebi_lief_dt a
+            WHERE a.art_nr = pi_art_nr
+              AND a.var = pi_var
+              AND a.gebi_nr = pi_gebi_nr
+              AND a.lief_nr = pi_lief_nr
+    AND (a.hier_lfd IN
+      (SELECT HIER_LFD FROM ZB_VL WHERE KZ_AKTIV = 1 AND sub_in_hier_lfd IS NULL
+      )
+    OR A.HIER_LFD = 0
+    OR A.HIER_LFD = pi_hier_lfd)
+    AND TRUNC(pi_stichtag) BETWEEN A.GUELTIG_AB AND A.GUELTIG_BIS
+    )
+  ORDER BY SQNO
+			)
+WHERE rownum < 2;
+   BEGIN
+      -- Stichtag bestimmen
+      --
+      l_stichtag := NVL (pi_stichtag, TRUNC (SYSDATE));
+
+      --
+      -- Ermitteln Mindestabnahmemenge und Vielfach-Kz (Hierarchiekonzept: erst VL, dann (wenn VL nicht vorhanden) Konzern)
+      --
+      OPEN c_cur;
+
+      FETCH c_cur
+       INTO l_miab, l_vielf;
+
+      l_found := c_cur%FOUND;
+
+      CLOSE c_cur;
+
+      IF NOT l_found
+      THEN
+         l_miab := 1;
+         l_vielf := 0;
+      END IF;
+
+      --
+      po_miab_menge := l_miab;
+      po_vielfach_kz := l_vielf;
+   --
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         --
+         po_miab_menge := -1;               -- negative value indicates error
+         po_vielfach_kz := -1;
+   --
+   END;                                             -- GET_MIAB_MENGE_VIELFACH
+
+--
+--
+-- Ermitteln Mindestabnahmemenge als String in der Form miab_menge@vielf_kz z.B.  16@1
+--
+   FUNCTION get_miab_menge_as_string (
+      pi_art_nr               IN   NUMBER,
+      pi_var                  IN   NUMBER,
+      pi_gebi_nr              IN   NUMBER,
+      pi_hier_lfd             IN   NUMBER,
+      pi_lief_nr              IN   NUMBER,
+      pi_stichtag             IN   DATE,
+      pi_connectorcharacter   IN   VARCHAR2                     -- such as '@'
+   )
+      RETURN VARCHAR2
+   IS
+--==============================================================================
+--*    Name:         GET_MIAB_MENGE_AS_STRING
+--*    Autor:        Tuan La Quoc -Comet Software-Beratung GmbH
+--*    Version:      1.0.001
+--*    Aufgabe:      Ermitteln der Mindestabnahmemenge
+--*
+--*    Realisierung: Stored-Function
+--*    Parameter:    Artikelnummer
+--*                  Variante
+--*                  EK-Gebinde
+--*                  Hierarchie
+--*                  Lieferant
+--*                  Datum
+--*                  Verkettungszeichen z.B. '@'
+--*    Rückgabewert: Mindestabnahmemenge
+--*
+--*   Änderungsindex:
+--*   Index  Datum       Name    Beschreibung
+--*   #1     16.06.2008  TLQ     Erstellt
+--*   #2     27.01.2010  DC      Aenderung/Vereinfachung
+-- *==============================================================================
+--
+--
+      l_found      BOOLEAN;
+      --
+      l_miab       ma_hier_var_ek_gebi_lief_dt.miab_menge%TYPE;
+      l_vielf_kz   ma_hier_var_ek_gebi_lief_dt.vielf_kz%TYPE;
+      --
+      l_stichtag   DATE;
+   --
+   BEGIN
+      --
+      -- Stichtag bestimmen
+      --
+      l_stichtag := NVL (pi_stichtag, TRUNC (SYSDATE));
+      --
+      -- Ermitteln Mindestabnahmemenge und Vielfach-Kz (Hierarchiekonzept: erst VL, dann (wenn VL nicht vorhanden) Konzern)
+      --
+      get_miab_menge_vielfach (pi_art_nr,
+                               pi_var,
+                               pi_gebi_nr,
+                               pi_hier_lfd,
+                               pi_lief_nr,
+                               pi_stichtag,
+                               l_miab,
+                               l_vielf_kz
+                              );
+      --
+      RETURN l_miab || pi_connectorcharacter || l_vielf_kz;
+   --
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         --
+         l_miab := -1;                      -- negative value indicates error
+         l_vielf_kz := 0;
+         --
+         RETURN l_miab || pi_connectorcharacter || l_vielf_kz;
+   --
+   END;                                            -- GET_MIAB_MENGE_AS_STRING
+
+--
+-- Ermitteln der Promotion-ID
+--
+   FUNCTION get_promo_id (
+      pi_hier_lfd   IN   NUMBER,
+      pi_art_nr     IN   NUMBER,
+      pi_var        IN   NUMBER,
+      pi_gebi_nr    IN   NUMBER,
+      pi_stichtag   IN   DATE
+   )
+      RETURN NUMBER
+   IS
+--==============================================================================
+--*    Name:         GET_PROMO_ID
+--*    Autor:        Holger Ostlender Comet Software-Beratung GmbH
+--*    Version:      1.0.001
+--*    Aufgabe:      Ermitteln der Promotion-ID
+--*
+--*    Realisierung: Stored-Function
+--*    Parameter:    Artikelnummer
+--*                  Variante
+--*                  Gebinde
+--*                  Hierarchie
+--*                  Datum
+--*    Rückgabewert: Promotion-ID
+--*
+--*   Änderungsindex:
+--*   Index  Datum       Name    Beschreibung
+--*   #1     21.05.2008  HOs     Erstellt
+--    #2     04.06.2000  US      Austausch nb_t_werb_artikel_bkz durch
+--                               nb_aufl_werb_artikel_bkz_view (ITG 158833)
+--    #3     09.07.2009  US      Korrektur: vk_gebi_nr statt gebi_nr
+-- *==============================================================================
+--
+--
+      l_werb_id      NUMBER;
+      --
+      l_stichtag     DATE;
+      --
+      l_vl           NUMBER;
+      --
+      l_dyn_select   VARCHAR2 (4000);
+      --
+      l_db_link      VARCHAR2 (200);
+
+      --
+      --
+      TYPE curstype IS REF CURSOR;
+
+      --
+      cd_in          curstype;
+   --
+   BEGIN
+      -- dbms_output.put_line('start ');
+
+      --
+      -- Stichtag bestimmen
+      --
+      l_stichtag := NVL (pi_stichtag, TRUNC (SYSDATE));
+      --
+      -- get Salesline for pi_hier_lfd
+      --
+      l_vl := zb030k01.get_vl_hier_lfd (pi_hier_lfd, l_stichtag);
+
+      -- dbms_output.put_line('die vl ist '|| l_vl);
+       --
+      IF l_vl IS NULL
+      THEN
+         RETURN NULL;
+      END IF;
+
+      --
+      -- DEFINE DATABASE-LINK-Name
+      --
+      l_db_link := zb010k01.get_dblink_md (l_vl);
+
+      -- dbms_output.put_line('der db_link ist  '|| l_db_link);
+
+      --
+      BEGIN
+         l_dyn_select :=
+               'SELECT a.werb_id'
+            || ' FROM nb_aufl_werb_artikel_bkz_view'
+            || l_db_link
+            || ' a'
+            || ' , nb_werb_ausgaben_view'
+            || l_db_link
+            || ' b'
+            || ' WHERE a.hier_lfd_bkz = :thier'
+            || ' AND a.art_nr = :tart'
+            || ' AND a.var = :tvar'
+            || ' AND a.vk_gebi_nr = :tgebi'
+            || ' AND a.werb_id = b.werb_id'
+            || ' AND :tstich BETWEEN b.zeitr_von AND b.zeitr_bis';
+
+         --
+         -- dbms_output.put_line(l_dyn_select);
+
+         /*
+           execute immediate l_dyn_select
+           into l_werb_id
+           using pi_hier_lfd, pi_art_nr, pi_var , pi_gebi_nr, l_stichtag;
+          */
+         OPEN cd_in FOR l_dyn_select
+         USING pi_hier_lfd, pi_art_nr, pi_var, pi_gebi_nr, l_stichtag;
+
+         --
+         -- Lesen Promotion-ID
+         --
+         FETCH cd_in
+          INTO l_werb_id;
+
+         IF cd_in%NOTFOUND
+         THEN
+            l_werb_id := NULL;
+         END IF;
+
+         CLOSE cd_in;
+           --
+      --  EXCEPTION
+      --     WHEN OTHERS THEN
+      --          l_werb_id := NULL;
+      END;
+
+      --
+      -- Exit
+      --
+      RETURN l_werb_id;
+   --
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         IF cd_in%ISOPEN
+         THEN
+            CLOSE cd_in;
+         END IF;
+
+         RETURN SQLCODE;
+   --
+   END;                                                        -- GET_PROMO_ID
+
+
+--
+-- Ermitteln einer evtl. vorhandenen Artikel-Promotion-ID fuer irgendeinen Markt der VL
+--
+   FUNCTION get_promo_id_sl (
+      pi_hier_lfd   IN   NUMBER,
+      pi_art_nr     IN   NUMBER,
+      pi_var        IN   NUMBER,
+      pi_gebi_nr    IN   NUMBER,
+      pi_stichtag   IN   DATE
+   )
+      RETURN NUMBER
+   IS
+--==============================================================================
+--*    Name:         GET_PROMO_ID_SL
+--*    Autor:        Daniel Caumanns Comet Software-Beratung GmbH
+--*    Version:      1.0.001
+--*    Aufgabe:      Ermitteln einer evtl. vorhandenen Artikel-Promotion-ID fuer irgendeinen Markt der VL
+--*
+--*    Realisierung: Stored-Function
+--*    Parameter:    Artikelnummer
+--*                  Variante
+--*                  Gebinde
+--*                  Hierarchie VL
+--*                  Datum
+--*    Rückgabewert: Promotion-ID
+--*
+--*   Änderungsindex:
+--*   Index  Datum       Name    Beschreibung
+--*   #1     16.04.2012  DCA     Erstellt
+-- *==============================================================================
+--
+--
+      l_werb_id      NUMBER;
+      --
+      l_stichtag     DATE;
+      --
+      l_vl           NUMBER;
+      --
+      l_dyn_select   VARCHAR2 (4000);
+      --
+      l_db_link      VARCHAR2 (200);
+
+      --
+      --
+      TYPE curstype IS REF CURSOR;
+
+      --
+      cd_in          curstype;
+   --
+   BEGIN
+
+      --
+      -- Stichtag bestimmen
+      --
+      l_stichtag := NVL (pi_stichtag, TRUNC (SYSDATE));
+      --
+      -- get Salesline for pi_hier_lfd
+      --
+      SELECT vl
+        INTO  l_vl
+        FROM  rt_vl2
+       WHERE  hier_lfd     = pi_hier_lfd
+         AND  l_stichtag BETWEEN gueltig_ab
+                         AND gueltig_bis
+      ;
+
+       --
+      IF l_vl IS NULL
+      THEN
+         RETURN NULL;
+      END IF;
+
+      --
+      -- DEFINE DATABASE-LINK-Name
+      --
+      l_db_link := zb010k01.get_dblink_md (l_vl);
+
+
+      --
+      BEGIN
+         l_dyn_select :=
+               'SELECT MIN(a.werb_id)'
+            || ' FROM nb_aufl_werb_artikel_bkz_view'
+            || l_db_link
+            || ' a'
+            || ' , nb_werb_ausgaben_view'
+            || l_db_link
+            || ' b'
+            || ' WHERE a.hier_lfd_bkz IN ('
+            || ' SELECT DISTINCT hier_lfd FROM zb_rt_bkz2_view'
+            || ' WHERE vl = :vl AND :tstich BETWEEN gueltig_ab AND gueltig_bis'
+            || ' AND kz_wws != 899 AND NVL(kz_schliessung, 0) = 0 AND NVL(kz_bkz_art, 0) = 0'
+            || ' AND bkz != c02k01.C02P02_GET_PAR_N(''ZB'', ''SIEBEL_STORE'', 555)'
+            || ' )'
+            || ' AND a.art_nr = :tart'
+            || ' AND a.var = :tvar'
+            || ' AND a.vk_gebi_nr = :tgebi'
+            || ' AND a.werb_id = b.werb_id'
+            || ' AND :tstich BETWEEN b.zeitr_von AND b.zeitr_bis';
+
+
+         OPEN cd_in FOR l_dyn_select
+         USING l_vl, l_stichtag, pi_art_nr, pi_var, pi_gebi_nr, l_stichtag;
+
+         --
+         -- Lesen Promotion-ID
+         --
+         FETCH cd_in
+          INTO l_werb_id;
+
+         IF cd_in%NOTFOUND
+         THEN
+            l_werb_id := NULL;
+         END IF;
+
+         CLOSE cd_in;
+           --
+      --  EXCEPTION
+      --     WHEN OTHERS THEN
+      --          l_werb_id := NULL;
+      END;
+
+      --
+      -- Exit
+      --
+      RETURN l_werb_id;
+   --
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         IF cd_in%ISOPEN
+         THEN
+            CLOSE cd_in;
+         END IF;
+
+         RETURN SQLCODE;
+   --
+   END;                                                        -- GET_PROMO_ID_SL
+
+/*  
+--*   #01    24.11.2015  BSR        1EGT211384-new parameter for shifting OPL on Saturday
+
+*/
+procedure  orderday_shift (
+                        pi_trans_dat        IN   DATE
+                     , pi_liefzeit         IN   NUMBER
+                     , pi_kz_mo            IN   NUMBER
+                     , pi_lt_mo            IN   NUMBER
+                     , pi_kz_di            IN   NUMBER
+                     , pi_lt_di            IN   NUMBER
+                     , pi_kz_mi            IN   NUMBER
+                     , pi_lt_mi            IN   NUMBER
+                     , pi_kz_do            IN   NUMBER
+                     , pi_lt_do            IN   NUMBER
+                     , pi_kz_fr            IN   NUMBER
+                     , pi_lt_fr            IN   NUMBER
+                     , pi_kz_sa            IN   NUMBER
+                     , pi_lt_sa            IN   NUMBER
+                     , pi_kz_so            IN   NUMBER
+                     , pi_lt_so            IN   NUMBER
+                     ,pi_bkz_lfd           IN  rt_bkz2.bkz_lfd%TYPE
+                     , po_liefzeit          out number 
+                     , po_found_day         out BOOLEAN
+   )
+   IS
+   
+   l_found_day           BOOLEAN;
+   l_best_dat            DATE;
+   l_orig_order_day      DATE;
+   l_feiertag            NUMBER;
+   bestell_dat_zaehler   DATE;
+   l_retcode             NUMBER;   
+   l_bkz_lfd             rt_bkz2.bkz_lfd%TYPE default pi_bkz_lfd ;   
+   l_day                 VARCHAR2 (10);
+   l_bestelltag_versch   BOOLEAN;
+
+   l_kz_dispoday_sa      NUMBER;
+   l_kz_dispoday_so      NUMBER;      
+
+   begin 
+       l_kz_dispoday_sa := zb010k01.get_n_value ('DISPODAY_SATURDAY', NULL, NULL);       
+       l_kz_dispoday_so := zb010k01.get_n_value ('DISPODAY_SUNDAY', NULL, NULL);
+   
+      l_found_day := FALSE;
+
+      l_best_dat := pi_trans_dat;
+--
+      -- Ordertag ist ungleich dem Originalbestelltag, dann handelt es sich um eine Verschiebung
+--
+      IF TRUNC(l_orig_order_day) != TRUNC(pi_trans_dat) AND l_feiertag = 1
+      THEN
+         l_best_dat := l_orig_order_day;
+      END IF;
+   
+    IF l_found_day = FALSE      THEN
+          --
+          -- Bestelltag-Zaehler auf naechsten Tag setzen
+          --
+          bestell_dat_zaehler := TRUNC (l_best_dat + 1);
+          --
+
+          -- Eintrittskriterium f?r die folgende Schleife "erzwingen"
+          l_feiertag := 1;
+          --
+          -- solange aktueller Tag (in Schleife hochgezaehlt) ein Feiertag ist
+          -- !!! Schleife zur Ermittlung des n?sten NICHT-Feiertags ab n?stem Tag nach ?bergebenem Bestelldatum !!! --> dann Verlassen der Schleife
+          -- insgesamt dient diese Schleife zur Ermittlung, ob der eigentliche der Funktion ?bergebene Bestelltag ein (durch Feiertag) vorverschobener Bestelltag ist
+          --
+          WHILE l_feiertag = 1
+          LOOP
+             --
+             -- ermitteln, ob aktueller Tag (in Schleife hochgezaehlt) ein Feiertag ist
+             --
+
+
+             bd100k00.get_heute_feiertag( bestell_dat_zaehler
+                                        , l_feiertag
+                                        , 7
+                                        , l_retcode
+                                        );
+             --
+             IF  l_feiertag = 0
+             THEN
+                 bd100k00.get_bul_heute_feiertag( l_bkz_lfd
+                                                , bestell_dat_zaehler
+                                                , l_feiertag
+                                                , l_retcode
+                                                );
+                 --
+                 IF  l_feiertag = 0
+                 THEN
+                     bd100k00.get_bkz_heute_feiertag( l_bkz_lfd
+                                                    , bestell_dat_zaehler
+                                                    , l_feiertag
+                                                    , l_retcode
+                                                    ,'J'
+                                                    );
+
+                 END IF;
+             END IF;
+             --
+             -- welcher Wochentag ist aktuell ?berpr?fter Tag (in Schleife hochgezaehlt)
+             l_day := zb010k01.set_day (bestell_dat_zaehler);
+             --
+             -- Pruefung, ob aktueller Tag (in Schleife hochgezaehlt) im Bestellschema als Bestelltag markiert ist
+             -- und (wie vorher ermittelt) ein Feiertag ist
+             -- Falls ja wird Schleife nach aktuellem Durchlauf abgebrochen und das Kennzeichen fuer
+             -- einen VORVERSCHOBENEN BESTELLTAG gesetzt
+             -->>9
+             IF    l_day = 'MO' AND l_feiertag = 1 AND NVL (pi_kz_mo, 0) = 1
+
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'DI'  AND l_feiertag = 1  AND NVL (pi_kz_di, 0) = 1
+
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'MI'  AND l_feiertag = 1 AND NVL (pi_kz_mi, 0) = 1
+
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'DO'  AND l_feiertag = 1 AND NVL (pi_kz_do, 0) = 1
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'FR' AND l_feiertag = 1 AND NVL (pi_kz_fr, 0) = 1
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'SA'  AND l_feiertag = 1 AND NVL (pi_kz_sa, 0) = 1
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'SO'  AND l_feiertag = 1 AND NVL (pi_kz_so, 0) = 1
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             END   IF;
+             --<<9
+             -- aktuellen Tag mit jedem Durchlauf um 1 Tag erhoehen zur weiteren Pr?fung (bis Austrittskriterium erreicht)
+             bestell_dat_zaehler := TRUNC (bestell_dat_zaehler + 1);
+             --
+          END LOOP;
+          --
+          -- Ermitteln aktuellen Tag (des der Funktion ?bergebenen Bestelltags)
+          --
+          l_day := zb010k01.set_day (l_best_dat);
+          --
+          -- Pruefung ob Bestelltag im Bestellschema fuer jeweiligen Wochentag markiert ist....
+          --
+      --#5
+          IF    l_day = 'MO' AND ((NVL (pi_kz_mo, 0) = 1) or l_bestelltag_versch = true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_mo, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_mo;
+                END IF;
+          ELSIF l_day = 'DI' AND ((NVL (pi_kz_di, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_di, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_di;
+                END IF;
+          ELSIF l_day = 'MI' AND ((NVL (pi_kz_mi, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_mi, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_mi;
+                END IF;
+          ELSIF l_day = 'DO' AND ((NVL (pi_kz_do, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_do, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_do;
+                END IF;
+          ELSIF l_day = 'FR' AND ((NVL (pi_kz_fr, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_fr, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_fr;
+                END IF;
+          ELSIF l_day = 'SA' AND ((NVL (pi_kz_sa, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_sa, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_sa;
+                END IF;
+          ELSIF l_day = 'SO' AND ((NVL (pi_kz_so, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_so, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_so;
+                END IF;
+          -- oder von einem nachfolgenden Feiertag (der normalerweise Bestelltag ist)
+          -- vorverschoben wurde
+          -- --> dann darf dieser Tag jedoch kein Samstag bzw. Sonntag sein,
+          -- wenn die Einstellung gilt (SA/SO kein Bestelltag)
+          ELSIF     l_bestelltag_versch
+                AND NOT (l_day = 'SA' AND l_kz_dispoday_sa = 0)
+                AND NOT (l_day = 'SO' AND l_kz_dispoday_so = 0)
+          THEN
+                l_found_day := TRUE;
+          ELSE
+                l_found_day := FALSE;
+          END   IF;
+      END IF;   
+   
+   
+      po_found_day:=l_found_day;
+      
+   end orderday_shift; 
+   
+---------------------------====================--------------------------------------
+/* This is used to get the exception lead time of the current dat and alwasys return l_found_day as TRUE 
+    Because , this routine is called with  already runnable days calculation
+*/
+procedure  orderday_shift4consholiday (
+                        pi_trans_dat        IN   DATE
+                     , pi_liefzeit         IN   NUMBER
+                     , pi_kz_mo            IN   NUMBER
+                     , pi_lt_mo            IN   NUMBER
+                     , pi_kz_di            IN   NUMBER
+                     , pi_lt_di            IN   NUMBER
+                     , pi_kz_mi            IN   NUMBER
+                     , pi_lt_mi            IN   NUMBER
+                     , pi_kz_do            IN   NUMBER
+                     , pi_lt_do            IN   NUMBER
+                     , pi_kz_fr            IN   NUMBER
+                     , pi_lt_fr            IN   NUMBER
+                     , pi_kz_sa            IN   NUMBER
+                     , pi_lt_sa            IN   NUMBER
+                     , pi_kz_so            IN   NUMBER
+                     , pi_lt_so            IN   NUMBER
+                     , pi_bkz_lfd           IN  rt_bkz2.bkz_lfd%TYPE
+                     , po_liefzeit          out number 
+                     , po_found_day         out BOOLEAN
+   )
+   IS
+   
+   l_found_day           BOOLEAN;
+   l_best_dat            DATE;
+   l_orig_order_day      DATE;
+   l_feiertag            NUMBER;
+   bestell_dat_zaehler   DATE;
+   l_retcode             NUMBER;   
+   l_bkz_lfd             rt_bkz2.bkz_lfd%TYPE default pi_bkz_lfd ;   
+   l_day                 VARCHAR2 (10);
+   l_bestelltag_versch   BOOLEAN;
+
+   begin 
+
+      l_found_day := TRUE;
+      l_best_dat := pi_trans_dat;
+      l_day := zb010k01.set_day (pi_trans_dat);
+
+  IF    l_day = 'MO' AND ((NVL (pi_kz_mo, 0) = 1) ) 
+          THEN
+
+                IF NVL (pi_lt_mo, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_mo;
+                END IF;
+          ELSIF l_day = 'DI' AND ((NVL (pi_kz_di, 0) = 1) )
+          THEN
+
+                IF NVL (pi_lt_di, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_di;
+                END IF;
+          ELSIF l_day = 'MI' AND ((NVL (pi_kz_mi, 0) = 1) )
+          THEN
+
+                IF NVL (pi_lt_mi, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_mi;
+                END IF;
+          ELSIF l_day = 'DO' AND ((NVL (pi_kz_do, 0) = 1) )
+          THEN
+
+                IF NVL (pi_lt_do, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_do;
+                END IF;
+          ELSIF l_day = 'FR' AND ((NVL (pi_kz_fr, 0) = 1) )
+          THEN
+
+                IF NVL (pi_lt_fr, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_fr;
+                END IF;
+          ELSIF l_day = 'SA' AND ((NVL (pi_kz_sa, 0) = 1) )
+          THEN
+
+                IF NVL (pi_lt_sa, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_sa;
+                END IF;
+          ELSIF l_day = 'SO' AND ((NVL (pi_kz_so, 0) = 1) )
+          THEN
+                IF NVL (pi_lt_so, 0) != 0
+                THEN
+                  po_liefzeit := pi_lt_so;
+                END IF;
+      END IF;   
+
+ po_found_day:=l_found_day;
+      
+end orderday_shift4consholiday; 
+
+
+--
+--
+-- Setzen Lieferdatum
+--
+FUNCTION GET_LIEF_DAT( pi_trans_dat        IN   DATE
+                     , pi_liefzeit         IN   NUMBER
+                     , pi_kz_mo            IN   NUMBER
+                     , pi_lt_mo            IN   NUMBER
+                     , pi_kz_di            IN   NUMBER
+                     , pi_lt_di            IN   NUMBER
+                     , pi_kz_mi            IN   NUMBER
+                     , pi_lt_mi            IN   NUMBER
+                     , pi_kz_do            IN   NUMBER
+                     , pi_lt_do            IN   NUMBER
+                     , pi_kz_fr            IN   NUMBER
+                     , pi_lt_fr            IN   NUMBER
+                     , pi_kz_sa            IN   NUMBER
+                     , pi_lt_sa            IN   NUMBER
+                     , pi_kz_so            IN   NUMBER
+                     , pi_lt_so            IN   NUMBER
+                     , pi_store_hier_lfd   IN   NUMBER
+                     , pi_lief_dat1        IN   DATE
+                     , pi_orig_order_day   IN   DATE DEFAULT NULL
+                     ,pi_isfromnightrun    IN   Boolean default false 
+                     ) RETURN DATE
+IS
+--*==============================================================================
+--*    Name      : get_lief_dat
+--*    Autor     : Holger Ostlender Comet Software-Beratung GmbH
+--*    Version   : 1.0.001
+--*    Aufgabe   : Ermitteln des Lieferdatums
+--*    Parameter : pi_trans_dat   Verarbeitungstag
+--*                pi_liefzeit     NUMBER
+--*                pi_kz_mo        NUMBER
+--*                pi_kz_di        NUMBER
+--*                pi_kz_mi        NUMBER
+--*                pi_kz_do        NUMBER
+--*                pi_kz_fr        NUMBER
+--*                pi_kz_sa        NUMBER
+--*                pi_kz_so        NUMBER
+--*                pi_lief_dat1    DATE (Datum 1.Liefertag)
+--*    Rueckgabe  : Liefer-Datum
+--*
+--*   Aenderungsindex:
+--*   Index  Datum       Name    Beschreibung
+--*   #1     16.09.2008  HOs     Erstellt
+--*   #2     02.03.2009  D.Caumanns     Bestelltagverschiebungs- und Liefertagsverschiebungs-Logik eingebaut
+--*   #3     30.03.2009  D.Caumanns     Berechnung fuer 2.Liefertag geaendert
+--*   #4     05.08.2010  Hartmut Kalk   IM01502934 - Feiertagsverschiebung Ende
+--*   #5     12.11.2012  Jagan Kumar   #1EGT-116305 Flxible lead times for Order Schema
+--*   #6     02.07.2014  B.Oprea        1EGT165730 - Holiday type 99
+--*   #7     23.02.2015  B.Oprea        1EGT198063- Change of public holiday calculation OS and nightrun
+--*   #8     10.06.2015  BSR            fix for QC31007 and  QC30978 
+--*   #9     25.08.2015  B.Oprea        IM21536126 - DE MCC | HO | UFM - Wrong article in store screen
+--*   #10    17.09.2015  B.Oprea		Fix for QC31007
+--  
+--*==============================================================================
+--
+ --
+      l_lief_dat            DATE;
+      --
+      l_day                 VARCHAR2 (10);
+      --
+      l_found_day           BOOLEAN;
+      --
+      l_kz_deliveryday_sa   NUMBER;
+      --
+      l_kz_deliveryday_so   NUMBER;
+      l_kz_dispoday_holiday99 NUMBER;
+      --
+      l_kz_dispoday_sa      NUMBER;
+      --
+      l_kz_dispoday_so      NUMBER;
+      --
+      l_feiertag            NUMBER;
+      --
+      l_bestelltag_versch   BOOLEAN;
+      --
+      l_retcode             NUMBER;
+      --
+      l_bkz_lfd             rt_bkz2.bkz_lfd%TYPE;
+      --
+      l_vl                  rt_bkz2.vl%TYPE;
+      --
+      bestell_dat_zaehler   DATE;
+      --
+      i                     NUMBER                 := 1;
+      --
+      l_rc                  VARCHAR2 (2000);
+      --
+      l_best_dat            DATE;
+      --
+      l_orig_order_day      DATE;
+      l_liefzeit            NUMBER := pi_liefzeit;
+      l_holyday_99          varchar2(2):=c02k01.C02P01_Get_Par_C('ZB','NO_DELIVERY_ON99','N');
+      l_NDOH                number := c02k01.c02p02_get_par_n('ZB','NO_DELIVERY_ON_HOLIDAY',1 ); -- No_Delivery on Holyday
+      l_chk_vl              number:=c02k01.c02p02_get_par_n('GLOBAL','HIER_LFD_VL',0 );
+	  l_feiertag_we         boolean;
+
+   BEGIN
+      -- Pruefung auf Kennzeichen ob SA/SO Liefertag bzw. SA/SO Bestelltag
+       l_kz_deliveryday_sa := zb010k01.get_n_value ('DELIVERYDAY_SATURDAY', NULL, NULL);
+       l_kz_deliveryday_so := zb010k01.get_n_value ('DELIVERYDAY_SUNDAY', NULL, NULL);
+       l_kz_dispoday_holiday99 := zb010k01.get_n_value ('DISPODAY_HOLIDAY99', NULL, NULL);
+
+        /* moved to  orderday_shift() routine
+
+           l_kz_dispoday_sa := zb010k01.get_n_value ('DISPODAY_SATURDAY', NULL, NULL);
+           l_kz_dispoday_so := zb010k01.get_n_value ('DISPODAY_SUNDAY', NULL, NULL);
+*/      
+      --
+      -- bkz_lfd holen fuer Nutzung BD100
+      --
+    if  pi_store_hier_lfd !=l_chk_vl
+       then
+      BEGIN
+         SELECT a.bkz_lfd
+              , a.vl
+           INTO l_bkz_lfd
+              , l_vl
+           FROM zb_rt_bkz2_view a
+          WHERE a.hier_lfd         = pi_store_hier_lfd
+            AND pi_trans_dat BETWEEN a.gueltig_ab AND a.gueltig_bis;
+      EXCEPTION
+         WHEN OTHERS
+         THEN
+            l_rc := SQLERRM;
+            RAISE;
+
+      END;
+        end if;
+      --
+      l_feiertag          := 0;
+      l_bestelltag_versch := FALSE;
+      --
+      IF pi_orig_order_day IS NULL
+      THEN
+         l_orig_order_day := pi_trans_dat;
+      ELSE
+         l_orig_order_day := pi_orig_order_day;
+      END IF;
+      --
+      -- Bestelltag (pi_trans_dat) auf Feiertag pruefen
+      --
+      bd100k00.get_heute_feiertag (pi_trans_dat, l_feiertag, 7, l_retcode,'J');
+      --
+      IF   l_feiertag = 0
+      THEN
+           bd100k00.GET_BUL_HEUTE_FEIERTAG( l_bkz_lfd
+                                          , pi_trans_dat
+                                          , l_feiertag
+                                          , l_retcode
+                                          ,'J'
+                                          );
+          IF ZB450K01.chk_day_type_99(pi_trans_dat,pi_store_hier_lfd) = 1 AND l_kz_dispoday_holiday99 = 1  THEN
+        goto l_continue;
+        END IF;                                  
+           --
+           IF   l_feiertag = 0
+            THEN
+			-->>#6
+                bd100k00.GET_BKZ_HEUTE_FEIERTAG( l_bkz_lfd
+                                               , pi_trans_dat
+                                               , l_feiertag
+                                               , l_retcode
+                                               ,'J'
+                                               );
+  IF ZB450K01.chk_day_type_99(pi_trans_dat,pi_store_hier_lfd) = 1 AND l_kz_dispoday_holiday99 = 1  THEN
+        goto l_continue;
+        END IF;
+           --<<#6
+        END IF;
+      END IF;
+      --
+      -- Ist der ?ergebene Order tag ein Feiertag dann NULL zur?ckliefern.
+      -- Nicht odern dann auch nicht liefern
+      --
+    /*  IF l_feiertag = 1
+      THEN
+         return NULL;
+      END IF;*/
+      
+       IF l_feiertag = 1 THEN
+    -- If l_feiertag is 1, check the other two conditions.
+     IF ZB450K01.chk_day_type_99(pi_trans_dat) = 1 AND l_kz_dispoday_holiday99 = 1  THEN
+        goto l_continue;
+     ELSE
+       -- If l_feiertag = 1, but the sub-conditions are false,  goto l_end
+       return NULL;
+    END IF;
+
+END IF;
+ <<l_continue>>
+     
+      --
+      --
+      -- Bestelltag pruefen
+      --
+      
+     if (pi_isfromnightrun = true )  then
+    -- dbms_output.put_line(' calling from NR ');
+          orderday_shift4consholiday (
+                                        pi_trans_dat       
+                                     , pi_liefzeit         
+                                     , pi_kz_mo            
+                                     , pi_lt_mo            
+                                     , pi_kz_di            
+                                     , pi_lt_di            
+                                     , pi_kz_mi            
+                                     , pi_lt_mi            
+                                     , pi_kz_do            
+                                     , pi_lt_do            
+                                     , pi_kz_fr            
+                                     , pi_lt_fr            
+                                     , pi_kz_sa            
+                                     , pi_lt_sa            
+                                     , pi_kz_so            
+                                     , pi_lt_so            
+                                     ,l_bkz_lfd       
+                                     , l_liefzeit        
+                                     , l_found_day 
+                                 );
+     
+     else 
+      
+          orderday_shift (
+                            pi_trans_dat       
+                         , pi_liefzeit         
+                         , pi_kz_mo            
+                         , pi_lt_mo            
+                         , pi_kz_di            
+                         , pi_lt_di            
+                         , pi_kz_mi            
+                         , pi_lt_mi            
+                         , pi_kz_do            
+                         , pi_lt_do            
+                         , pi_kz_fr            
+                         , pi_lt_fr            
+                         , pi_kz_sa            
+                         , pi_lt_sa            
+                         , pi_kz_so            
+                         , pi_lt_so            
+                         ,l_bkz_lfd       
+                         , l_liefzeit        
+                         , l_found_day 
+       );
+       
+  end if ;
+  
+      
+     -- l_liefzeit:= pio_liefzeit;
+      
+      /*
+      
+      l_found_day := FALSE;
+      --
+      --
+      --
+      l_best_dat := pi_trans_dat;
+      --
+      -- Ordertag ist ungleich dem Originalbestelltag, dann handelt es sich um eine Verschiebung
+      --
+      IF TRUNC(l_orig_order_day) != TRUNC(pi_trans_dat) AND l_feiertag = 1
+      THEN
+         l_best_dat := l_orig_order_day;
+      END IF;
+      --
+      --
+      --
+      IF l_found_day = FALSE
+      THEN
+          --
+          -- Bestelltag-Zaehler auf naechsten Tag setzen
+          --
+          bestell_dat_zaehler := TRUNC (l_best_dat + 1);
+          --
+
+          -- Eintrittskriterium f?r die folgende Schleife "erzwingen"
+          l_feiertag := 1;
+          --
+          -- solange aktueller Tag (in Schleife hochgezaehlt) ein Feiertag ist
+          -- !!! Schleife zur Ermittlung des n?sten NICHT-Feiertags ab n?stem Tag nach ?bergebenem Bestelldatum !!! --> dann Verlassen der Schleife
+          -- insgesamt dient diese Schleife zur Ermittlung, ob der eigentliche der Funktion ?bergebene Bestelltag ein (durch Feiertag) vorverschobener Bestelltag ist
+          --
+          WHILE l_feiertag = 1
+          LOOP
+             --
+             -- ermitteln, ob aktueller Tag (in Schleife hochgezaehlt) ein Feiertag ist
+             --
+
+
+             bd100k00.get_heute_feiertag( bestell_dat_zaehler
+                                        , l_feiertag
+                                        , 7
+                                        , l_retcode
+                                        );
+             --
+             IF  l_feiertag = 0
+             THEN
+                 bd100k00.get_bul_heute_feiertag( l_bkz_lfd
+                                                , bestell_dat_zaehler
+                                                , l_feiertag
+                                                , l_retcode
+                                                );
+                 --
+                 IF  l_feiertag = 0
+                 THEN
+                     bd100k00.get_bkz_heute_feiertag( l_bkz_lfd
+                                                    , bestell_dat_zaehler
+                                                    , l_feiertag
+                                                    , l_retcode
+                                                    ,'J'
+                                                    );
+
+                 END IF;
+             END IF;
+             --
+             -- welcher Wochentag ist aktuell ?berpr?fter Tag (in Schleife hochgezaehlt)
+             l_day := zb010k01.set_day (bestell_dat_zaehler);
+             --
+             -- Pruefung, ob aktueller Tag (in Schleife hochgezaehlt) im Bestellschema als Bestelltag markiert ist
+             -- und (wie vorher ermittelt) ein Feiertag ist
+             -- Falls ja wird Schleife nach aktuellem Durchlauf abgebrochen und das Kennzeichen fuer
+             -- einen VORVERSCHOBENEN BESTELLTAG gesetzt
+			 -->>9
+             IF    l_day = 'MO' AND l_feiertag = 1 AND NVL (pi_kz_mo, 0) = 1
+
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'DI'  AND l_feiertag = 1  AND NVL (pi_kz_di, 0) = 1
+
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'MI'  AND l_feiertag = 1 AND NVL (pi_kz_mi, 0) = 1
+
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'DO'  AND l_feiertag = 1 AND NVL (pi_kz_do, 0) = 1
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'FR' AND l_feiertag = 1 AND NVL (pi_kz_fr, 0) = 1
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'SA'  AND l_feiertag = 1 AND NVL (pi_kz_sa, 0) = 1
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             ELSIF l_day = 'SO'  AND l_feiertag = 1 AND NVL (pi_kz_so, 0) = 1
+             THEN
+                   l_feiertag := 0; -- Austrittskriterium f?r Schleife setzen
+                   l_bestelltag_versch := TRUE; -- Bestelltag wurde vorverschoben
+             END   IF;
+             --<<9
+             -- aktuellen Tag mit jedem Durchlauf um 1 Tag erhoehen zur weiteren Pr?fung (bis Austrittskriterium erreicht)
+             bestell_dat_zaehler := TRUNC (bestell_dat_zaehler + 1);
+             --
+          END LOOP;
+          --
+          -- Ermitteln aktuellen Tag (des der Funktion ?bergebenen Bestelltags)
+          --
+          l_day := zb010k01.set_day (l_best_dat);
+          --
+          -- Pruefung ob Bestelltag im Bestellschema fuer jeweiligen Wochentag markiert ist....
+          --
+	  --#5
+          IF    l_day = 'MO' AND ((NVL (pi_kz_mo, 0) = 1) or l_bestelltag_versch = true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_mo, 0) != 0
+                THEN
+                  l_liefzeit := pi_lt_mo;
+                END IF;
+          ELSIF l_day = 'DI' AND ((NVL (pi_kz_di, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_di, 0) != 0
+                THEN
+                  l_liefzeit := pi_lt_di;
+                END IF;
+          ELSIF l_day = 'MI' AND ((NVL (pi_kz_mi, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_mi, 0) != 0
+                THEN
+                  l_liefzeit := pi_lt_mi;
+                END IF;
+          ELSIF l_day = 'DO' AND ((NVL (pi_kz_do, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_do, 0) != 0
+                THEN
+                  l_liefzeit := pi_lt_do;
+                END IF;
+          ELSIF l_day = 'FR' AND ((NVL (pi_kz_fr, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_fr, 0) != 0
+                THEN
+                  l_liefzeit := pi_lt_fr;
+                END IF;
+          ELSIF l_day = 'SA' AND ((NVL (pi_kz_sa, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_sa, 0) != 0
+                THEN
+                  l_liefzeit := pi_lt_sa;
+                END IF;
+          ELSIF l_day = 'SO' AND ((NVL (pi_kz_so, 0) = 1) or l_bestelltag_versch=true)
+          THEN
+                l_found_day := TRUE;
+                IF NVL (pi_lt_so, 0) != 0
+                THEN
+                  l_liefzeit := pi_lt_so;
+                END IF;
+          -- oder von einem nachfolgenden Feiertag (der normalerweise Bestelltag ist)
+          -- vorverschoben wurde
+          -- --> dann darf dieser Tag jedoch kein Samstag bzw. Sonntag sein,
+          -- wenn die Einstellung gilt (SA/SO kein Bestelltag)
+          ELSIF     l_bestelltag_versch
+                AND NOT (l_day = 'SA' AND l_kz_dispoday_sa = 0)
+                AND NOT (l_day = 'SO' AND l_kz_dispoday_so = 0)
+          THEN
+                l_found_day := TRUE;
+          ELSE
+                l_found_day := FALSE;
+          END   IF;
+      END IF;
+      -- Letztendlich dienen die vorangegangen Abschnitte nur dazu, zu pr?fen, ob ?bergebener Tag
+      -- auch wirklich Bestelltag ist (regul?oder vorverschoben)
+      -- --> wenn vorverschoben muss das Kennzeichen Bestelltag im Bestellschema f?r diesen Tag
+      -- nicht unbedingt gesetzt sein und es ist trotzdem ein Bestelltag
+      --
+      -- nun eigentliche Liefertagsberechnung....
+      --
+      -- Bestelltag gefunden und Lieferzeit angegeben
+      --
+      */
+      
+      
+      IF NVL(l_liefzeit,0) = 0
+      THEN
+        l_liefzeit := pi_liefzeit;
+      END IF;
+      IF      l_found_day
+          AND NVL (l_liefzeit, 0) != 0
+      THEN
+          -- (Vor-)Berechnung 1. Liefertag
+          IF  pi_lief_dat1 IS NULL              -- Liefertag 1 der Funktion schon ?bergeben oder nicht?
+          THEN
+              l_lief_dat := pi_trans_dat;
+              --
+              -- Pr?fung, ob Liefertagsverschiebung (innerhalb der Lierzeitspanne Feiertag oder nicht)
+              WHILE i <= l_liefzeit
+              LOOP
+                 l_lief_dat := l_lief_dat + 1;
+                 --
+				  l_feiertag_we := FALSE;
+             /*   IF  l_feiertag = 0
+                 THEN
+                     i := i + 1;
+                 END IF;*/
+                 --
+          --#8    if l_NDOH = 1 then   -- fix for  QC31007 and  QC30978
+
+                 bd100k00.get_heute_feiertag( l_lief_dat
+                                            , l_feiertag
+                                            , 7
+                                            , l_retcode
+                                            );
+                 --
+                 IF  l_feiertag = 0
+                 THEN
+                     bd100k00.get_bul_heute_feiertag( l_bkz_lfd
+                                                    , l_lief_dat
+                                                    , l_feiertag
+                                                    , l_retcode
+                                                    );
+                     IF  l_feiertag = 0
+                     THEN
+                         bd100k00.get_bkz_heute_feiertag( l_bkz_lfd
+                                                        , l_lief_dat
+                                                        , l_feiertag
+                                                        , l_retcode
+                                                        );
+                     END IF;
+                 END IF;
+        --#8       end if;
+
+                if l_holyday_99 ='J'
+                 then
+
+                 bd100k00.get_heute_feiertag( l_lief_dat
+                                            , l_feiertag
+                                            , 7
+                                            , l_retcode
+                                            ,'J'
+                                            );
+                 --
+                 IF  l_feiertag = 0
+                 THEN
+                     bd100k00.get_bul_heute_feiertag( l_bkz_lfd
+                                                    , l_lief_dat
+                                                    , l_feiertag
+                                                    , l_retcode
+                                                    ,'J'
+                                                    );
+                     IF  l_feiertag = 0
+                     THEN
+                          bd100k00.GET_BKZ_HEUTE_FEIERTAG( l_bkz_lfd
+                                               , l_lief_dat
+                                               , l_feiertag
+                                               , l_retcode
+                                               ,'J'
+                                               );
+                     END IF;
+                 END IF;
+               end if;
+
+
+                 --
+                 -- welcher Wochentag
+                 l_day := zb010k01.set_day (l_lief_dat);
+                 --
+                 -- Pr?fung ob SA/SO Liefertag sein d?rfen oder nicht, bzw. ob durch diese Konstellationen
+                 -- eine Verschiebung auftritt
+                 IF    l_day = 'SA'
+                 THEN
+                       IF        NVL (l_kz_deliveryday_sa, 0) = 0
+                             AND NVL (l_kz_deliveryday_so, 0) = 0
+                       THEN
+                             l_feiertag := 1;
+                             l_feiertag_we := TRUE;
+                       ELSIF     NVL (l_kz_deliveryday_sa, 0) = 0
+                             AND NVL (l_kz_deliveryday_so, 0) = 1
+                       THEN
+                          l_feiertag := 1;
+                          l_feiertag_we := TRUE;
+                       END IF;
+                 ELSIF l_day = 'SO'
+                 THEN
+                       IF  NVL (l_kz_deliveryday_so, 0) = 0
+                       THEN
+                           l_feiertag := 1;
+                           l_feiertag_we := TRUE;
+                       END IF;
+                 END   IF;
+
+-->>#10
+               IF  l_feiertag = 0 
+                 THEN
+                     i := i + 1;
+                 elsif (l_feiertag = 1 and l_NDOH = 0) and      l_feiertag_we    =false 
+
+                  then
+                     i := i + 1;
+                 END IF;
+--<<#10
+              END LOOP;
+          --
+          -- (Vor-)Berechnung 2. Liefertag
+          --
+          ELSE 
+              -- Liefertag 1 wurde schon ?bergeben --> d.h. Ermittlung f?r Liefertag 2
+            --  l_lief_dat := pi_trans_dat + l_liefzeit;
+            l_lief_dat := pi_trans_dat;
+                  WHILE i <= l_liefzeit
+              LOOP
+                 l_lief_dat := l_lief_dat + 1;
+                 --
+                  l_feiertag_we := FALSE;
+             /*   IF  l_feiertag = 0
+                 THEN
+                     i := i + 1;
+                 END IF;*/
+                 --
+          --#8    if l_NDOH = 1 then   -- fix for  QC31007 and  QC30978
+
+                 bd100k00.get_heute_feiertag( l_lief_dat
+                                            , l_feiertag
+                                            , 7
+                                            , l_retcode
+                                            );
+                 --
+                 IF  l_feiertag = 0
+                 THEN
+                     bd100k00.get_bul_heute_feiertag( l_bkz_lfd
+                                                    , l_lief_dat
+                                                    , l_feiertag
+                                                    , l_retcode
+                                                    );
+                     IF  l_feiertag = 0
+                     THEN
+                         bd100k00.get_bkz_heute_feiertag( l_bkz_lfd
+                                                        , l_lief_dat
+                                                        , l_feiertag
+                                                        , l_retcode
+                                                        );
+                     END IF;
+                 END IF;
+        --#8       end if;
+
+                if l_holyday_99 ='J'
+                 then
+
+                 bd100k00.get_heute_feiertag( l_lief_dat
+                                            , l_feiertag
+                                            , 7
+                                            , l_retcode
+                                            ,'J'
+                                            );
+                 --
+                 IF  l_feiertag = 0
+                 THEN
+                     bd100k00.get_bul_heute_feiertag( l_bkz_lfd
+                                                    , l_lief_dat
+                                                    , l_feiertag
+                                                    , l_retcode
+                                                    ,'J'
+                                                    );
+                     IF  l_feiertag = 0
+                     THEN
+                          bd100k00.GET_BKZ_HEUTE_FEIERTAG( l_bkz_lfd
+                                               , l_lief_dat
+                                               , l_feiertag
+                                               , l_retcode
+                                               ,'J'
+                                               );
+                     END IF;
+                 END IF;
+               end if;
+
+
+                 --
+                 -- welcher Wochentag
+                 l_day := zb010k01.set_day (l_lief_dat);
+                 --
+                 -- Pr?fung ob SA/SO Liefertag sein d?rfen oder nicht, bzw. ob durch diese Konstellationen
+                 -- eine Verschiebung auftritt
+                 IF    l_day = 'SA'
+                 THEN
+                       IF        NVL (l_kz_deliveryday_sa, 0) = 0
+                             AND NVL (l_kz_deliveryday_so, 0) = 0
+                       THEN
+                             l_feiertag := 1;
+                             l_feiertag_we := TRUE;
+                       ELSIF     NVL (l_kz_deliveryday_sa, 0) = 0
+                             AND NVL (l_kz_deliveryday_so, 0) = 1
+                       THEN
+                          l_feiertag := 1;
+                          l_feiertag_we := TRUE;
+                       END IF;
+                 ELSIF l_day = 'SO'
+                 THEN
+                       IF  NVL (l_kz_deliveryday_so, 0) = 0
+                       THEN
+                           l_feiertag := 1;
+                           l_feiertag_we := TRUE;
+                       END IF;
+                 END   IF;
+
+-->>#10
+               IF  l_feiertag = 0
+                 THEN
+                     i := i + 1;
+                 elsif (l_feiertag = 1 and l_NDOH = 0) and      l_feiertag_we    =false
+
+                  then
+                     i := i + 1;
+                 END IF;
+--<<#10
+              END LOOP;
+            
+              --
+              -- Verschiebung 2. Liefertag, falls kleiner oder gleich 1. Liefertag
+              IF  TRUNC (pi_lief_dat1) >= TRUNC (l_lief_dat)
+              THEN
+                  -- Liefertag 2 einen Tag nach ?bergebenem Liefertag 1
+                  l_lief_dat := pi_lief_dat1 + 1;
+              END IF;
+          END IF;
+          --
+          -- (Nach-)Berechnung 1. bzw. 2. Liefertag
+          -- (Pruefung auf Feiertag, Pruefung auf SA Liefertag oder nicht, SO Liefertag oder nicht)
+          l_feiertag := 1;
+          --
+          -- solange aktueller Tag (in Schleife hochgezaehlt) ein Feiertag ist
+          -- --> Nutzung des eben ermittelten Feiertagkennzeichen
+          --
+          WHILE l_feiertag = 1
+          LOOP
+             --
+             -- ermitteln, ob aktueller Tag (in Schleife hochgezaehlt) ein Feiertag ist
+             --
+             If l_NDOH = 0
+              then
+              l_feiertag:=0;
+             else
+             bd100k00.get_heute_feiertag( l_lief_dat
+                                        , l_feiertag
+                                        , 7
+                                        , l_retcode
+                                        );
+             --
+             IF  l_feiertag = 0
+             THEN
+                 bd100k00.get_bul_heute_feiertag( l_bkz_lfd
+                                                , l_lief_dat
+                                                , l_feiertag
+                                                , l_retcode
+                                                );
+                 IF  l_feiertag = 0
+                 THEN
+                     bd100k00.get_bkz_heute_feiertag( l_bkz_lfd
+                                                    , l_lief_dat
+                                                    , l_feiertag
+                                                    , l_retcode
+
+                                                    );
+
+                 END IF;
+             END IF;
+             
+       if l_holyday_99 ='J'
+                 then
+
+                 bd100k00.get_heute_feiertag( l_lief_dat
+                                            , l_feiertag
+                                            , 7
+                                            , l_retcode
+                                            ,'J'
+                                            );
+             --
+                 IF  l_feiertag = 0
+                 THEN
+                     bd100k00.get_bul_heute_feiertag( l_bkz_lfd
+                                                    , l_lief_dat
+                                                    , l_feiertag
+                                                    , l_retcode
+                                                    ,'J'
+                                                    );
+                     IF  l_feiertag = 0
+                     THEN
+                          bd100k00.GET_BKZ_HEUTE_FEIERTAG( l_bkz_lfd
+                                               , l_lief_dat
+                                               , l_feiertag
+                                               , l_retcode
+                                               ,'J'
+                                               );
+                     END IF;
+                 END IF;
+               end if;
+			   end if;
+             --
+             -- Feiertag --> Lieferdatum um 1 Tag hochz?en
+             IF  l_feiertag = 1
+             THEN
+                 l_lief_dat := l_lief_dat + 1;
+             END IF;
+             --
+             -- welcher Wochentag
+             l_day := zb010k01.set_day (l_lief_dat);
+             --
+             -- weitere Verschiebung durch SA/SO kein Liefertag oder nicht....?
+             IF    l_day = 'SA'
+             THEN
+                   IF        NVL (l_kz_deliveryday_sa, 0) = 0
+                         AND NVL (l_kz_deliveryday_so, 0) = 0
+                   THEN
+                         l_lief_dat := l_lief_dat + 2;
+                         -- Kennzeichen f?r erneuten Schleifendurchlauf setzen,
+                         -- da durch weitere Verschiebung auch dieser Tag auf
+                         -- Feiertag gepr?ft werden muss
+                         l_feiertag := 1;
+                   ELSIF     NVL (l_kz_deliveryday_sa, 0) = 0
+                         AND NVL (l_kz_deliveryday_so, 0) = 1
+                   THEN
+                        l_lief_dat := l_lief_dat + 1;
+                         -- Kennzeichen f?r erneuten Schleifendurchlauf setzen,
+                         -- da durch weitere Verschiebung auch dieser Tag auf
+                         -- Feiertag gepr?ft werden muss
+                        l_feiertag := 1;
+                   END   IF;
+             ELSIF l_day = 'SO'
+             THEN
+                   IF  NVL (l_kz_deliveryday_so, 0) = 0
+                   THEN
+                       l_lief_dat := l_lief_dat + 1;
+                       -- Kennzeichen f?r erneuten Schleifendurchlauf setzen,
+                       -- da durch weitere Verschiebung auch dieser Tag auf
+                       -- Feiertag gepr?ft werden muss
+                       l_feiertag := 1;
+                   END IF;
+             END   IF;
+          END LOOP;
+      ELSE
+         l_lief_dat := NULL;
+      END IF;
+      --
+      RETURN l_lief_dat;
+      --
+   END GET_LIEF_DAT;                                                        -- GET_LIEF_DAT
+--
+--
+--
+--
+--
+   FUNCTION get_ordernumber (
+      pi_bestell_dat     IN   DATE,
+      pi_hier_lfd_vl     IN   NUMBER,
+      pi_hier_lfd_ma     IN   NUMBER,
+      pi_eksg            IN   NUMBER,
+      pi_liefer_dat      IN   DATE,
+      pi_lief_nr         IN   NUMBER,
+      pi_split           IN   NUMBER,
+      pi_type            IN   VARCHAR2,
+      pi_lager_lief_nr   IN   NUMBER DEFAULT NULL,
+      pi_projekt_xd_id      IN   NUMBER DEFAULT NULL      
+      
+   )
+      RETURN NUMBER
+   IS
+--==============================================================================
+--*    Name      : GET_ORDERNUMMER
+--*    Autor     : Hartmut Kalk Comet Software-Beratung GmbH
+--*    Version   : 1.0.000
+--*    Aufgabe   : Ermittelt die Bestellnummer für DSD oder XD
+--*    Parameter :
+--*                pi_bestell_dat    IN DATE
+--*                pi_hier_lfd_vl    IN NUMBER
+--*                pi_hier_lfd_ma    IN NUMBER
+--*                pi_eksg           IN NUMBER
+--*                pi_liefer_dat     IN DATE
+--*                pi_lief_nr        IN NUMBER
+--*                pi_split          IN NUMBER
+--*                pi_TYPE           IN VARCHAR2
+--*    Rückgabe  : Bestellnummer
+--*
+--*   Änderungsindex:
+--*   Index  Datum       Name    Beschreibung
+--*   #1     10.02.2009  HKa     Erstellt
+--*   #2     12.03.2014  ShaikN  IM20964259 - PROBLEM TICKET -  TR_MCC, TR_REAL Errors in DSD screen
+-- *==============================================================================
+--
+      PRAGMA AUTONOMOUS_TRANSACTION;
+      l_best_nr        NUMBER (9, 0);
+      --
+      l_last_best_nr   NUMBER (9, 0);
+      --
+      l_today_prefix   NUMBER;
+      --
+      l_today          DATE                        := SYSDATE;
+      --
+      l_row            zb_t_best_nr_pool%ROWTYPE;
+      --
+      l_today_exist    BOOLEAN                     := FALSE;
+      --
+      l_order_no_cnt   NUMBER;
+      --
+      e_error          EXCEPTION;
+      
+      l_chk99series4dsd    varchar2(10) default null;       
+   BEGIN
+   
+   
+      IF(pi_type = 'DSD')THEN
+      -- Hole Prefix f?r heute
+      SELECT TO_NUMBER (   TO_CHAR (pi_bestell_dat, 'Y')
+                        || TO_CHAR (pi_bestell_dat, 'DDD')
+                        || '9'
+                       )
+        INTO l_today_prefix
+        FROM DUAL;
+        
+      else 
+      
+           SELECT TO_NUMBER (   TO_CHAR (pi_bestell_dat, 'Y')
+                        || TO_CHAR (pi_bestell_dat, 'DDD')
+                        || '99'
+                       )
+        INTO l_today_prefix
+        FROM DUAL; 
+      end if;  
+        
+
+      -- Prüfen, ob für den OrderTag bereits eine BestNr vorhanden
+      BEGIN
+      IF(pi_type = 'DSD')THEN
+         
+         SELECT MAX (a.bestell_nr)
+           INTO l_best_nr
+           FROM zb_t_best_nr_pool a
+          WHERE 1=1
+          and a.type=pi_type
+		  and a.hier_lfd = pi_hier_lfd_ma -- added for new hotfix for storewise order number
+          and a.bestell_nr LIKE TO_CHAR (l_today_prefix) || '%';
+      
+        /* '802899001' get 99 */
+        select trim(substr(l_best_nr,5,2)) into l_chk99series4dsd from dual  ;
+        
+        if (l_chk99series4dsd='99') then
+        
+         /* remove DSD condition from query.Because  other types(bbxd,rust,stas) also having '99' series.*/
+         
+         SELECT MAX (a.bestell_nr)
+           INTO l_best_nr
+           FROM zb_t_best_nr_pool a
+              WHERE 1=1
+              and A.bestell_nr LIKE to_char (l_today_prefix) || '%';        
+       
+        end if;
+      
+      ELSE
+             SELECT MAX (a.bestell_nr)
+               INTO l_best_nr
+               FROM zb_t_best_nr_pool a
+              WHERE a.bestell_nr LIKE TO_CHAR (l_today_prefix) || '%'
+              and a.hier_lfd = pi_hier_lfd_ma;
+          END IF;
+
+         IF NVL (l_best_nr, -1) = -1
+         THEN
+            RAISE e_error;
+         END IF;
+
+         l_today_exist := TRUE;
+      EXCEPTION
+         WHEN NO_DATA_FOUND
+         THEN
+          IF(pi_type = 'DSD')THEN 
+            l_best_nr := TO_NUMBER (TO_CHAR (l_today_prefix) || '0000');
+          else
+            l_best_nr := TO_NUMBER (TO_CHAR (l_today_prefix) || '000');
+          end if;
+            
+         WHEN e_error
+         THEN
+          IF(pi_type = 'DSD')THEN 
+            l_best_nr := TO_NUMBER (TO_CHAR (l_today_prefix) || '0000');
+          else
+            l_best_nr := TO_NUMBER (TO_CHAR (l_today_prefix) || '000');
+          end if;
+      END;
+
+      -- Es gibt schon eine Bestellnr für heute, jetzt prüfen, ob die anderen Kriterien auch zutrewffen
+      l_last_best_nr := l_best_nr;
+
+      IF l_today_exist
+      THEN
+         BEGIN
+            IF (pi_type = 'XD')
+            THEN
+               SELECT MAX (a.bestell_nr)
+                 INTO l_best_nr
+                 FROM zb_t_best_nr_pool a
+                WHERE a.bestell_nr LIKE TO_CHAR (l_today_prefix) || '%'
+                  AND a.hier_lfd_vl = pi_hier_lfd_vl
+                  AND a.hier_lfd = pi_hier_lfd_ma
+                  AND a.eksd = pi_eksg
+                  AND TRUNC (a.bestell_dat) = TRUNC (pi_bestell_dat)
+                  AND TRUNC (a.liefer_dat) = TRUNC (pi_liefer_dat)
+                  AND a.lief_nr = pi_lief_nr
+                  AND a.SPLIT = pi_split
+                  AND NVL (a.lager_lief_nr, -1) = NVL (pi_lager_lief_nr, -1);
+                  
+           elsif   (pi_type = 'DSD') then     
+                  
+               SELECT MAX (a.bestell_nr)
+                 INTO l_best_nr
+                 FROM zb_t_best_nr_pool a
+                WHERE a.bestell_nr LIKE TO_CHAR (l_today_prefix) || '%'
+                  AND a.hier_lfd_vl = pi_hier_lfd_vl
+                  AND a.hier_lfd = pi_hier_lfd_ma
+                  AND a.eksd = pi_eksg
+                  AND TRUNC (a.bestell_dat) = TRUNC (pi_bestell_dat)
+                  AND TRUNC (a.liefer_dat) = TRUNC (pi_liefer_dat)
+                  AND a.lief_nr = pi_lief_nr
+                  AND a.SPLIT = pi_split
+                  and nvl(a.projekt_xd_id,-1) = nvl(pi_projekt_xd_id,-1)
+                  and a.type= pi_type;                
+                                
+                  
+            ELSE
+               SELECT MAX (a.bestell_nr)
+                 INTO l_best_nr
+                 FROM zb_t_best_nr_pool a
+                WHERE a.bestell_nr LIKE TO_CHAR (l_today_prefix) || '%'
+                  AND a.hier_lfd_vl = pi_hier_lfd_vl
+                  AND a.hier_lfd = pi_hier_lfd_ma
+                  AND a.eksd = pi_eksg
+                  AND TRUNC (a.bestell_dat) = TRUNC (pi_bestell_dat)
+                  AND TRUNC (a.liefer_dat) = TRUNC (pi_liefer_dat)
+                  AND a.lief_nr = pi_lief_nr
+                  AND a.SPLIT = pi_split
+                  AND nvl(a.projekt_xd_id,-1) = nvl(pi_projekt_xd_id,-1);
+            END IF;
+
+            IF NVL (l_best_nr, -1) = -1
+            THEN
+               RAISE e_error;
+            END IF;
+
+            -- es gibt eine
+            if pi_type = 'DSD' then
+              RETURN pi_hier_lfd_ma||l_best_nr;
+            else
+            RETURN l_best_nr;
+            end if;
+         EXCEPTION
+            WHEN NO_DATA_FOUND
+            THEN
+               l_best_nr := l_last_best_nr + 1;
+            WHEN e_error
+            THEN
+               l_best_nr := l_last_best_nr + 1;
+         END;
+      END IF;
+
+      --
+      l_row.bestell_nr := l_best_nr;
+      l_row.hier_lfd_vl := pi_hier_lfd_vl;
+      l_row.hier_lfd := pi_hier_lfd_ma;
+      l_row.eksd := pi_eksg;
+      l_row.bestell_dat := TRUNC (pi_bestell_dat);
+      l_row.liefer_dat := TRUNC (pi_liefer_dat);
+      l_row.lief_nr := pi_lief_nr;
+      l_row.SPLIT := pi_split;
+      l_row.TYPE := pi_type;
+      l_row.lager_lief_nr := pi_lager_lief_nr;
+      l_row.projekt_xd_id := pi_projekt_xd_id;
+
+      BEGIN
+         INSERT INTO zb_t_best_nr_pool
+              VALUES l_row;
+
+         COMMIT;
+      EXCEPTION
+         WHEN OTHERS
+         THEN
+            RAISE;
+      END;
+
+      --
+      if pi_type = 'DSD' then
+        RETURN pi_hier_lfd_ma||l_best_nr;
+      else
+      RETURN l_best_nr;
+      end if;
+   --
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         RAISE;
+   END;                                                     -- GET_ORDERNUMBER
+
+--
+   FUNCTION get_new_ordernumber (
+      pi_bestell_dat     IN   DATE,
+      pi_hier_lfd_vl     IN   NUMBER,
+      pi_hier_lfd_ma     IN   NUMBER,
+      pi_eksg            IN   NUMBER,
+      pi_liefer_dat      IN   DATE,
+      pi_lief_nr         IN   NUMBER,
+      pi_split           IN   NUMBER,
+      pi_type            IN   VARCHAR2,
+      pi_lager_lief_nr   IN   NUMBER DEFAULT NULL,
+      pi_projekt_xd_id      IN   NUMBER DEFAULT NULL
+   )
+      RETURN NUMBER
+   IS
+--==============================================================================
+--*    Name      : GET_NEW_ORDERNUMMER
+--*    Autor     : Hartmut Kalk Comet Software-Beratung GmbH
+--*    Version   : 1.0.00
+--*    Aufgabe   : Ermittelt eine neue Bestellnummer für DSD oder XD
+--*    Parameter :
+--*                pi_bestell_dat    IN DATE
+--*                pi_hier_lfd_vl    IN NUMBER
+--*                pi_hier_lfd_ma    IN NUMBER
+--*                pi_eksg           IN NUMBER
+--*                pi_liefer_dat     IN DATE
+--*                pi_lief_nr        IN NUMBER
+--*                pi_split          IN NUMBER
+--*                pi_TYPE           IN VARCHAR2
+--*    Rückgabe  : Bestellnummer
+--*
+--*   Änderungsindex:
+--*   Index  Datum       Name    Beschreibung
+--*   #1     10.02.2009  HKa     Erstellt
+--*   #2     02.03.2012  DCA     defect 12188
+--*   #3     12.03.2014  ShaikN  IM20964259 - PROBLEM TICKET -  TR_MCC, TR_REAL Errors in DSD screen
+--*   #4     22.08.2017  prem    defect 41787 - MCC DE - UFM - BEST_NR_MARKT  
+-- *==============================================================================
+--
+      PRAGMA AUTONOMOUS_TRANSACTION;
+      --
+      l_best_nr        NUMBER (9, 0);
+      l_temp_best_nr   NUMBER (9, 0);
+      --
+      l_last_best_nr   NUMBER (9, 0);
+      --
+      l_today_prefix   NUMBER;
+      --
+      l_today          DATE                        := SYSDATE;
+      --
+      l_row            zb_t_best_nr_pool%ROWTYPE;
+      --
+      l_today_exist    BOOLEAN                     := FALSE;
+      --
+      l_order_no_cnt   NUMBER;
+      --
+      e_error          EXCEPTION;
+      l_chk99series4dsd    varchar2(10) default null; 
+   BEGIN
+      -- Hole Prefix f?r heute
+       IF(pi_type='DSD')THEN
+
+          SELECT TO_NUMBER (   TO_CHAR (pi_bestell_dat, 'Y')
+                            || TO_CHAR (pi_bestell_dat, 'DDD')
+                            || '9'
+                           )
+            INTO l_today_prefix
+            FROM DUAL;
+        else
+            SELECT TO_NUMBER (   TO_CHAR (pi_bestell_dat, 'Y')
+                            || TO_CHAR (pi_bestell_dat, 'DDD')
+                            || '99'
+                           )
+            INTO l_today_prefix
+            FROM DUAL;
+        end if ;
+
+
+      -- Prüfen, ob für den OrderTag bereits eine BestNr vorhanden
+      BEGIN
+      IF(pi_type='DSD')THEN
+         SELECT MAX (a.bestell_nr)
+           INTO l_best_nr
+           FROM zb_t_best_nr_pool a
+              WHERE 1=1
+              and a.type=pi_type
+              and a.hier_lfd = pi_hier_lfd_ma -- added for new hotfix for storewise order number
+              and A.bestell_nr LIKE to_char (l_today_prefix) || '%';
+
+        select trim(substr(l_best_nr,5,2)) into l_chk99series4dsd from dual;
+
+        if (l_chk99series4dsd='99') then
+
+         /* remove DSD condition from query.Because  other types(bbxd,rust,stas) also having '99' series.*/
+
+         SELECT MAX (a.bestell_nr)
+           INTO l_best_nr
+           FROM zb_t_best_nr_pool a
+              WHERE 1=1
+              and A.bestell_nr LIKE to_char (l_today_prefix) || '%';
+
+        end if;
+      ELSE
+              SELECT MAX (a.bestell_nr)
+               INTO l_best_nr
+               FROM zb_t_best_nr_pool a
+          WHERE a.bestell_nr LIKE TO_CHAR (l_today_prefix) || '%'
+          AND a.hier_lfd = pi_hier_lfd_ma;
+          END IF;
+
+         --
+         IF NVL (l_best_nr, -1) = -1
+         THEN
+            RAISE e_error;
+         END IF;
+
+         --
+         l_today_exist := TRUE;
+      EXCEPTION
+         WHEN NO_DATA_FOUND
+         THEN
+         IF(pi_type='DSD')THEN
+            l_best_nr := TO_NUMBER (TO_CHAR (l_today_prefix) || '0001');         
+         else
+         
+            l_best_nr := TO_NUMBER (TO_CHAR (l_today_prefix) || '001');
+         
+         end if;
+         
+         WHEN e_error
+         THEN
+         IF(pi_type='DSD')THEN
+            l_best_nr := TO_NUMBER (TO_CHAR (l_today_prefix) || '0001');         
+         else
+         
+            l_best_nr := TO_NUMBER (TO_CHAR (l_today_prefix) || '001');
+            
+         end if;    
+      END;
+
+      l_last_best_nr := l_best_nr;
+      l_temp_best_nr := l_best_nr;
+
+      -- Es gibt schon eine Bestellnr f?r heute, jetzt pr?fen, ob die anderen Kriterien auch zutrewffen
+      IF l_today_exist
+      THEN
+         BEGIN
+            IF (pi_type = 'BBXD')
+            THEN
+               SELECT MAX (a.bestell_nr)
+                 INTO l_best_nr
+                 FROM zb_t_best_nr_pool a
+              where a.bestell_nr like to_char (l_today_prefix) || '%';
+              
+            elsif    (pi_type = 'DSD') then
+               SELECT MAX (a.bestell_nr)
+                 INTO l_best_nr
+                 FROM zb_t_best_nr_pool a
+                WHERE a.bestell_nr LIKE TO_CHAR (l_today_prefix) || '%'
+                  AND a.hier_lfd_vl = pi_hier_lfd_vl
+                  AND a.hier_lfd = pi_hier_lfd_ma
+                  AND a.eksd = pi_eksg
+                  AND TRUNC (a.bestell_dat) = TRUNC (pi_bestell_dat)
+                  AND TRUNC (a.liefer_dat) = TRUNC (pi_liefer_dat)
+                  AND a.lief_nr = pi_lief_nr
+                  AND a.SPLIT = pi_split
+                  and nvl(a.projekt_xd_id,-1) = nvl(pi_projekt_xd_id,-1)
+                  and a.type= pi_type;             
+                           
+            else
+               SELECT MAX (a.bestell_nr)
+                 INTO l_best_nr
+                 FROM zb_t_best_nr_pool a
+                WHERE a.bestell_nr LIKE TO_CHAR (l_today_prefix) || '%'
+                  AND a.hier_lfd_vl = pi_hier_lfd_vl
+                  AND a.hier_lfd = pi_hier_lfd_ma
+                  AND a.eksd = pi_eksg
+                  AND TRUNC (a.bestell_dat) = TRUNC (pi_bestell_dat)
+                  AND TRUNC (a.liefer_dat) = TRUNC (pi_liefer_dat)
+                  AND a.lief_nr = pi_lief_nr
+                  AND a.SPLIT = pi_split
+                  and nvl(a.projekt_xd_id,-1) = nvl(pi_projekt_xd_id,-1);
+            END IF;
+
+            --
+            IF NVL (l_best_nr, -1) = -1 THEN
+            l_best_nr := l_last_best_nr + 1;
+            ELSE 
+               l_best_nr := l_best_nr + 1;
+            END IF;
+            IF(l_temp_best_nr >= l_best_nr) THEN
+                l_best_nr :=l_temp_best_nr+1;
+            END IF;
+            --
+         EXCEPTION
+            WHEN NO_DATA_FOUND
+            THEN
+               l_best_nr := l_last_best_nr + 1;
+            WHEN e_error
+            THEN
+               l_best_nr := l_last_best_nr + 1;
+         END;
+      END IF;
+
+      --
+      l_row.bestell_nr := l_best_nr;
+      l_row.hier_lfd_vl := pi_hier_lfd_vl;
+      l_row.hier_lfd := pi_hier_lfd_ma;
+      l_row.eksd := pi_eksg;
+      l_row.bestell_dat := TRUNC (pi_bestell_dat);
+      l_row.liefer_dat := TRUNC (pi_liefer_dat);
+      l_row.lief_nr := pi_lief_nr;
+      l_row.SPLIT := pi_split;
+      l_row.TYPE := pi_type;
+      l_row.lager_lief_nr := pi_lager_lief_nr;
+      l_row.projekt_xd_id := pi_projekt_xd_id;
+
+      BEGIN
+         INSERT INTO zb_t_best_nr_pool
+              VALUES l_row;
+
+         COMMIT;
+      EXCEPTION
+         WHEN OTHERS
+         then
+               zb010k01.log_msg ('GET_NEW_ORDERNUMBER',
+                      'GET_NEW_ORDERNUMBER: '||l_row.bestell_nr||'-' || l_row.hier_lfd ||'-'|| l_row.liefer_dat ||'-'|| l_row.lief_nr || SQLERRM,
+                      'E'
+                     );
+            RAISE;
+      END;
+
+      --
+      if pi_type = 'DSD' then
+        RETURN pi_hier_lfd_ma||l_best_nr;
+      else
+        RETURN l_best_nr;
+      end if;
+   --
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         RAISE;
+   END;                                                 -- GET_NEW_ORDERNUMBER
+   
+   FUNCTION get_order_factor (
+      pi_art_nr     IN   NUMBER,
+      pi_var        IN   NUMBER,
+      pi_gebi_nr    IN   NUMBER,
+      pi_hier_lfd   IN   NUMBER,
+      pi_lief_nr    IN   NUMBER,
+      pi_stichtag   IN   DATE
+   )
+      RETURN NUMBER
+   IS
+--
+      l_found      BOOLEAN;
+      --
+      l_miab       ma_hier_var_ek_gebi_lief_dt.miab_menge%TYPE;
+      l_vielf      ma_hier_var_ek_gebi_lief_dt.vielf_kz%TYPE;
+      --
+      l_stichtag   DATE;
+   --
+   BEGIN
+
+      l_stichtag := NVL (pi_stichtag, TRUNC (SYSDATE));
+
+      get_miab_menge_vielfach (pi_art_nr,
+                               pi_var,
+                               pi_gebi_nr,
+                               pi_hier_lfd,
+                               pi_lief_nr,
+                               pi_stichtag,
+                               l_miab,
+                               l_vielf
+                              );
+      --
+      RETURN l_vielf;
+   --
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         --
+         l_vielf := -1;                      -- negative value indicates error
+         --
+         RETURN l_vielf;
+   --
+   END;                                                      -- GET_ORDER_FACTOR
+--
+PROCEDURE VALIDATE_DC_DEL_DATE(PI_DC IN NUMBER, PI_STORE_ORD_DATE IN DATE, PI_DC_DEL_DATE IN DATE, PO_VALID_DATE OUT DATE)
+IS
+l_close_on_sat number := 1;
+l_close_on_sun number := 1; 
+l_close_on_hol number := 1;
+l_holday_count number := 0;
+l_del_date date;
+l_valid_date boolean default false;
+l_is_holiday boolean default false;
+l_new_del_date date;
+l_corr_leadtime number := c02k01.C02P02_GET_PAR_N('ZB','CORRECTION_LEADTIME_BBXD',0);
+begin
+l_del_date := pi_dc_del_date;
+l_new_del_date := pi_dc_del_date;
+begin
+select close_on_sat, close_on_sun, close_on_hol
+  into l_close_on_sat, l_close_on_sun, l_close_on_hol
+  from zb_laeger l
+ where l.lief_nr = pi_dc
+   and rownum < 2;
+exception
+  when no_data_found then
+    ZB010K01.LOG_MSG ('GET_DC_DEL_DATE', 'GET_DC_DEL_DATE: DC Not found '||pi_dc||';' || pi_dc_del_date ||';' || SQLERRM, 'E' );
+end;
+-- excluding the lead time
+-- l_del_date := l_del_date+l_corr_leadtime;
+while l_del_date >= trunc(PI_STORE_ORD_DATE) loop
+  if not l_valid_date and to_char(l_del_date, 'd') = 1 then
+      if l_close_on_sun = 0 then
+         l_new_del_date := l_del_date;
+         l_valid_date := true;
+         exit;
+      else
+         l_valid_date := false;
+         l_del_date := l_del_date-1;
+         l_holday_count := 0;
+         l_valid_date := false;
+      end if;
+  end if;
+  if not l_valid_date and to_char(l_del_date, 'd') = 7 then
+      if l_close_on_sat = 0 then
+         l_new_del_date := l_del_date;
+         l_valid_date := true;
+         exit;
+      else
+         l_valid_date := false;
+         l_del_date := l_del_date-1;
+         l_holday_count := 0;
+         l_valid_date := false;
+      end if;
+  end if;
+begin
+  select count(1)
+    into l_holday_count
+    from rt_feiertage 
+   where feiertag  = trunc(l_del_date)
+     and trunc(l_del_date) between gueltig_ab and gueltig_bis
+     and rownum < 2;
+exception
+  when no_data_found then
+    ZB010K01.LOG_MSG ('GET_DC_DEL_DATE', 'GET_DC_DEL_DATE: Holidays not defined for '||pi_dc||';' || pi_dc_del_date ||';' || SQLERRM, 'E' );
+end;
+  if l_holday_count > 0 then
+    if l_close_on_hol = 0 then
+       l_new_del_date := l_del_date;
+       exit;
+    else
+      l_valid_date := false;
+      l_del_date := l_del_date-1;
+      l_holday_count := 0;
+      l_valid_date := false;
+    end if;
+  else
+      l_new_del_date := l_del_date;
+      exit;
+  end if;
+  if l_del_date <= pi_store_ord_date then
+    l_new_del_date := pi_store_ord_date;
+    EXIT;
+  end if;  
+end loop;
+po_valid_date := l_new_del_date;
+exception
+  WHEN OTHERS THEN
+--  DBMS_OUTPUT.PUT_LINE('Exception = ' ||SQLCODE ||'-'||SQLERRM);
+  ZB010K01.LOG_MSG ('VALIDATE_DC_DEL_DATE', 'VALIDATE_DC_DEL_DATE: '||pi_dc||';' || pi_dc_del_date ||';' || SQLERRM, 'E' );
+end VALIDATE_DC_DEL_DATE;
+
+function GET_DC_DEL_DATE(pi_dc in number, pi_order_date in date, pi_del_date in date) return date
+is
+l_close_on_sat number := 1;
+l_close_on_sun number := 1;
+l_close_on_hol number := 1;
+l_holday_count number := 0;
+l_del_date date;
+l_valid_date boolean default false;
+l_is_holiday boolean default false;
+l_new_del_date date;
+l_corr_leadtime number := c02k01.C02P02_GET_PAR_N('ZB','CORRECTION_LEADTIME_BBXD',0);
+begin
+l_del_date := pi_del_date;
+l_new_del_date := pi_del_date;
+begin
+select close_on_sat, close_on_sun, close_on_hol
+  into l_close_on_sat, l_close_on_sun, l_close_on_hol
+  from zb_laeger l
+ where l.lief_nr = pi_dc
+   and rownum < 2;
+exception
+  when no_data_found then
+    DBMS_OUTPUT.PUT_LINE('Exception = DC Not Found ' ||SQLCODE ||'-'||SQLERRM);
+    ZB010K01.LOG_MSG ('GET_DC_DEL_DATE', 'GET_DC_DEL_DATE: DC Not found '||pi_dc||';' || pi_order_date ||';' || pi_del_date ||';' || SQLERRM, 'E' );
+end;
+-- excluding the lead time
+l_del_date := l_del_date+l_corr_leadtime;
+while l_del_date >= pi_order_date loop
+  if not l_valid_date and to_char(l_del_date, 'd') = 1 then
+      if l_close_on_sun = 0 then
+         l_new_del_date := l_del_date;
+         l_valid_date := true;
+      else
+         l_valid_date := false;
+         l_del_date := l_del_date-1;
+         l_holday_count := 0;
+         l_valid_date := false;
+      end if;
+  end if;
+  if not l_valid_date and to_char(l_del_date, 'd') = 7 then
+      if l_close_on_sat = 0 then
+         l_new_del_date := l_del_date;
+         l_valid_date := true;
+      else
+         l_valid_date := false;
+         l_del_date := l_del_date-1;
+         l_holday_count := 0;
+         l_valid_date := false;
+      end if;
+  end if;
+begin
+  select count(1)
+    into l_holday_count
+    from rt_feiertage 
+   where feiertag  = trunc(l_del_date)
+     and trunc(l_del_date) between gueltig_ab and gueltig_bis
+     and rownum < 2;
+exception
+  when no_data_found then
+    DBMS_OUTPUT.PUT_LINE('Exception = Holidays not defined for ' ||SQLCODE ||'-'||SQLERRM);
+     ZB010K01.LOG_MSG ('GET_DC_DEL_DATE', 'GET_DC_DEL_DATE: Holidays not defined for '||pi_dc||';' || pi_order_date ||';' || pi_del_date ||';' || SQLERRM, 'E' );
+end;
+  if l_holday_count > 0 then
+    if l_close_on_hol = 0 then
+       l_new_del_date := l_del_date;
+       exit;
+    else
+      l_valid_date := false;
+      l_del_date := l_del_date-1;
+      l_holday_count := 0;
+      l_valid_date := false;
+    end if;
+  else
+      l_new_del_date := l_del_date;
+      exit;
+  end if;
+  if l_del_date <= pi_order_date then
+    l_new_del_date := pi_order_date;
+    exit;
+  end if;
+end loop;
+return l_new_del_date;
+exception
+  when others then
+  DBMS_OUTPUT.PUT_LINE('Exception = ' ||SQLCODE ||'-'||SQLERRM);
+  ZB010K01.LOG_MSG ('GET_DC_DEL_DATE', 'GET_DC_DEL_DATE: '||pi_dc||';' || pi_order_date ||';' || pi_del_date ||';' || SQLERRM, 'E' );
+  return pi_del_date;
+end;
+FUNCTION GET_RUSH_LIEFDAT(PI_DATE IN DATE, PI_LIEF_NR IN NUMBER, PI_PROJEKT_XD_ID IN NUMBER DEFAULT NULL, pi_dc in number default null, pi_art_nr in number default null) return date -- zb020k01.TAB_DATE
+is
+cursor c_os_schedule is
+  SELECT DISTINCT 
+        W.HIER_LFD ,
+        d.lief_nr,
+        ma.lief_nr lager_lief_nr,
+        pa.projekt_xd_id,
+        os.HOLIDAY_KZ,
+        w.best_schema_xd_id,
+        W.BEST_SCHEMA_HIER_LIEF_WO_XD_ID SCHEDULE_ID,
+        w.LIEFERZEIT1,
+        w.KZ_BESTELLTAG_MO,
+        w.LIEFERZEIT1_MO,
+        w.KZ_BESTELLTAG_di,
+        w.LIEFERZEIT1_di ,
+        w.KZ_BESTELLTAG_mi,
+        w.LIEFERZEIT1_mi,
+        w.KZ_BESTELLTAG_do,
+        w.LIEFERZEIT1_do,
+        w.KZ_BESTELLTAG_fr,
+        w.LIEFERZEIT1_fr,
+        w.KZ_BESTELLTAG_sa,
+        w.LIEFERZEIT1_sa,
+        w.KZ_BESTELLTAG_so,
+        w.LIEFERZEIT1_so
+   FROM zb_best_schema_hier_lief_wo_xd w,
+        ma_hier_var_gebi_lief_dat d,
+        zb_best_schema_artikel_xd sa,
+        zb_best_schema_xd os,
+        zb_projektartikel_xd pa,
+        zb_ma_nww_aufl_dat ma
+  WHERE 1       = 1
+    AND d.art_nr  = sa.art_nr
+    AND d.var     = sa.var
+    AND d.gebi_nr = sa.gebi_nr
+    AND d.art_nr  = pa.art_nr
+    AND d.var     = pa.var
+    AND d.gebi_nr = pa.gebi_nr
+    AND d.art_nr  = ma.art_nr
+    AND d.var     = ma.var
+    AND d.gebi_nr = ma.ek_gebi_nr
+    AND os.best_schema_xd_id=sa.best_schema_xd_id
+    and os.best_schema_xd_id=w.best_schema_xd_id
+    AND TRUNC(PI_DATE) BETWEEN os.gueltig_ab AND os.gueltig_bis
+    AND TRUNC(PI_DATE) BETWEEN d.gueltig_ab AND d.gueltig_bis
+    AND TRUNC(PI_DATE) BETWEEN sa.gueltig_ab AND sa.gueltig_bis  --- del_day from value
+    AND TRUNC(PI_DATE) BETWEEN pa.gueltig_ab AND pa.gueltig_bis
+    and trunc(pi_date) between ma.gueltig_ab and ma.gueltig_bis
+    AND w.best_schema_xd_id = sa.best_schema_xd_id
+    AND w.hier_lfd IN (SELECT hier_lfd FROM zb_vl WHERE kz_aktiv=1 AND sub_in_hier_lfd IS NULL)
+    AND d.sperr_stat   = 0
+    AND D.LIEF_NR = PI_LIEF_NR
+    AND d.lief_nr not IN (SELECT l.lief_nr FROM zb_laeger l)
+    AND ma.lief_nr IN (SELECT l.lief_nr FROM zb_laeger l)
+    and ( ma.lief_nr = pi_dc or pi_dc is null)
+    and ( pa.projekt_xd_id = PI_PROJEKT_XD_ID or PI_PROJEKT_XD_ID is null)
+    and (d.art_nr = pi_art_nr  or pi_art_nr is null)
+  order by w.LIEFERZEIT1; 
+  L_ORDER_DATE DATE;
+  L_DEL_DATE DATE;
+  L_CHK_DATE DATE;
+  l_del_dates zb020k01.TAB_DATE;
+  l_dat_tbl DATE;
+  l_idx number := 0;
+  L_least_DEL_DATE DATE;
+  arr tt_name;
+  lcount NUMBER:=0;
+BEGIN
+FOR I IN C_os_schedule LOOP
+  L_ORDER_DATE := trunc(pi_date) - I.LIEFERZEIT1;
+  l_chk_date := L_ORDER_DATE ;
+  while l_chk_date between L_ORDER_DATE and pi_date loop
+  L_DEL_DATE := ZB020K01.GET_LIEF_DAT
+                     (l_chk_date,
+                     I.LIEFERZEIT1,
+                     i.kz_bestelltag_mo,
+                     I.LIEFERZEIT1_MO,
+                     I.KZ_BESTELLTAG_DI,
+                     I.LIEFERZEIT1_DI,
+                     I.KZ_BESTELLTAG_MI,
+                     I.LIEFERZEIT1_MI,
+                     I.KZ_BESTELLTAG_DO,
+                     I.LIEFERZEIT1_DO,
+                     I.KZ_BESTELLTAG_FR,
+                     I.LIEFERZEIT1_FR,
+                     I.KZ_BESTELLTAG_SA,
+                     I.LIEFERZEIT1_SA,
+                     I.KZ_BESTELLTAG_SO,
+                     i.lieferzeit1_so,
+                     i.hier_lfd,
+                     NULL
+                    );
+  if L_DEL_DATE is not null then
+    IF L_DEL_DATE >= TRUNC(PI_DATE) THEN
+      IF L_DEL_DATE = TRUNC(PI_DATE) THEN
+       l_del_dates(l_idx) := L_DEL_DATE;
+        L_CHK_DATE := L_CHK_DATE+1;
+        RETURN l_del_date;
+      ELSE
+        l_del_dates(l_idx) := L_DEL_DATE;
+        l_idx := l_idx+1;
+        l_chk_date := l_chk_date+1;
+      end if;
+    ELSE
+      L_CHK_DATE := L_CHK_DATE+1;
+    end if;
+  else
+    L_CHK_DATE := L_CHK_DATE+1;
+  end if;
+  END loop;
+END LOOP;
+  select *  bulk collect into arr from table (l_del_dates) order by 1 nulls last;
+  select min(column_value)
+  into   L_least_DEL_DATE 
+  from   table(arr);
+ IF L_least_DEL_DATE IS NULL THEN
+ return pi_date;
+ ELSE
+return L_least_DEL_DATE;
+END IF;
+EXCEPTION
+WHEN OTHERS THEN
+ return pi_date;
+end GET_RUSH_LIEFDAT;
+
+FUNCTION GET_LIEFDAT(PI_DATE IN DATE, PI_ART_NR IN NUMBER, PI_VAR IN NUMBER, PI_GEBI_NR IN NUMBER) return date
+is
+cursor c_os_schedule is
+  select distinct 
+        PA.PROJEKT_XD_ID,
+        W.HIER_LFD ,
+        nvl(os.HOLIDAY_KZ,0) HOLIDAY_KZ,
+        w.best_schema_xd_id,
+        W.BEST_SCHEMA_HIER_LIEF_WO_XD_ID SCHEDULE_ID,
+        w.LIEFERZEIT1,
+        w.KZ_BESTELLTAG_MO,
+        w.LIEFERZEIT1_MO,
+        w.KZ_BESTELLTAG_di,
+        w.LIEFERZEIT1_di ,
+        w.KZ_BESTELLTAG_mi,
+        w.LIEFERZEIT1_mi,
+        w.KZ_BESTELLTAG_do,
+        w.LIEFERZEIT1_do,
+        w.KZ_BESTELLTAG_fr,
+        w.LIEFERZEIT1_fr,
+        w.KZ_BESTELLTAG_sa,
+        w.LIEFERZEIT1_sa,
+        w.KZ_BESTELLTAG_so,
+        w.LIEFERZEIT1_so
+   FROM zb_best_schema_hier_lief_wo_xd w,
+        zb_best_schema_artikel_xd sa,
+        zb_best_schema_xd os,
+        zb_projektartikel_xd pa,
+        zb_ma_nww_aufl_dat ma
+  WHERE 1       = 1
+    AND ma.art_nr  = pa.art_nr
+    and MA.VAR     = PA.VAR
+    AND ma.ek_gebi_nr = pa.gebi_nr
+    AND os.best_schema_xd_id=sa.best_schema_xd_id
+    and os.best_schema_xd_id=w.best_schema_xd_id
+    AND TRUNC(PI_DATE) BETWEEN os.gueltig_ab AND os.gueltig_bis
+    AND TRUNC(PI_DATE) BETWEEN sa.gueltig_ab AND sa.gueltig_bis  --- del_day from value
+    AND TRUNC(PI_DATE) BETWEEN pa.gueltig_ab AND pa.gueltig_bis
+    and trunc(PI_DATE) between ma.gueltig_ab and ma.gueltig_bis
+    AND w.best_schema_xd_id = sa.best_schema_xd_id
+    AND w.hier_lfd IN (SELECT hier_lfd FROM zb_vl WHERE kz_aktiv=1 AND sub_in_hier_lfd IS NULL)
+    and MA.LIEF_NR in (select L.LIEF_NR from ZB_LAEGER L)
+    and PA.art_nr = pi_art_nr
+    and pa.var = pi_var
+    and pa.gebi_nr = pi_gebi_nr 
+  order by w.LIEFERZEIT1; 
+  
+  L_ORDER_DATE DATE;
+  L_DEL_DATE DATE;
+  L_CHK_DATE DATE;
+
+  l_del_dates zb020k01.TAB_DATE;
+  l_dat_tbl DATE;
+  l_idx number := 0;
+
+  L_least_DEL_DATE DATE;
+  
+  arr tt_name;
+  lcount NUMBER:=0;
+  
+BEGIN
+
+FOR I IN c_os_schedule LOOP
+  begin
+  L_ORDER_DATE := trunc(pi_date) - I.LIEFERZEIT1;
+  
+  l_chk_date := L_ORDER_DATE ;
+  
+  while l_chk_date between L_ORDER_DATE and pi_date loop
+ 
+  L_DEL_DATE := ZB020K01.GET_LIEF_DAT
+                     (l_chk_date,
+                     I.LIEFERZEIT1,
+                     i.kz_bestelltag_mo,
+                     I.LIEFERZEIT1_MO,
+                     I.KZ_BESTELLTAG_DI,
+                     I.LIEFERZEIT1_DI,
+                     I.KZ_BESTELLTAG_MI,
+                     I.LIEFERZEIT1_MI,
+                     I.KZ_BESTELLTAG_DO,
+                     I.LIEFERZEIT1_DO,
+                     I.KZ_BESTELLTAG_FR,
+                     I.LIEFERZEIT1_FR,
+                     I.KZ_BESTELLTAG_SA,
+                     I.LIEFERZEIT1_SA,
+                     I.KZ_BESTELLTAG_SO,
+                     i.lieferzeit1_so,
+                     i.hier_lfd,
+                     NULL
+                    );
+
+  if L_DEL_DATE is not null then
+    IF L_DEL_DATE >= TRUNC(pi_date) THEN
+      IF L_DEL_DATE = TRUNC(pi_date) THEN
+       l_del_dates(l_idx) := L_DEL_DATE;
+        L_CHK_DATE := L_CHK_DATE+1;
+         return l_del_date;
+      else
+        l_del_dates(l_idx) := L_DEL_DATE;
+        l_idx := l_idx+1;
+        l_chk_date := l_chk_date+1;
+      end if;
+    ELSE
+      L_CHK_DATE := L_CHK_DATE+1;
+    end if;
+  else
+    L_CHK_DATE := L_CHK_DATE+1;
+  end if;
+  END loop;
+
+exception 
+when no_data_found then
+     null;
+when others then
+ dbms_output.put_line('err : ' || sqlerrm);
+      end;
+END LOOP;
+
+  select *  bulk collect 
+    into arr 
+    from table (l_del_dates) 
+   order by 1 nulls last;
+
+  select min(column_value)
+    into L_least_DEL_DATE 
+    from table(arr);
+  
+  IF L_least_DEL_DATE IS NULL THEN
+
+      return pi_date;
+
+  ELSE
+
+    return L_least_DEL_DATE;
+
+  END IF;
+
+EXCEPTION
+WHEN OTHERS THEN
+  ZB010K01.LOG_MSG ('GET_LIEFDAT', 'GET_LIEFDAT: ' || SQLERRM, 'E' );
+
+ return pi_date;
+
+end GET_LIEFDAT;
+--------------------------------------------------------------------------------------------
+FUNCTION get_delivery_PREORDER (
+    pi_date    DATE,
+    pi_art_nr  IN NUMBER,
+    pi_var     IN NUMBER,
+    pi_gebi_nr IN NUMBER
+)
+    RETURN DATE
+IS
+ CURSOR c_os_schedule IS
+    SELECT DISTINCT
+        PA.PROJEKT_XD_ID,
+        W.HIER_LFD,
+        nvl(os.HOLIDAY_KZ, 0) HOLIDAY_KZ,
+        w.best_schema_xd_id,
+        W.BEST_SCHEMA_HIER_LIEF_WO_XD_ID SCHEDULE_ID,
+        w.LIEFERZEIT1,
+        w.KZ_BESTELLTAG_MO,
+        w.LIEFERZEIT1_MO,
+        w.KZ_BESTELLTAG_di,
+        w.LIEFERZEIT1_di,
+        w.KZ_BESTELLTAG_mi,
+        w.LIEFERZEIT1_mi,
+        w.KZ_BESTELLTAG_do,
+        w.LIEFERZEIT1_do,
+        w.KZ_BESTELLTAG_fr,
+        w.LIEFERZEIT1_fr,
+        w.KZ_BESTELLTAG_sa,
+        w.LIEFERZEIT1_sa,
+        w.KZ_BESTELLTAG_so,
+        w.LIEFERZEIT1_so
+    FROM
+        zb_best_schema_hier_lief_wo_xd w,
+        zb_best_schema_artikel_xd      sa,
+        zb_best_schema_xd              os,
+        zb_projektartikel_xd           pa,
+        zb_ma_nww_aufl_dat             ma
+    WHERE
+            1 = 1
+        AND ma.art_nr = pa.art_nr
+        AND MA.VAR = PA.VAR
+        AND ma.ek_gebi_nr = pa.gebi_nr
+        AND sa.art_nr = pa.art_nr
+        AND sa.var = pa.var
+        AND sa.gebi_nr = pa.gebi_nr
+        AND os.best_schema_xd_id = sa.best_schema_xd_id
+        AND os.best_schema_xd_id = w.best_schema_xd_id
+        AND TRUNC(PI_DATE) BETWEEN os.gueltig_ab AND os.gueltig_bis
+        AND TRUNC(PI_DATE) BETWEEN sa.gueltig_ab AND sa.gueltig_bis
+        AND TRUNC(PI_DATE) BETWEEN pa.gueltig_ab AND pa.gueltig_bis
+        AND TRUNC(PI_DATE) BETWEEN ma.gueltig_ab AND ma.gueltig_bis
+        AND w.best_schema_xd_id = sa.best_schema_xd_id
+        AND w.hier_lfd IN (
+            SELECT
+                hier_lfd
+            FROM
+                zb_vl
+            WHERE
+                    kz_aktiv = 1
+                AND sub_in_hier_lfd IS NULL
+        )
+        AND MA.LIEF_NR IN (
+            SELECT
+                L.LIEF_NR
+            FROM
+                ZB_LAEGER L
+        )
+        AND PA.art_nr = pi_art_nr
+        AND pa.var = pi_var
+        AND pa.gebi_nr = pi_gebi_nr
+    ORDER BY
+        w.LIEFERZEIT1;
+
+    l_lief_dat_1         DATE;
+    l_lief_dat_2         DATE; 
+    l_lief_dat_naechst   DATE;
+    l_rc                 VARCHAR2(512);
+    l_sqlerrm            VARCHAR2(512);
+    E_ERROR              EXCEPTION;
+    l_order_date         DATE;
+    l_chk_date           DATE;
+    l_start_date_limit   DATE; 
+    l_runnabledays       zb450k01.tbl_runtype;
+    l_first_future_date  DATE := NULL; 
+
+BEGIN
+      IF pi_date IS NULL OR pi_art_nr IS NULL OR pi_var IS NULL OR pi_gebi_nr IS NULL THEN
+        RETURN NULL;
+    END IF;
+
+    FOR I IN c_os_schedule LOOP
+        BEGIN
+            L_ORDER_DATE := TRUNC(pi_date) - I.LIEFERZEIT1;
+            l_start_date_limit := L_ORDER_DATE - 15;
+            l_chk_date := L_ORDER_DATE;
+            l_first_future_date := NULL; -- Reset for each schedule item
+
+            LOOP
+                ZB450K01.get_delivery_dates(l_chk_date, I.HIER_LFD, I.SCHEDULE_ID, l_lief_dat_1, l_lief_dat_2,
+                                            l_lief_dat_naechst, l_rc, NULL, l_runnabledays);
+
+                IF l_rc IS NOT NULL THEN
+                    RAISE E_ERROR;
+                END IF;
+
+                IF l_lief_dat_1 IS NOT NULL THEN
+                    -- A valid delivery date was found.
+                    
+                    IF l_lief_dat_1 <= TRUNC(pi_date) THEN
+                 
+                        RETURN l_lief_dat_1;
+                    ELSIF l_first_future_date IS NULL THEN
+                      
+                        l_first_future_date := l_lief_dat_1;
+                    END IF;
+                    
+                                    
+                END IF; -- End of IF l_lief_dat_1 IS NOT NULL
+
+                -- Check exit condition for the inner LOOP
+                IF l_chk_date <= l_start_date_limit THEN
+                    EXIT;
+                END IF;
+                
+                -- Decrement the check date for the next iteration
+                l_chk_date := l_chk_date - 1;
+
+            END LOOP; -- End of inner manual LOOP
+
+           
+        EXCEPTION
+            WHEN E_ERROR THEN
+                    CONTINUE; 
+                WHEN OTHERS THEN
+                    l_sqlerrm := SQLERRM;
+                    CONTINUE;
+            END;
+     
+    END LOOP; -- End of FOR I IN c_os_schedule LOOP
+
+    
+    RETURN NULL;
+
+EXCEPTION
+
+    WHEN OTHERS THEN
+     l_sqlerrm := SQLERRM;
+     RETURN NULL;
+END get_delivery_preorder;
+------------------------------------------------------------------------------
+
+FUNCTION GET_LIEFDATS_LIST(PI_START_DATE IN DATE,PI_END_DATE IN DATE, PI_ART_NR IN NUMBER, PI_VAR IN NUMBER, PI_GEBI_NR IN NUMBER) return varchar2
+is
+  l_date date;
+  l_dates_list varchar2(500) := null;
+  r_date  date;
+begin
+  
+  r_date := trunc(PI_START_DATE);
+  
+  while r_date between trunc(PI_START_DATE) and trunc(PI_END_DATE) loop
+  
+    l_date := zb020k01.get_delivery_preorder(r_date, PI_ART_NR,PI_VAR, PI_GEBI_NR);
+    
+    if r_date = trunc(PI_START_DATE) then
+      l_dates_list := to_char(l_date,'dd.mm.yyyy');
+    else
+      l_dates_list := l_dates_list || ',' || to_char(l_date,'dd.mm.yyyy');
+    end if;
+
+    r_date := r_date +1;
+  end loop;
+
+    return l_dates_list;
+
+exception
+  when others then
+  ZB010K01.LOG_MSG ('GET_LIEFDATS_LIST', 'GET_LIEFDATS_LIST: ' || SQLERRM, 'E' );
+    return PI_START_DATE;
+end GET_LIEFDATS_LIST;
+
+END zb020k01;
+/

@@ -1,0 +1,59 @@
+CREATE OR REPLACE PACKAGE ZB200K00
+  IS
+--------------------------------------------------------------------------------
+-- PACKAGE ZB100K00
+--------------------------------------------------------------------------------
+--Date          Version             Author      Change Source   Description  
+--              (Rel.Index)                     (demand/defect/
+--                                              IM Number)
+-- -----------  ------------------  ----------  --------------  ----------------
+-- 21.05.2008                       Ch.Telle                    First release 
+-- 20.09.2011                       D.Caumanns                  added column kz_auto_stock_vert
+-- 08.03.2012                       D.Caumanns                  removed column kz_auto_stock_vert, added column kz_sortiment_typ
+-- 26.08.2014   14.2.200.1          G.Ionete    1EGT178481      Enhancemant of dialogue SO (pal.-fact.): drop column pal_faktor 
+--------------------------------------------------------------------------------
+--
+--
+ -------------------------------------------------------------------------------
+--
+-- Function kopiere_projekt
+--
+-- Kopiert ein gesamtes Projekt
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure
+-- .            1 = success
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--
+-- Procedure projekt_status
+--
+-- Setzt Projektstatus auf in Work, wenn die Projektperiode begonnen hat.
+-- Setzz Projektstatus auf in Closed, wenn die Projektperiode zu Ende ist
+--------------------------------------------------------------------------------
+   FUNCTION kopiere_projekt (
+      pi_quell_id              IN       zb_projekte_XD.projekt_XD_id%TYPE, -- Quell Projekt Id
+      pv_pers_nr               IN       zb_projekte_XD.einkaeufer_id%TYPE, -- Personen Nr. des Users
+      pv_name_neu              IN       zb_projekte_XD.projekt_name%TYPE, -- Projektname Kopie
+      pd_proj_start            IN       zb_projekte_XD.zeitr_von%TYPE, -- Projektstart Kopie
+      pd_proj_ende             IN       zb_projekte_XD.zeitr_bis%TYPE,-- Projektende Kopie
+      pi_feiertag_pruefung     IN       zb_projekte_xd.kz_feiertag_pruefung%TYPE, -- Feiertagspruefung 1=ja, 0=nein
+      pi_sortiment_typ         IN       zb_projekte_xd.kz_sortiment_typ%TYPE, -- Typ des Sortiments, 0=nur BBXD, 1=BBXD mit auto stock Verteilung, 2=stock assignment
+      pv_vl_ids                IN       VARCHAR2,  -- id aus zb_vl fuer neue vls,
+      po_errm                  OUT      VARCHAR2, -- Fehlermeldung
+      po_ziel_id               OUT      zb_projekte_xd.projekt_xd_id%TYPE, -- id der Kopie
+      pi_split_allowed         IN      zb_projekte_xd.is_split_allowed%TYPE default 0
+   )
+      RETURN NUMBER;
+   FUNCTION checkOSartikle_validity( 
+        pi_ART_NR       IN  zb_best_schema_artikel_xd.art_nr%TYPE,  -- Artikelnummer
+        pi_VAR_NR       IN  zb_best_schema_artikel_xd.var%TYPE,     -- Variantnummer
+        pi_GEBI         IN  zb_best_schema_artikel_xd.gebi_nr%TYPE, -- Gebindenummer
+        pd_GUELTIG_AB   IN  ZB_PROJEKTARTIKEL_XD.gueltig_ab%TYPE,   -- zu pruefende gueltig ab
+        pd_GUELTIG_BIS  IN  ZB_PROJEKTARTIKEL_XD.gueltig_bis%TYPE)  -- zu pruefende gueltig bis
+      RETURN NUMBER;
+
+    Procedure   projekt_status; 
+
+END; 
+/

@@ -1,0 +1,46 @@
+<html>
+<body>
+	<wicket:panel>
+		<div class="margin1em">
+			<!-- Delivery Day Selection form -->
+			<form wicket:id="form" name="form">
+				<table class="alignleft width98per valigncenter ufmTable" cellpadding="10">
+					<tr class="height35">
+						<td colspan="2" class="width100per" wicket:id="statusWmc">
+						<span class="b"> <wicket:message key="new"></wicket:message></span> <input type="checkbox" wicket:id="new" />&nbsp;&nbsp;&nbsp;&nbsp;
+						<span class="b"> <wicket:message key="open"></wicket:message></span> <input type="checkbox" wicket:id="open" />&nbsp;&nbsp;&nbsp;&nbsp;
+						<span class="b"> <wicket:message key="inWork"></wicket:message></span> <input type="checkbox" wicket:id="inWork" />&nbsp;&nbsp;&nbsp;&nbsp;
+						<span class="b"> <wicket:message key="inPrep"></wicket:message></span> <input type="checkbox" wicket:id="inPrep" />&nbsp;&nbsp;&nbsp;&nbsp; 
+						<span class="b"> <wicket:message key="closed"></wicket:message></span> <input type="checkbox" wicket:id="closed" />
+						</td> 
+					</tr>
+				</table>
+
+				<table class="alignleft width98per valigncenter ufmTable">
+				 	<tr class="height35">
+						<td class="width40per"><span class="b"><wicket:message key="proName"></wicket:message></span></td>
+						<td> <input wicket:id="proName" class="width220px"></input> </td>
+					</tr>
+					
+					<tr class="height35">
+							<td class="width40per"><span class="b"><wicket:message key="selDay"></wicket:message></span></td>
+						 	<td>  <input wicket:id="selDay"></input> </td>
+						</tr>
+				</table>
+				
+				<br />
+				<table class="alignleft width98per valigncenter ufmTable">
+				
+					<tr>
+						<td class="width49per centerAligned"><a href="#" wicket:id="ok"><img src="./img/icons/button_ok.png" /></a> &nbsp;&nbsp; 
+             		<a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a></td>
+					</tr>
+					
+				</table>
+				<br/>
+				<br/>
+			</form>
+		</div>
+	</wicket:panel>
+</body>
+</html>

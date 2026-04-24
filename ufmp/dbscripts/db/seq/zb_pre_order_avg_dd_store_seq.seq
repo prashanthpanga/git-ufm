@@ -1,0 +1,37 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_PRE_ORDER_AVG_DD_STORE_SEQ.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating sequnce  ZB_PRE_ORDER_AVG_DD_STORE_SEQ
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 06.01.2020  20.1.2000   Kalyan          	create ZB_PRE_ORDER_AVG_DD_STORE_SEQ sequence
+
+DECLARE
+    seq_exists BOOLEAN ;
+BEGIN
+     seq_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_sequences WHERE sequence_name = 'ZB_PRE_ORDER_AVG_DD_STORE_SEQ' )   LOOP
+        seq_exists := TRUE;
+    END LOOP;
+    
+    IF seq_exists=FALSE THEN
+						EXECUTE IMMEDIATE '
+						  CREATE SEQUENCE ZB_PRE_ORDER_AVG_DD_STORE_SEQ
+						  INCREMENT BY 1
+						  START WITH 1
+						  MINVALUE 1
+						  MAXVALUE 999999999999999999999999999
+						  NOCYCLE
+						  NOORDER
+						  CACHE 20
+						';
+	
+    END IF;
+END;
+/

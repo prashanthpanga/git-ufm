@@ -1,0 +1,28 @@
+drop table users;
+create table users (
+	 loginname varchar,
+	 name varchar,
+	 firstname varchar,
+	 pwd varchar,
+	 roles integer, 
+	 id  integer     NOT NULL AUTO_INCREMENT PRIMARY KEY );
+
+ insert into users Values( 'mbo', 'Bosten', 'Marcus', 'abc',7, null );
+ insert into users Values( 'mja', 'Jagla', 'Marek', 'abc',7, null );
+  insert into users Values( 'grobi', 'Super', 'Grobi', 'abc',7, null );
+-- truncate table users;
+
+select * from users;
+
+drop table person;
+
+Create table person(
+id integer NOT NULL AUTO_INCREMENT PRIMARY KEY,
+name varchar,
+birthdate Date);
+
+insert into person values (1, 'hein',  '2000-10-07');
+insert into person values (2, 'Jan',  '2000-10-07');
+insert into person values (3, 'Marc',  '2003-01-20');
+
+select * from person;

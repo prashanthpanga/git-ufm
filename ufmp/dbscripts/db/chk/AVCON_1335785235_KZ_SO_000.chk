@@ -1,0 +1,24 @@
+PROMPT ***********************************************************************************************************
+PROMPT * Script HAA.chk
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM --------------------------------------------------------------------------------------------------------------
+REM history
+REM --------------------------------------------------------------------------------------------------------------
+REM date        version     author          short name    description
+REM ----------- ----------- --------------  -----------   --------------------------------------------------------
+REM 19.02.2015  15.1.000    B.Oprea						  Initial creation
+
+PROMPT Alter check constraints on ZB_PROJEKTE_XD
+
+BEGIN
+
+	FOR i IN (SELECT constraint_name FROM all_constraints WHERE table_name = 'ZB_PROJEKTE_XD' AND constraint_type = 'C' AND constraint_name = 'AVCON_1335785235_KZ_SO_000')
+  	LOOP
+ 		EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD DROP CONSTRAINT  '|| i.constraint_name;
+ 	END LOOP;
+	    EXECUTE IMMEDIATE 'ALTER TABLE ZB_PROJEKTE_XD ADD CONSTRAINT AVCON_1335785235_KZ_SO_000 CHECK (KZ_SORTIMENT_TYP IN (0, 1, 2, 3, 4))';
+
+END;
+/

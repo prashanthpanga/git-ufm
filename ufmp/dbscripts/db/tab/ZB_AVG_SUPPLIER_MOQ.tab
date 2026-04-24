@@ -1,0 +1,41 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_AVG_SUPPLIER_MOQ.tab
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_AVG_SUPPLIER_MOQ
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 10.10.2022  22.3.002   Prem             
+
+DECLARE
+    table_exists BOOLEAN ;
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_AVG_SUPPLIER_MOQ' )   LOOP  
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+                       
+          EXECUTE IMMEDIATE '               
+        create table ZB_AVG_SUPPLIER_MOQ(             
+		ART_NR                NUMBER(7)     NOT NULL,
+		VAR                   NUMBER(3)     NOT NULL,
+		GEBI_NR               NUMBER(3)     NOT NULL,
+		LIEF_NR               NUMBER(5,0)   NOT NULL,
+		MOQ                   NUMBER(20,2)  NOT NULL,
+		ERST_PERS_NR          VARCHAR2(36)  NOT NULL,
+		ERST_DAT              DATE          NOT NULL,
+		AEND_PERS_NR          VARCHAR2(36)  NOT NULL,
+		LETZ_AEND_DAT         DATE          NOT NULL
+		                              )';
+          
+   
+    END IF;
+END;
+/

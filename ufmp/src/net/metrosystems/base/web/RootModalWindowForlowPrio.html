@@ -1,0 +1,77 @@
+<html>
+<head>
+<style type="text/css">
+table.roottable1 td, th { 
+    border: 1px solid  #00040a; 
+    text-align: left; 
+    padding: 2px; 
+}</style>
+</head>
+<body>
+<wicket:panel>
+<form wicket:id="Form">
+<div wicket:id="mainwmctable">
+<table class="roottable2" align="center" border="1" width="100%"> <!-- class="ufmTable2"  -->
+<tbody>
+<tr>
+<td style="background-color:#FCC51D;" >
+<h1 align="center">News Center</h1>	
+ <div wicket:id="msg"> 		 	
+ <table class="roottable1" border="1" width="50%" style="float:left" id="pageList">  
+  <thead class="backgroundwhitecolor">
+	     <tr style="height:20px">
+	       <th ><a href="" wicket:id="imgLnk"><span><wicket:message key="PrioLnk"/></span></a></th>
+	       <th><a href="" wicket:id="FromLnk"><span><wicket:message key="FromLnk"/></span></a></th>
+	        <th><a href="" wicket:id="HeadLineLnk"><span><wicket:message key="HeadLnk"/></span></a></th>
+          <!--  <th><a href="" wicket:id="MessageLnk"><span><wicket:message key="MsgLnk"/></span></a></th> -->
+	     </tr>
+	    </thead>
+			  <tbody wicket:id="msgList">	       
+				<tr wicket:id="wmc" valign="top">
+				<td class="imgcell" style="color:black;" width="2%">
+             				<div wicket:id="taffLight" /><!-- class="width10px height10px floatleft paddingleft3pt" -->
+          					  <div style="clear:left;"></div>                                                  
+         			</td>
+					
+				<td width="5%"><span style="font-style: Normal;font-size: 1.1em;color:black;" wicket:id="from"/></td>
+				<td width="23%" style="word-break:break-all;font-size: 1.1em;">
+         			<a href="" wicket:id="messageViewLnk" style="color:black;font-weight:bold;">
+					    	<span wicket:id="headLine"/>
+					 	</a></td>
+					 									 
+			</tr>
+		</tbody>
+			
+    </table>
+    </div>
+    <div wicket:id="msgwmc">
+    <table class="roottable1" width=50%  border="1" style="float:right">
+   
+    <thead class="backgroundwhitecolor">
+     <tr style="height:20px" valign="top">
+     <th><a href="" wicket:id="MessageLnk"><span><wicket:message key="MsgLnk"/></span></a></th> 
+       </tr>
+	    </thead>	  
+	      <tbody wicket:id="msgList">	       
+					<tr class="break-word" valign="top" wicket:id="childwmc">
+			<td  width="70%"><span style="font-style: Normal;font-size: 1.1em;color:black;word-break:breakall;" wicket:id="mesg"/></td>
+			</tr></tbody>
+			</table>
+			</div>
+    </td>
+    </tr>
+   <tr style="height:10px" >
+            <div wicket:id="delbtnwmc">  <td align="center"> <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png"/></a></td></div>
+      </tr>
+         <tr style="height:10px">
+    <div wicket:id="ReadBtnwmc"><td align="right"><input type="submit" value="showRead" wicket:id="showRead">  </td>
+             </div>
+             </tr>
+              
+              </tbody>
+    </table>
+    </div>
+    </form>
+</wicket:panel>
+</body>
+</html>

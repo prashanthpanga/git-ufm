@@ -1,0 +1,1950 @@
+
+CREATE OR REPLACE PACKAGE BODY ZB050K01 IS 
+
+  ------------------------------------------------------------------------------------
+  -- PACKAGE BODY ZB050K01
+  ------------------------------------------------------------------------------------
+  -- Date         Version       Author              Description                      
+  -- -----------  -------       ------------------  ----------------------------------
+  -- 06.04.2009   1.0.000       Stefan Neumann      First release                          
+  -- 22.10.2014   14.2.400.1    B.Oprea             1EGT155780 - UFM Process exclude not operative stores (such as MMS DC, Siebel etc)
+  --                                                Replaced rt_bkz2 with zb_rt_bkz2_view
+  -- 17.12.2014   14.2.400.2    B.Oprea             Reverting changes for 1EGT155780
+  -- 06.01.2015   14.2.400.3    G.Ionete            IM21305246 - Performance - SOQ Report:
+  --                                                - add APPEND hint to all INSERTs
+  --                                                - add hc1_ind04 (repo_nr) index on zb_t_reports_master_xd table
+  --                                                - don't calculate soll_menge_2, soll_menge_3, soll_menge_4 (replace with 0)
+  --                                                - don't calculate akt_menge_2, akt_menge_3, akt_menge_4 (replace with 0)
+  --                                                - update calc_miab_menge column in zb_t_reports_master_xd table
+  -- 13.01.2015   14.2.400.4    G.Ionete            - update akt_menge, ek_preis_eur with bulk collect (to improve performance) in zb050p03_Get_BBxD_Data 
+  --                                                - update akt_menge, ek_preis_eur with bulk collect (to improve performance) in zb050p04_Get_PreOrder_Data         
+  -- 06.04.2015   15.1.200.1    B.Oprea             1EGT155780 - UFM Process exclude not operative stores (such as MMS DC, Siebel etc)
+  --                                                Replaced rt_bkz2 with zb_rt_bkz2_view
+  ------------------------------------------------------------------------------------
+  --
+  -- Accessible parameters (from package specification)
+  -- required as specification parameters by BI Publisher
+  -- psl_repo_nr           Report number, Out value, is set by package logic
+  -- psl_report_selection  Report definition : Allowed values : 'SOQ','DEVLIST','PAXD'
+  -- psl_sales_line        Sales line number
+  -- psl_laeger            laeger number
+  -- psl_eksg_xd_id        Purchase area key from ZB_EKSG_XD
+  -- psl_projekt_xd_id     Project key from ZB_PROJEKTE_XD
+  -- psl_art_nr            List of article numbers (separation by ',',';','-','.' possible)
+  -- psl_lief_nr           List of supplier numbers (separation by ',',';','-','.' possible)
+  -- psl_store             List of store numbers (separation by ',',';','-','.' possible)
+  -- psl_lief_bestell_nr   Order number
+  -- psl_bestell_dat       Order date from
+  -- psl_bestell_dat_bis   Order date to
+  -- psl_liefer_dat        Delivery date from
+  -- psl_liefer_dat_bis    Delivery date to
+  -- psl_page_size         page size (not needed yet)
+  -- psl_language          Language support (default = NULL = C15_DATA_LANGUAGE.BASIS_SPRACHE) for _ML-tables
+  -- psl_date_format       format mask for internationalization support, required by BI Publisher
+  -- psl_orientation       not needed yet (may be used for definition of vertical or horizontal display)
+  -------------------------------------------------------------------------------
+  --
+  -- Accessible functions (from package specification)
+  --
+  -------------------------------------------------------------------------------
+  --
+  -- Function create_Report
+  --
+  -- Creates report data, report parameters can be set manually
+  --------------------------------------------------------------------------------
+  --
+  -- Return code: false = failure
+  -- .            true  = success
+
+  -- Return code NEW: null = failure
+  -- .            repo_number  = success
+  --------------------------------------------------------------------------------
+  --
+  -- Function before_Report
+  --
+  -- Creates report data, used by BI Publisher
+  -- parameters are set in specification by BI Publisher
+  --------------------------------------------------------------------------------
+  --
+  -- Return code: false = failure
+  -- .            true  = success
+  --------------------------------------------------------------------------------
+
+  -- Package body constants
+  pbk_package           CONSTANT VARCHAR2(8) := 'ZB050K01';
+  pbk_version           CONSTANT VARCHAR2(8) := 'V1.0.001';
+  pbk_PreOrderStore     CONSTANT VARCHAR2(8) := 'PreOrdSt';
+  pbk_PreOrderWarehouse CONSTANT VARCHAR2(8) := 'PreOrdWh';
+
+  pbk_BBxDOrder         CONSTANT VARCHAR2(4) := 'BBXD';
+  pbk_RushOrder         CONSTANT VARCHAR2(4) := 'RUSH';
+  pbk_StockDistr        CONSTANT VARCHAR2(4) := 'PRED';
+  pbk_DsdOrder          CONSTANT VARCHAR2(4) := 'DSD';
+
+  pbk_BBxD_UfmPlus_Supp CONSTANT VARCHAR2(4) := 'BBSU';
+  pbk_Rush_UfmPlus_Supp CONSTANT VARCHAR2(4) := 'RUSU';
+  pbk_BBxD_UfmPlus_St   CONSTANT VARCHAR2(4) := 'BBST';
+  pbk_Rush_UfmPlus_St   CONSTANT VARCHAR2(4) := 'RUST';
+  pbk_Stock_UfmPlus     CONSTANT VARCHAR2(4) := 'STOC';
+  pbk_StAss_UfmPlus     CONSTANT VARCHAR2(4) := 'STAS';
+
+  -- Package body variables
+  pbl_mdplus            BOOLEAN := FALSE;
+  pbl_base_language     VARCHAR2(3) := 'ENG';
+
+  pbl_report_selection  VARCHAR2(10);
+--  pbl_sales_line        NUMBER(10);
+  pbl_sales_line        VARCHAR2(10);
+  pbl_laeger             NUMBER(10);
+  pbl_eksg_xd_id        zb_eksg_xd.eksg_xd_id%TYPE;
+  pbl_projekt_xd_id     zb_projekte_xd.projekt_xd_id%TYPE;
+  pbl_art_nr            VARCHAR2(4000);
+  pbl_lief_nr           VARCHAR2(4000);
+  pbl_store             VARCHAR2(4000);
+  pbl_lief_bestell_nr   zb_bestellung.BESTELL_NR%TYPE;
+  pbl_bestell_dat       DATE;
+  pbl_bestell_dat_bis   DATE;
+  pbl_liefer_dat        DATE;
+  pbl_liefer_dat_bis    DATE;
+  pbl_page_size         NUMBER(10);
+  pbl_language          VARCHAR2(3);
+
+  -- Procedure declarations
+  PROCEDURE zb050p00_Init;
+
+  PROCEDURE zb050p02_Validate_Params
+    (pi_report_selection  IN VARCHAR2
+    ,pi_sales_line        IN NUMBER
+    ,pi_laeger            IN NUMBER
+    ,pi_eksg_xd_id        IN zb_eksg_xd.eksg_xd_id%TYPE
+    ,pi_projekt_xd_id     IN zb_projekte_xd.projekt_xd_id%TYPE
+    ,pi_art_nr            IN VARCHAR2
+    ,pi_lief_nr           IN VARCHAR2
+    ,pi_store             IN VARCHAR2
+    ,pi_lief_bestell_nr   IN zb_bestellung.BESTELL_NR%TYPE
+    ,pi_bestell_dat       IN DATE
+    ,pi_bestell_dat_bis   IN DATE
+    ,pi_liefer_dat        IN DATE
+    ,pi_liefer_dat_bis    IN DATE
+    ,pi_page_size         IN NUMBER
+    ,pi_language          IN VARCHAR2);
+
+  PROCEDURE zb050p03_Get_BBxD_Data
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE);
+
+  PROCEDURE zb050p04_Get_PreOrder_Data
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE);
+
+  PROCEDURE zb050p05_Get_MMS_Info
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE);
+
+  PROCEDURE zb050p06_Get_Totals
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE);
+
+  PROCEDURE zb050p07_Ins_Missing_Details
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE);
+
+  PROCEDURE zb050p09_Get_DSD_Data
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE);
+
+  PROCEDURE zb050p10_Get_MMS_Prices
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE);
+
+  PROCEDURE zb050p00_Init
+  IS
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 06.04.2009   Stefan Neumann      creation
+    ------------------------------------------------------------------------
+    --
+    -- Procedure zb050p00_Init
+    --  Initialization of needed values
+    --
+    ------------------------------------------------------------------------
+    -- Parameters : None
+    ------------------------------------------------------------------------
+
+    -- Constants
+    k_module CONSTANT VARCHAR2(61) := 'zb050p00_Init';
+
+  BEGIN
+
+    IF upper(c02k01.C02P01_GET_PAR_C ('GLOBAL', 'MD_PLUS','NO')) = 'YES' THEN
+      pbl_mdplus := TRUE;
+    ELSE
+      pbl_mdplus := FALSE;
+    END IF;
+
+    SELECT sprach_kz
+      INTO pbl_base_language
+      FROM c15_data_languages
+     WHERE basis_sprache = 1;
+
+  EXCEPTION
+    WHEN others THEN
+      pbl_base_language := NULL;
+      pbl_mdplus        := FALSE;
+  END;
+
+  FUNCTION create_Report
+    (pi_report_selection  IN VARCHAR2
+    ,pi_sales_line        IN NUMBER
+    ,pi_laeger            IN NUMBER
+    ,pi_eksg_xd_id        IN zb_eksg_xd.eksg_xd_id%TYPE
+    ,pi_projekt_xd_id     IN zb_projekte_xd.projekt_xd_id%TYPE
+    ,pi_art_nr            IN VARCHAR2
+    ,pi_lief_nr           IN VARCHAR2
+    ,pi_store             IN VARCHAR2
+    ,pi_lief_bestell_nr   IN zb_bestellung.BESTELL_NR%TYPE
+    ,pi_bestell_dat       IN DATE
+    ,pi_bestell_dat_bis   IN DATE
+    ,pi_liefer_dat        IN DATE
+    ,pi_liefer_dat_bis    IN DATE
+    ,pi_page_size         IN NUMBER := 65000
+    ,pi_language          IN VARCHAR2 := NULL)
+  RETURN zb_t_reports_master_xd.repo_nr%TYPE
+  IS
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 06.04.2009   Stefan Neumann      creation
+    -- 31.03.2011   H.Kalk                    update
+    ------------------------------------------------------------------------
+    --
+    -- Function create_Report
+    --  Control flow for creation of reports
+    --
+    ------------------------------------------------------------------------
+    -- pi_report_selection  Report definition : Allowed values : 'SOQ','DEVLIST','PAXD'
+    -- pi_sales_line        Sales line number
+    -- pi_eksg_xd_id        Purchase area key from ZB_EKSG_XD
+    -- pi_projekt_xd_id     Project key from ZB_PROJEKTE_XD
+    -- pi_art_nr            List of article numbers (separation by ',',';','-','.' possible)
+    -- pi_lief_nr           List of supplier numbers (separation by ',',';','-','.' possible)
+    -- pi_store             List of store numbers (separation by ',',';','-','.' possible)
+    -- pi_lief_bestell_nr   Order number
+    -- pi_bestell_dat       Order date from
+    -- pi_bestell_dat_bis   Order date to
+    -- pi_liefer_dat        Delivery date from
+    -- pi_liefer_dat_bis    Delivery date to
+    -- pi_page_size         page size (not needed yet)
+    -- pi_language          Language support (default = NULL = C15_DATA_LANGUAGE.BASIS_SPRACHE) for _ML-tables
+    ------------------------------------------------------------------------
+
+    -- Return code (NEW):   NULL = failure                  -> Report data could not be collected
+    --                              repo_number = success   -> Report data are available in technical tables
+    --------------------------------------------------------------------------------
+
+    -- Constants
+    k_module CONSTANT VARCHAR2(61) := 'create_Report';
+
+    -- Variables
+    l_repo_nr         zb_t_reports_master_xd.repo_nr%TYPE;
+
+  BEGIN
+    zb010k01.log_msg('ZB_REPORTS_XD', 'Start','I');
+
+    -- Check input parameter
+    zb050p02_Validate_Params (pi_report_selection => pi_report_selection
+                             ,pi_sales_line       => pi_sales_line
+                             ,pi_laeger           => pi_laeger
+                             ,pi_eksg_xd_id       => pi_eksg_xd_id
+                             ,pi_projekt_xd_id    => pi_projekt_xd_id
+                             ,pi_art_nr           => pi_art_nr
+                             ,pi_lief_nr          => pi_lief_nr
+                             ,pi_store            => pi_store
+                             ,pi_lief_bestell_nr  => pi_lief_bestell_nr
+                             ,pi_bestell_dat      => pi_bestell_dat
+                             ,pi_bestell_dat_bis  => pi_bestell_dat_bis
+                             ,pi_liefer_dat       => pi_liefer_dat
+                             ,pi_liefer_dat_bis   => pi_liefer_dat_bis
+                             ,pi_page_size        => pi_page_size
+                             ,pi_language         => pi_language);
+
+    SELECT HC1_SEQ02.nextval
+      INTO l_repo_nr
+      FROM dual;
+
+    -- For reports Supplier Order Quantity, Deviation List und PreAllocated XD
+    -- BBXD-Data are needed
+    IF UPPER(pi_report_selection) IN ('SOQ','DEVLIST','PAXD') THEN
+      zb010k01.log_msg('ZB_REPORTS_XD', 'Call Get_BBxD_Data','I');
+      zb050p03_Get_BBxD_Data(pi_repo_nr => l_repo_nr);
+    END IF;
+
+    -- For report Supplier Order Quantity and Deviation List also Preorders are needed
+    IF UPPER(pi_report_selection) IN ('SOQ','DEVLIST') THEN
+      zb010k01.log_msg('ZB_REPORTS_XD', 'Call Get_PreOrder_Data','I');
+      zb050p04_Get_PreOrder_Data(pi_repo_nr => l_repo_nr);
+    END IF;
+
+    -- For report Supplier Order Quantity also DSD is needed
+    IF UPPER(pi_report_selection) IN ('SOQ') THEN
+      zb010k01.log_msg('ZB_REPORTS_XD', 'Call Get_DSD_Data','I');
+      zb050p09_Get_DSD_Data(pi_repo_nr => l_repo_nr);
+    END IF;
+
+    zb010k01.log_msg('ZB_REPORTS_XD', 'Get Remaining Data','I');
+    zb050p05_Get_MMS_Info (pi_repo_nr => l_repo_nr);
+    zb050p06_Get_Totals (pi_repo_nr => l_repo_nr);
+    zb050p07_Ins_Missing_Details  (pi_repo_nr => l_repo_nr);
+
+    psl_repo_nr := l_repo_nr;
+
+    zb010k01.log_msg('ZB_REPORTS_XD', 'Finished','I');
+
+    RETURN l_repo_nr;
+  EXCEPTION
+    WHEN OTHERS THEN
+      -- psl_repo_nr not initialized
+      zb010k01.log_msg('ZB_REPORTS_XD', 'Failure !!!','E');
+      RETURN NULL;
+  END;
+
+
+  PROCEDURE set_report_parameters
+    (pi_report_selection  IN VARCHAR2
+    ,pi_sales_line        IN NUMBER
+    ,pi_laeger            IN NUMBER
+    ,pi_eksg_xd_id        IN zb_eksg_xd.eksg_xd_id%TYPE
+    ,pi_projekt_xd_id     IN zb_projekte_xd.projekt_xd_id%TYPE
+    ,pi_art_nr            IN VARCHAR2
+    ,pi_lief_nr           IN VARCHAR2
+    ,pi_store             IN VARCHAR2
+    ,pi_lief_bestell_nr   IN zb_bestellung.BESTELL_NR%TYPE
+    ,pi_bestell_dat       IN DATE
+    ,pi_bestell_dat_bis   IN DATE
+    ,pi_liefer_dat        IN DATE
+    ,pi_liefer_dat_bis    IN DATE)
+  IS
+        ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 31.03.2011   H.Kalk                      creation
+    ------------------------------------------------------------------------
+    --
+    -- Function set_report_parameters
+    --  Set all needed parameters for report creation
+    --  (former automatically set by BIPublisher)
+    ------------------------------------------------------------------------
+  BEGIN
+        psl_report_selection  := pi_report_selection;
+    psl_sales_line        := pi_sales_line;
+    psl_laeger            := pi_laeger;
+    psl_eksg_xd_id        := pi_eksg_xd_id;
+    psl_projekt_xd_id     := pi_projekt_xd_id;
+    psl_art_nr            := pi_art_nr;
+    psl_lief_nr           := pi_lief_nr;
+    psl_store             := pi_store;
+    psl_lief_bestell_nr   := pi_lief_bestell_nr;
+    psl_bestell_dat       := pi_bestell_dat;
+    psl_bestell_dat_bis   := pi_bestell_dat_bis;
+    psl_liefer_dat        := pi_liefer_dat;
+    psl_liefer_dat_bis    := pi_liefer_dat_bis;
+
+    psl_page_size                   := 65000;
+
+  EXCEPTION
+    WHEN OTHERS THEN
+      zb010k01.log_msg('set_report_parameters', 'Failure !!!','E');
+  END;
+
+
+  PROCEDURE zb050p02_Validate_Params
+    (pi_report_selection  IN VARCHAR2
+    ,pi_sales_line        IN NUMBER
+    ,pi_laeger            IN NUMBER
+    ,pi_eksg_xd_id        IN zb_eksg_xd.eksg_xd_id%TYPE
+    ,pi_projekt_xd_id     IN zb_projekte_xd.projekt_xd_id%TYPE
+    ,pi_art_nr            IN VARCHAR2
+    ,pi_lief_nr           IN VARCHAR2
+    ,pi_store             IN VARCHAR2
+    ,pi_lief_bestell_nr   IN zb_bestellung.BESTELL_NR%TYPE
+    ,pi_bestell_dat       IN DATE
+    ,pi_bestell_dat_bis   IN DATE
+    ,pi_liefer_dat        IN DATE
+    ,pi_liefer_dat_bis    IN DATE
+    ,pi_page_size         IN NUMBER
+    ,pi_language          IN VARCHAR2)
+  IS
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 06.04.2009   Stefan Neumann      creation
+    -- 08.12.2011   Daniel Caumanns     changes for 1EGT 94824
+    ------------------------------------------------------------------------
+    --
+    -- Procedure zb050p02_Validate_Params
+    --  Check parameter for correct values, setting of default values
+    --  and standardize number lists of article, supplier and store
+    --  Procedure set the package body variables which are used later on
+    ------------------------------------------------------------------------
+    -- pi_report_selection  Report definition : Allowed values : 'SOQ','DEVLIST','PAXD'
+    -- pi_sales_line        Sales line number
+    -- pi_eksg_xd_id        Purchase area key from ZB_EKSG_XD
+    -- pi_projekt_xd_id     Project key from ZB_PROJEKTE_XD
+    -- pi_art_nr            List of article numbers (separation by ',',';','-','.' possible)
+    -- pi_lief_nr           List of supplier numbers (separation by ',',';','-','.' possible)
+    -- pi_store             List of store numbers (separation by ',',';','-','.' possible)
+    -- pi_lief_bestell_nr   Order number
+    -- pi_bestell_dat       Order date from
+    -- pi_bestell_dat_bis   Order date to
+    -- pi_liefer_dat        Delivery date from
+    -- pi_liefer_dat_bis    Delivery date to
+    -- pi_page_size         page size (not needed yet)
+    -- pi_language          Language support (default = NULL = C15_DATA_LANGUAGE.BASIS_SPRACHE) for _ML-tables
+    ------------------------------------------------------------------------
+    --
+    -- Return code: None
+    --
+    --------------------------------------------------------------------------------
+
+    -- Constants
+    k_module CONSTANT VARCHAR2(61) := 'zb050p02_Validate_Params';
+
+    FUNCTION replaceLiterals (pi_String IN VARCHAR2) RETURN VARCHAR2
+    IS
+      l_ret_string VARCHAR2(4000) := '#' || pi_String || '#';
+    BEGIN
+      IF pi_string = '' OR pi_string IS NULL THEN
+        l_ret_string := NULL;
+      END IF;
+
+      l_ret_string := REPLACE (l_ret_String, ',', '#');
+      l_ret_string := REPLACE (l_ret_String, ';', '#');
+      l_ret_string := REPLACE (l_ret_String, '.', '#');
+      l_ret_string := REPLACE (l_ret_String, '-', '#');
+      -- To prevent code injection, check if other characters exists except numbers, # and whitespaces
+      IF REPLACE(TRANSLATE(l_ret_string,'0123456789 ','###########'),'#',NULL) IS NOT NULL THEN
+        l_ret_string := NULL;
+      END IF;
+
+      RETURN l_ret_string;
+    END;
+  BEGIN
+
+    pbl_report_selection := pi_report_selection;
+    pbl_eksg_xd_id       := pi_eksg_xd_id;
+    pbl_laeger           := pi_laeger;
+    pbl_projekt_xd_id    := pi_projekt_xd_id;
+    pbl_lief_bestell_nr  := pi_lief_bestell_nr;
+    pbl_bestell_dat      := pi_bestell_dat;
+    pbl_bestell_dat_bis  := pi_bestell_dat_bis;
+    pbl_liefer_dat       := pi_liefer_dat;
+    pbl_liefer_dat_bis   := pi_liefer_dat_bis;
+    pbl_page_size        := pi_page_size;
+    pbl_language         := CASE WHEN pi_language IS NULL THEN pbl_base_language ELSE pi_language END;
+
+    -- Replace literals
+    pbl_art_nr  := replaceLiterals (pi_art_nr);
+    pbl_lief_nr := replaceLiterals (pi_lief_nr);
+    pbl_store   := replaceLiterals (pi_store);
+
+/*
+    -- Refer Sales line (psl_sales line is set with HIER_LFD, but for pbl_sales_line VL value is needed
+    SELECT vl
+      INTO pbl_sales_line
+      FROM rt_vl2
+     WHERE hier_lfd = psl_sales_line
+       AND TRUNC(SYSDATE) BETWEEN gueltig_ab AND gueltig_bis;
+*/
+
+    select listagg(vl, ', ') within group (order by vl)
+      INTO pbl_sales_line
+      from RT_VL2
+     where 1 =1 
+       and HIER_LFD in
+       (select psl_sales_line from DUAL 
+          union
+         select HIER_LFD
+           from ZB_VL
+          where 1 =1
+            And Sub_In_Hier_Lfd = Psl_Sales_Line
+            and kz_aktiv = 1)
+         AND TRUNC(SYSDATE) BETWEEN gueltig_ab AND gueltig_bis; 
+ 
+         
+    -- handle default "0" values => convert to NULL
+    -- NULL values cannot be passed correctly from xls to database
+    IF pi_laeger = 0 THEN
+      pbl_laeger := NULL;
+    END IF;
+    IF pi_eksg_xd_id = 0 THEN
+      pbl_eksg_xd_id := NULL;
+    END IF;
+    IF pi_projekt_xd_id = 0 THEN
+      pbl_projekt_xd_id := NULL;
+    END IF;
+    IF pi_lief_bestell_nr = 0 THEN
+      pbl_lief_bestell_nr := NULL;
+    END IF;
+
+    -- Check date inputs
+    IF pbl_liefer_dat_bis IS NULL and pbl_liefer_dat IS NOT NULL THEN
+      pbl_liefer_dat_bis := pbl_liefer_dat;  -- so that BETWEEN clause can be used
+    END IF;
+
+    IF pbl_bestell_dat IS NULL THEN
+      pbl_bestell_dat := TRUNC(SYSDATE);
+    END IF;
+    IF pbl_bestell_dat_bis IS NULL and pbl_bestell_dat IS NOT NULL THEN
+      pbl_bestell_dat_bis := pbl_bestell_dat;  -- so that BETWEEN clause can be used
+    END IF;
+
+    /* 24.04.2009, SNE : Reset is now done after report creation in before_Report
+                         so that handling of input values is in control of dialog only
+    -- Set all parameters which should not be used by report to NULL
+    IF UPPER(pi_report_selection) = 'DEVLIST' THEN
+      pbl_lief_bestell_nr  := NULL;
+      pbl_lief_nr          := NULL;
+    END IF;
+
+    IF UPPER(pi_report_selection) = 'SOQ' THEN
+      pbl_lief_bestell_nr  := NULL;
+      pbl_liefer_dat       := NULL;
+      pbl_liefer_dat_bis   := NULL;
+      pbl_store            := NULL;
+    END IF;
+
+    IF UPPER(pi_report_selection) = 'PAXD' THEN
+      pbl_eksg_xd_id       := NULL;
+      pbl_projekt_xd_id    := NULL;
+      pbl_art_nr           := NULL;
+      pbl_store            := NULL;
+    END IF;
+    */
+
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_report_selection = ' || psl_report_selection,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_sales_line       = ' || psl_sales_line      ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_laeger           = ' || psl_laeger          ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_eksg_xd_id       = ' || psl_eksg_xd_id      ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_projekt_xd_id    = ' || psl_projekt_xd_id   ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_art_nr           = ' || psl_art_nr          ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_lief_nr          = ' || psl_lief_nr         ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_store            = ' || psl_store           ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_lief_bestell_nr  = ' || psl_lief_bestell_nr ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_bestell_dat      = ' || psl_bestell_dat     ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_bestell_dat_bis  = ' || psl_bestell_dat_bis ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_liefer_dat       = ' || psl_liefer_dat      ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_liefer_dat_bis   = ' || psl_liefer_dat_bis  ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_page_size        = ' || psl_page_size       ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_language         = ' || psl_language        ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'psl_date_format      = ' || psl_date_format     ,'I');
+
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_report_selection = ' || pbl_report_selection,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_sales_line       = ' || pbl_sales_line      ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_laeger           = ' || pbl_laeger          ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_eksg_xd_id       = ' || pbl_eksg_xd_id      ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_projekt_xd_id    = ' || pbl_projekt_xd_id   ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_art_nr           = ' || pbl_art_nr          ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_lief_nr          = ' || pbl_lief_nr         ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_store            = ' || pbl_store           ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_lief_bestell_nr  = ' || pbl_lief_bestell_nr ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_bestell_dat      = ' || pbl_bestell_dat     ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_bestell_dat_bis  = ' || pbl_bestell_dat_bis ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_liefer_dat       = ' || pbl_liefer_dat      ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_liefer_dat_bis   = ' || pbl_liefer_dat_bis  ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_page_size        = ' || pbl_page_size       ,'I');
+    zb010k01.log_msg('ZB_REPORTS_XD', 'pbl_language         = ' || pbl_language        ,'I');
+
+  END;
+
+  PROCEDURE zb050p03_Get_BBxD_Data
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE)
+  IS
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 06.04.2009   Stefan Neumann      creation
+    -- 09.12.2009   Daniel Caumanns     Price update from UFM prices
+    -- 07.07.2010   H.Kalk              Priceupdate Exception because of more than 1 row in subquery IM 1542456
+    -- 09.12.2011   Daniel Caumanns     changes for 1EGT 94824
+    -- 20.02.2012   Daniel Caumanns     defects 11561, 11562
+    -- 22.05.2012   Daniel Caumanns     1EGT 93338 New stock order screen (--> Stock order legacy changes, all reports with new data model)
+    -- 05.06.2012   Daniel Caumanns     defect 13984
+    -- 27.07.2012   Beeram              defect 14840:Stockordres by new Stock orderr screen and Flexible order are not reported by SOQ
+    -- 31.08.2012   M.Freyt             defect 15457 update of actual quantity is finding more than 1 row
+    -- 18.09.2012   Narendranath        IM20442483 BBXD quantities missing when more than one supplier is used for same article
+    -- 18.10.2012   M.Freyt             IM20449244 Articles missing because of wrong joining while changing from old datamodel to new datamodel
+    -- 10.12.2012   Narendranath        IM20510343 BBXD quantities missing when more than one order is used for same article,supplier,order day and delivery day
+    -- 25.01.2013   Manojkumar          defect 17668 Stock orders are not required to show in PAXD report
+    -- 05.03.2013   Manojkumar          defect 16919 System using the stock order for BBXD distribution in SOQ report.
+    -- 26.09.2013   Manojkumar          IM20830054  Rush orders are missing in Soq report
+    ------------------------------------------------------------------------
+    --
+    -- Procedure zb050p03_Get_BBxD_Data
+    --  Get data for BBxD flow
+    --
+    ------------------------------------------------------------------------
+    -- pi_repo_nr  Report number
+    ------------------------------------------------------------------------
+    --
+    -- Return code: None
+    --------------------------------------------------------------------------------
+
+    -- Constants
+    k_module CONSTANT VARCHAR2(61) := 'zb050p03_Get_BBxD_Data';
+
+    -- Variables
+    l_stmt              VARCHAR2(4000);
+    l_ml_table_suffix   VARCHAR2(3) := '_ML';
+
+    l_step  NUMBER;
+    
+    -->IM21305246    
+    TYPE r_tip_rec IS RECORD (repo_master_id NUMBER, hier_lfd NUMBER, akt_menge NUMBER, preis_eur NUMBER);
+    TYPE r_tip_t IS TABLE OF r_tip_rec;
+    l_rec r_tip_t;
+    --<IM21305246    
+  BEGIN
+    l_step := 1;
+
+    -- Main statement for filling table is executed dynamically
+    -- to increase performance, because indexes are used for where-Clause
+    -- when there is no NVL-wrapping
+    l_stmt :=           'INSERT /*+ APPEND */ INTO ZB_T_REPORTS_MASTER_XD';
+    l_stmt := l_stmt || ' (repo_master_id, repo_nr, repo_date, repo_page, bestell_typ';
+    l_stmt := l_stmt || ' , bestell_nr, bestell_xd_id, eksg_xd_id, projekt_xd_id';
+    l_stmt := l_stmt || ' , projektartikel_xd_id, art_nr, var, gebi_nr, lief_nr, subsys_art_nr';
+    l_stmt := l_stmt || ' , liefer_tag, bestell_tag,lager_lief_nr)';
+    l_stmt := l_stmt || 'SELECT NULL repo_master_id, '|| pi_repo_nr ||' repo_nr, sysdate repo_date, TRUNC(ROWNUM/'
+                                                      || pbl_page_size ||')+1 repo_page, ';
+    l_stmt := l_stmt || '   DECODE(bbxd_order_store.bestell_typ, '''|| pbk_BBxD_UfmPlus_St ||''', '''|| pbk_BBxDOrder ||''', '''|| pbk_Rush_UfmPlus_St ||''', '''|| pbk_RushOrder ||''') bestell_typ,';
+    l_stmt := l_stmt || '   NVL(bbxd_order_supplier.bestell_nr,0) bestell_nr, 0 bestell_xd_id, eksg.eksg_xd_id, proj.projekt_xd_id,';
+    l_stmt := l_stmt || '   bbxd_store_distribution_art.projektartikel_xd_id, bbxd_store_distribution_art.art_nr, bbxd_store_distribution_art.var, bbxd_store_distribution_art.gebi_nr, NVL(bbxd_order_supplier.lief_nr, 0), NULL,';
+    l_stmt := l_stmt || '   bbxd_order_store.liefer_dat, bbxd_order_store.bestell_dat,bbxd_order_store.lager_lief_nr';
+    l_stmt := l_stmt || '  FROM zb_bestellung bbxd_order_store';
+    l_stmt := l_stmt || '  JOIN zb_bkz_verteilung bbxd_store_distribution_art ON bbxd_store_distribution_art.tid = bbxd_order_store.tid';
+    l_stmt := l_stmt || '  LEFT JOIN zb_bestellung bbxd_order_supplier ON bbxd_order_supplier.tid = bbxd_store_distribution_art.tid_lief';
+    l_stmt := l_stmt || '  JOIN zb_projektartikel_xd projart ON projart.projektartikel_xd_id = bbxd_store_distribution_art.projektartikel_xd_id';
+    l_stmt := l_stmt || '  JOIN zb_projekte_xd proj ON proj.projekt_xd_id = projart.projekt_xd_id ';
+    l_stmt := l_stmt || '  JOIN zb_eksg_xd eksg ON eksg.eksg_xd_id = proj.eksg_xd_id';
+    l_stmt := l_stmt || ' WHERE 1=1';
+    l_stmt := l_stmt || ' AND bbxd_order_store.bestell_typ IN ('''|| pbk_BBxD_UfmPlus_St ||''', '''|| pbk_Rush_UfmPlus_St ||''') ';
+    l_stmt := l_stmt || ' AND bbxd_order_supplier.bestell_typ <> ''STOC'' '; --17668
+
+    IF pbl_eksg_xd_id IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND eksg.eksg = ' || pbl_eksg_xd_id;    --ATTENTION: puar number in variable pbl_eksg_xd_id
+    END IF;
+    
+    IF pbl_laeger IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND bbxd_order_store.lager_lief_nr = ' || pbl_laeger;
+    END IF;
+
+    IF pbl_projekt_xd_id IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND proj.projekt_xd_id = ' || pbl_projekt_xd_id;
+    END IF;
+
+    IF pbl_art_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND INSTR(''' || pbl_art_nr || ''', ''#''||TO_CHAR(bbxd_store_distribution_art.art_nr)||''#'') > 0 ';
+    END IF;
+
+    IF pbl_lief_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND INSTR(''' || pbl_lief_nr || ''', ''#''||TO_CHAR(bbxd_order_supplier.lief_nr)||''#'') > 0 ';
+    END IF;
+
+    IF pbl_bestell_dat IS NOT NULL AND pbl_bestell_dat_bis IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND bbxd_order_store.bestell_dat BETWEEN TO_DATE(''' || to_char(pbl_bestell_dat,'dd.mm.yyyy')
+                                                                || ''',''dd.mm.yyyy'')'
+                                           || ' AND TO_DATE(''' || TO_CHAR(pbl_bestell_dat_bis,'dd.mm.yyyy')
+                                                                || ''',''dd.mm.yyyy'')';
+    END IF;
+
+    IF pbl_liefer_dat IS NOT NULL AND pbl_liefer_dat_bis IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND bbxd_order_store.liefer_dat BETWEEN TO_DATE(''' || to_char(pbl_liefer_dat,'dd.mm.yyyy')
+                                                               || ''',''dd.mm.yyyy'')'
+                                          || ' AND TO_DATE(''' || TO_CHAR(pbl_liefer_dat_bis,'dd.mm.yyyy')
+                                                               || ''',''dd.mm.yyyy'')';
+    END IF;
+
+    IF pbl_lief_bestell_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND bbxd_order_supplier.bestell_nr = ' || pbl_lief_bestell_nr;
+    END IF;
+
+    l_stmt := l_stmt || ' GROUP BY TRUNC(ROWNUM/'|| pbl_page_size ||')+1, bbxd_order_store.bestell_typ, bbxd_order_supplier.bestell_nr, bbxd_order_supplier.bestellung_xd_id, eksg.eksg_xd_id, proj.projekt_xd_id,';
+    l_stmt := l_stmt || '          bbxd_store_distribution_art.projektartikel_xd_id, bbxd_store_distribution_art.art_nr, bbxd_store_distribution_art.var, bbxd_store_distribution_art.gebi_nr, bbxd_order_supplier.lief_nr, bbxd_order_store.liefer_dat, bbxd_order_store.bestell_dat,bbxd_order_store.lager_lief_nr';
+
+    EXECUTE IMMEDIATE l_stmt;
+
+    l_step := 2;
+
+    UPDATE zb_t_reports_master_xd a
+       SET subsys_art_nr = (SELECT DISTINCT subsys_art_nr
+                              FROM zb_bkz_verteilung b
+                             WHERE a.projektartikel_xd_id = b.projektartikel_xd_id
+                               AND b.subsys_art_nr IS NOT NULL
+                               AND ROWNUM = 1)
+     WHERE repo_nr = pi_repo_nr;
+
+    l_step := 3;
+    -->IM21305246
+    UPDATE zb_t_reports_master_xd repo 
+    SET calc_miab_menge = zb020k01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, repo.lief_nr, repo.liefer_tag) 
+    WHERE repo_nr = pi_repo_nr
+    AND (bestell_typ = pbk_BBxDOrder OR bestell_typ = pbk_RushOrder);
+    --<IM21305246
+    
+    INSERT /*+ APPEND */ INTO zb_t_reports_detail_xd
+      (repo_master_id, hier_lfd, bkz
+      , markt_bestell_art_xd_id
+      , soll_menge_1, soll_menge_2, soll_menge_3, soll_menge_4
+      -->IM21305246
+      , akt_menge_2, akt_menge_3, akt_menge_4
+      --<IM21305246
+      , order_faktor, vielfach_kz, miab_menge)
+    SELECT repo.repo_master_id, store.hier_lfd, store.bkz
+          , NVL(bbxd_store_distribution_art.markt_bestell_art_xd_id,0)
+          , NVL(bbxd_store_distribution_art.soll_menge_1,0)
+          -->IM21305246
+          --, NVL(bbxd_store_distribution_art.soll_menge_2,0), NVL(bbxd_store_distribution_art.soll_menge_3,0), NVL(bbxd_store_distribution_art.soll_menge_4,0)
+          ,0, 0, 0
+          ,0, 0, 0
+          --<IM21305246
+          , bbxd_store_distribution_art.miab_menge, bbxd_store_distribution_art.vielfach_kz
+          -->IM21305246
+          --, ZB020K01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, repo.lief_nr, repo.liefer_tag)
+          , repo.calc_miab_menge
+          --<IM21305246
+      FROM zb_t_reports_master_xd repo,
+        zb_bestellung bbxd_order_store,
+        zb_bestellung bbxd_order_supplier,
+        zb_bkz_verteilung bbxd_store_distribution_art,
+        zb_projekte_xd proj,
+        zb_eksg_xd eksg,
+        zb_rt_bkz2_view store
+     WHERE repo.repo_nr = pi_repo_nr
+        AND bbxd_order_store.tid = bbxd_store_distribution_art.tid
+        AND bbxd_order_supplier.tid(+) = bbxd_store_distribution_art.tid_lief
+        AND bbxd_order_supplier.projekt_xd_id = proj.projekt_xd_id
+        AND proj.eksg_xd_id = eksg.eksg_xd_id
+        AND store.hier_lfd = bbxd_order_store.hier_lfd
+--        AND store.vl                      = pbl_sales_line
+        and store.vl in      (select vl
+                                from RT_VL2
+                               where 1 =1 
+                                 and HIER_LFD in
+                                 (select psl_sales_line from DUAL 
+                                   union
+                                  select HIER_LFD
+                                    from ZB_VL
+                                   where 1 =1
+                                     And Sub_In_Hier_Lfd = Psl_Sales_Line
+                                     and kz_aktiv = 1)
+                                     and TRUNC(sysdate) between GUELTIG_AB and GUELTIG_BIS)
+        AND NVL(store.kz_bkz_art, 0)      = 0
+        AND NVL(store.kz_schliessung, 0)  = 0
+        AND store.kz_wws != 899
+        AND store.bkz != c02k01.C02P02_GET_PAR_N('ZB', 'SIEBEL_STORE', 555)
+        AND TRUNC(sysdate) BETWEEN store.gueltig_ab AND store.gueltig_bis
+        AND bbxd_store_distribution_art.projektartikel_xd_id = repo.projektartikel_xd_id
+        AND bbxd_order_supplier.liefer_dat = repo.liefer_tag
+        AND bbxd_order_supplier.bestell_nr = repo.bestell_nr
+        AND bbxd_order_store.bestell_dat = repo.bestell_tag
+        AND bbxd_order_supplier.bestell_typ <> pbk_Stock_UfmPlus
+        AND bbxd_order_supplier.bestell_typ = DECODE(repo.bestell_typ, pbk_BBxDOrder, pbk_BBxD_UfmPlus_Supp, pbk_RushOrder, pbk_Rush_UfmPlus_Supp)
+        AND bbxd_order_store.bestell_typ = DECODE(repo.bestell_typ, pbk_BBxDOrder, pbk_BBxD_UfmPlus_St, pbk_RushOrder, pbk_Rush_UfmPlus_St)
+        AND 0 < CASE WHEN pbl_store IS NULL THEN 1
+                    ELSE INSTR(pbl_store, '#' || TO_CHAR(store.bkz) || '#')
+                END
+     GROUP BY repo.repo_master_id, store.hier_lfd, store.bkz
+              , NVL(bbxd_store_distribution_art.markt_bestell_art_xd_id,0)
+              , bbxd_order_store.markt_bestell_xd_id
+              , bbxd_store_distribution_art.soll_menge_1
+              -->IM21305246
+              --, bbxd_store_distribution_art.soll_menge_2, bbxd_store_distribution_art.soll_menge_3, bbxd_store_distribution_art.soll_menge_4
+              --<IM21305246
+              , bbxd_store_distribution_art.miab_menge, bbxd_store_distribution_art.vielfach_kz
+              -->IM21305246
+              --, ZB020K01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, repo.lief_nr, repo.liefer_tag)
+              , repo.calc_miab_menge
+              --<IM21305246
+              ;
+    l_step := 4;
+
+   --Update prices from UFM
+   zb050p10_Get_MMS_Prices (pi_repo_nr => pi_repo_nr);
+
+   l_step := 5;
+   -->IM21305246
+   /*
+   UPDATE zb_t_reports_detail_xd a
+      SET (akt_menge_1, akt_menge_2, akt_menge_3, akt_menge_4, ek_preis_eur)
+        = (SELECT NVL(SUM(c.akt_menge_1),0), NVL(SUM(c.akt_menge_2),0),
+                  NVL(SUM(c.akt_menge_3),0), NVL(SUM(c.akt_menge_4),0),
+                  (SELECT DECODE(MAX(d.ek_preis_eur), NULL, NULL, b.bubp, NULL, MAX(d.ek_preis_eur))
+                    FROM zb_lief_bestellung d
+                    WHERE d.tid = c.tid_lief
+                    AND d.projektartikel_xd_id = c.projektartikel_xd_id
+                  ) AS price
+             FROM
+                zb_t_reports_master_xd b, zb_bkz_verteilung c, zb_bestellung e, zb_bestellung f
+            WHERE a.repo_master_id = b.repo_master_id
+                AND c.tid = e.tid
+                AND c.projektartikel_xd_id = b.projektartikel_xd_id
+                AND e.hier_lfd = a.hier_lfd
+                AND e.bestell_dat = b.bestell_tag
+                AND e.liefer_dat = b.liefer_tag
+                AND e.bestell_typ = DECODE(b.bestell_typ, pbk_BBxDOrder, pbk_BBxD_UfmPlus_St, pbk_RushOrder, pbk_Rush_UfmPlus_St)
+                AND c.tid_lief = f.tid
+                AND f.bestell_nr = b.bestell_nr
+                AND f.bestell_typ = DECODE(b.bestell_typ, pbk_BBxDOrder, pbk_BBxD_UfmPlus_Supp, pbk_RushOrder, pbk_Rush_UfmPlus_Supp)
+            GROUP BY e.bestell_dat, e.liefer_dat, e.hier_lfd, e.bestell_typ, c.projektartikel_xd_id, c.tid_lief, b.bubp
+            )
+    WHERE repo_master_id IN (SELECT repo_master_id
+                               FROM zb_t_reports_master_xd
+                              WHERE repo_nr = pi_repo_nr
+                                AND (bestell_typ = pbk_BBxDOrder OR bestell_typ = pbk_RushOrder));
+*/
+
+   SELECT   b.repo_master_id, e.hier_lfd, NVL (SUM (c.akt_menge_1), 0) akt_menge,
+               (SELECT   DECODE (MAX (d.ek_preis_eur), NULL, NULL, b.bubp, NULL, MAX (d.ek_preis_eur))
+                  FROM   zb_lief_bestellung d
+                 WHERE   d.tid = c.tid_lief AND d.projektartikel_xd_id = c.projektartikel_xd_id)
+                   AS preis_eur
+        BULK   COLLECT
+        INTO   l_rec
+        FROM   zb_t_reports_master_xd b, zb_bestellung e, zb_bkz_verteilung c, zb_bestellung f
+            WHERE b.repo_nr = pi_repo_nr
+                AND b.bestell_typ IN (pbk_BBxDOrder, pbk_RushOrder)
+                AND e.bestell_dat = b.bestell_tag
+                AND e.liefer_dat = b.liefer_tag
+                AND e.bestell_typ = DECODE(b.bestell_typ, pbk_BBxDOrder, pbk_BBxD_UfmPlus_St, pbk_RushOrder, pbk_Rush_UfmPlus_St)
+                AND c.tid = e.tid
+                AND c.projektartikel_xd_id = b.projektartikel_xd_id
+                AND f.tid = c.tid_lief
+                AND f.bestell_nr = b.bestell_nr
+                AND f.bestell_typ = DECODE(b.bestell_typ, pbk_BBxDOrder, pbk_BBxD_UfmPlus_Supp, pbk_RushOrder, pbk_Rush_UfmPlus_Supp)
+            GROUP BY b.repo_master_id, e.hier_lfd, e.bestell_dat, e.liefer_dat, e.bestell_typ, c.projektartikel_xd_id, c.tid_lief, b.bubp;
+
+    FORALL indx IN 1 .. l_rec.COUNT
+        UPDATE   zb_t_reports_detail_xd a
+           SET   akt_menge_1 = l_rec (indx).akt_menge, ek_preis_eur = l_rec (indx).preis_eur
+         WHERE   a.repo_master_id = l_rec (indx).repo_master_id AND a.hier_lfd = l_rec (indx).hier_lfd;
+    --<IM21305246
+    
+    EXCEPTION
+        WHEN OTHERS THEN
+            zb010k01.log_msg('ZB_REPORTS_XD', 'Failure getting BBXD data !!! ' || l_step, 'E');
+  END;
+
+  PROCEDURE zb050p04_Get_PreOrder_Data
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE)
+  IS
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 06.04.2009   Stefan Neumann      creation
+    -- 13.12.2011   Daniel Caumanns     changes for 1EGT 94824
+    -- 13.01.2012   Daniel Caumanns     bugfixes for 1EGT 94824 (see also defect 11353)
+    -- 11.04.2012   Holger Weber        new table ZB_BKZ_VERTEILUNG
+    -- 23.05.2012   Daniel Caumanns     1EGT 93338 New stock order screen (--> Stock order legacy changes, all reports with new data model)
+    -- 27.07.2012   Beeram              defect 14840:Stockordres by new Stock orderr screen and Flexible order are not reported by SOQ
+    -- 06.09.2012   M.Freyt             removing price retrievment for store distributions as it makes no sense if more than 1 stock order
+    --                                  with different prices are involved. Also in the current implementation it will create an error.
+    -- 14.11.2012   Narendra Nath       QC 16786: SOQ report missing stock distribution data in some cases
+    -- 26.06.2013   Manoj               IM 20731966 Wrong data in Store AS_IS value in SOQ report.
+    ------------------------------------------------------------------------
+    --
+    -- Procedure zb050p04_Get_PreOrder_Data
+    --  Get data for Pre-Orders
+    --
+    ------------------------------------------------------------------------
+    -- pi_repo_nr  Report number
+    ------------------------------------------------------------------------
+    --
+    -- Return code: None
+    --------------------------------------------------------------------------------
+
+    -- Constants
+    k_module CONSTANT VARCHAR2(61) := 'zb050p04_Get_PreOrder_Data';
+
+    -- Variables
+    l_stmt            VARCHAR2(4000);
+    l_ml_table_suffix VARCHAR2(3) := '_ML';
+
+    l_step  NUMBER;
+    
+    -->IM21305246    
+    TYPE r_tip_rec IS RECORD (repo_master_id NUMBER, hier_lfd NUMBER, soll_menge NUMBER, akt_menge NUMBER, preis_eur NUMBER);
+    TYPE r_tip_t IS TABLE OF r_tip_rec;
+    l_rec r_tip_t;
+    --<IM21305246
+
+  BEGIN
+    l_step := 1;
+
+    -- Getting data for delivery from warehouse to store :
+
+    -- Main statement for filling table is executed dynamically
+    -- to increase performance, because indexes are used for where-Clause
+    -- when there is no NVL-wrapping
+    l_stmt :=           'INSERT /*+ APPEND */ INTO ZB_T_REPORTS_MASTER_XD';
+    l_stmt := l_stmt || ' (repo_master_id, repo_nr, repo_date, repo_page, bestell_typ';
+    l_stmt := l_stmt || ' , bestell_nr, bestell_xd_id, eksg_xd_id, projekt_xd_id';
+    l_stmt := l_stmt || ' , projektartikel_xd_id, art_nr, var, gebi_nr, lief_nr, subsys_art_nr';
+    l_stmt := l_stmt || ' , liefer_tag, bestell_tag,lager_lief_nr)';
+    l_stmt := l_stmt || 'SELECT NULL repo_master_id, '|| pi_repo_nr ||' repo_nr, sysdate repo_date, TRUNC(ROWNUM/'
+                                                      || pbl_page_size ||')+1 repo_page, '''
+                                                      || pbk_preorderstore || ''' bestell_typ, ';
+    l_stmt := l_stmt || '  stock.bestell_nr, 0 bestell_xd_id, eksg.eksg_xd_id, proj.projekt_xd_id, projart.projektartikel_xd_id,';
+    l_stmt := l_stmt || '  projart.art_nr, projart.var, projart.gebi_nr, stock.lief_nr, NULL, distribution.liefer_dat, distribution.bestell_dat,stock.lager_lief_nr';
+    l_stmt := l_stmt || ' FROM zb_projekte_xd proj, ';
+    l_stmt := l_stmt || '  zb_eksg_xd eksg, ';
+    l_stmt := l_stmt || '  zb_projektartikel_xd projart, ';
+    l_stmt := l_stmt || '  zb_lief_bestellung stock_art, ';
+    l_stmt := l_stmt || '  zb_bestellung stock, ';
+    l_stmt := l_stmt || '  zb_bkz_verteilung distributionArticle, ';
+    l_stmt := l_stmt || '  zb_bestellung distribution ';
+    l_stmt := l_stmt || ' WHERE 1=1';
+    l_stmt := l_stmt || '  AND stock.tid = stock_art.tid';
+    l_stmt := l_stmt || '  AND distribution.tid = distributionArticle.tid';
+    l_stmt := l_stmt || '  AND distributionArticle.tid_lief = stock.tid ';
+    l_stmt := l_stmt || '  AND projart.projektartikel_xd_id = distributionArticle.projektartikel_xd_id';
+    l_stmt := l_stmt || '  AND eksg.eksg_xd_id = proj.eksg_xd_id';
+    l_stmt := l_stmt || '  AND projart.projekt_xd_id = proj.projekt_xd_id';
+    l_stmt := l_stmt || '  AND stock_art.projektartikel_xd_id = projart.projektartikel_xd_id';
+    l_stmt := l_stmt || '  AND stock.bestell_status IN (''EXP'') ';
+    l_stmt := l_stmt || '  AND stock.bestell_typ IN ('''|| pbk_Stock_UfmPlus ||''') ';
+    l_stmt := l_stmt || '  AND (distribution.bestell_typ IN ('''|| pbk_StockDistr ||''', '''|| pbk_StAss_UfmPlus ||''','''|| pbk_BBxD_UfmPlus_St ||''')) ';
+  --  l_stmt := l_stmt || '  OR (distribution.bestell_typ IN ('''|| pbk_BBxD_UfmPlus_St ||''') AND distributionArticle.markt_bestell_vorbest_xd_id IS NOT NULL))';
+
+    IF pbl_eksg_xd_id IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND eksg.eksg = ' || pbl_eksg_xd_id;    --ATTENTION: puar number in variable pbl_eksg_xd_id
+    END IF;
+
+    IF pbl_laeger IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND stock.lager_lief_nr = ' || pbl_laeger;
+    END IF;
+    
+    IF pbl_projekt_xd_id IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND proj.projekt_xd_id = ' || pbl_projekt_xd_id;
+    END IF;
+
+    IF pbl_art_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND INSTR(''' || pbl_art_nr || ''', ''#''||TO_CHAR(projart.art_nr)||''#'') > 0 ';
+    END IF;
+
+    IF pbl_lief_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND INSTR(''' || pbl_lief_nr || ''', ''#''||TO_CHAR(stock.lief_nr)||''#'') > 0 ';
+    END IF;
+
+    IF pbl_projekt_xd_id IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND proj.projekt_xd_id = ' || pbl_projekt_xd_id;
+    END IF;
+
+    IF pbl_bestell_dat IS NOT NULL AND pbl_bestell_dat_bis IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND TRUNC(distribution.bestell_dat) BETWEEN TO_DATE(''' || TO_CHAR(pbl_bestell_dat,'dd.mm.yyyy')
+                                           || ''',''dd.mm.yyyy'')'
+                                           || ' AND TO_DATE('''
+                                           || TO_CHAR(pbl_bestell_dat_bis,'dd.mm.yyyy')
+                                           || ''',''dd.mm.yyyy'')';
+    END IF;
+
+    IF pbl_liefer_dat IS NOT NULL AND pbl_liefer_dat_bis IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND TRUNC(distribution.liefer_dat) '
+                                           || 'BETWEEN TO_DATE('''
+                                           || TO_CHAR(pbl_liefer_dat,'dd.mm.yyyy')
+                                           || ''',''dd.mm.yyyy'')'
+                                           || ' AND TO_DATE(''' || TO_CHAR(pbl_liefer_dat_bis,'dd.mm.yyyy')
+                                           || ''',''dd.mm.yyyy'')';
+    END IF;
+
+    IF pbl_lief_bestell_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND stock.bestell_nr = ' || pbl_lief_bestell_nr;
+    END IF;
+
+    l_stmt := l_stmt || ' GROUP BY TRUNC(ROWNUM/'|| pbl_page_size ||')+1, stock.bestell_nr, stock.vorbest_xd_id, eksg.eksg_xd_id, ';
+    l_stmt := l_stmt || ' proj.projekt_xd_id, projart.projektartikel_xd_id, projart.art_nr, projart.var, projart.gebi_nr, stock.lief_nr, ';
+    l_stmt := l_stmt || ' distribution.liefer_dat, distribution.bestell_dat,stock.lager_lief_nr';
+
+    EXECUTE IMMEDIATE l_stmt;
+
+    l_step := 2;
+    
+    UPDATE zb_t_reports_master_xd repo set calc_miab_menge =ZB020K01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, repo.lief_nr, repo.liefer_tag) 
+    WHERE repo_nr = pi_repo_nr
+    AND bestell_typ = pbk_PreOrderStore;
+
+    INSERT /*+ APPEND */ INTO zb_t_reports_detail_xd
+      (repo_master_id, hier_lfd, bkz
+      , markt_bestell_art_xd_id
+      , soll_menge_1, soll_menge_2, soll_menge_3, soll_menge_4
+      , akt_menge_2, akt_menge_3, akt_menge_4
+      , order_faktor, vielfach_kz, miab_menge)
+    SELECT DISTINCT repo.repo_master_id, store.hier_lfd, store.bkz
+          , 0
+          , NVL(distributionArticle.soll_menge_1, 0)
+          -->IM21305246
+          --, NVL(distributionArticle.soll_menge_2, 0), NVL(distributionArticle.soll_menge_3, 0), NVL(distributionArticle.soll_menge_4, 0)
+          , 0, 0, 0
+          , 0, 0, 0
+          --<IM21305246
+          , distributionArticle.miab_menge, distributionArticle.vielfach_kz
+          -->IM21305246
+          --, ZB020K01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, repo.lief_nr, repo.liefer_tag)
+          , repo.calc_miab_menge
+          --<IM21305246
+      FROM
+        zb_t_reports_master_xd repo,
+        zb_rt_bkz2_view store,
+        zb_bestellung distributionOrder,
+        zb_bkz_verteilung distributionArticle
+      WHERE repo.repo_nr = pi_repo_nr
+        AND distributionOrder.tid = distributionArticle.tid
+        AND repo.art_nr = distributionArticle.art_nr
+        AND repo.var = distributionArticle.var
+        AND repo.gebi_nr = distributionArticle.gebi_nr
+        AND store.hier_lfd = distributionOrder.hier_lfd
+--        AND store.vl                      = pbl_sales_line
+        and store.vl in      (select vl
+                                from RT_VL2
+                               where 1 =1 
+                                 and HIER_LFD in
+                                 (select psl_sales_line from DUAL 
+                                   union
+                                  select HIER_LFD
+                                    from ZB_VL
+                                   where 1 =1
+                                     And Sub_In_Hier_Lfd = Psl_Sales_Line
+                                     and kz_aktiv = 1)
+                                     and TRUNC(sysdate) between GUELTIG_AB and GUELTIG_BIS)
+        AND NVL(store.kz_bkz_art, 0)      = 0
+        AND NVL(store.kz_schliessung, 0)  = 0
+        AND store.kz_wws != 899
+        AND store.bkz != c02k01.C02P02_GET_PAR_N('ZB', 'SIEBEL_STORE', 555)
+        AND TRUNC(sysdate) BETWEEN store.gueltig_ab AND store.gueltig_bis
+        AND distributionOrder.liefer_dat = repo.liefer_tag
+        AND distributionOrder.bestell_dat = repo.bestell_tag
+        AND repo.bestell_typ = pbk_PreOrderStore
+        AND 0 < CASE WHEN pbl_store IS NULL THEN 1
+                    ELSE INSTR(pbl_store, '#' || TO_CHAR(store.bkz) || '#')
+                END
+        AND (distributionOrder.bestell_typ IN (pbk_StockDistr, pbk_StAss_UfmPlus,pbk_BBxD_UfmPlus_St))
+      --  OR (distributionOrder.bestell_typ = pbk_BBxD_UfmPlus_St AND distributionArticle.markt_bestell_vorbest_xd_id IS NOT NULL))
+     GROUP BY repo.repo_master_id, store.hier_lfd, store.bkz
+              , 0
+              , distributionOrder.markt_bestell_xd_id
+              , distributionArticle.soll_menge_1
+              -->IM21305246
+              --, distributionArticle.soll_menge_2, distributionArticle.soll_menge_3, distributionArticle.soll_menge_4
+              --<IM21305246
+              , distributionArticle.miab_menge, distributionArticle.vielfach_kz
+              -->IM21305246
+              --, ZB020K01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, repo.lief_nr, repo.liefer_tag)
+              , repo.calc_miab_menge
+              --<IM21305246
+              ;
+
+    l_step := 3;
+
+    -->IM21305246
+    /*
+    UPDATE zb_t_reports_detail_xd a
+      SET (akt_menge_1, akt_menge_2, akt_menge_3, akt_menge_4, ek_preis_eur)
+        = (SELECT NVL(SUM(c.akt_menge_1), 0), NVL(SUM(c.akt_menge_2), 0),
+                  NVL(SUM(c.akt_menge_3), 0), NVL(SUM(c.akt_menge_4), 0),
+                  (SELECT DECODE(MAX(d.ek_preis_eur), NULL, NULL, b.bubp, NULL, MAX(d.ek_preis_eur))
+                  FROM zb_lief_bestellung d
+                  WHERE d.tid = c.tid_lief
+                  AND d.projektartikel_xd_id = c.projektartikel_xd_id
+                  ) AS price
+             FROM
+                zb_t_reports_master_xd b, zb_bkz_verteilung c, zb_bestellung e, zb_bestellung f
+            WHERE a.repo_master_id = b.repo_master_id
+                AND c.tid = e.tid
+                AND NVL(a.soll_menge_1,0)= NVL(c.soll_menge_1,0)
+              AND c.projektartikel_xd_id = b.projektartikel_xd_id
+              AND e.hier_lfd = a.hier_lfd
+              AND e.bestell_dat = b.bestell_tag
+              AND e.liefer_dat = b.liefer_tag
+                AND (e.bestell_typ IN (pbk_StockDistr, pbk_StAss_UfmPlus,pbk_BBxD_UfmPlus_St))
+                   -- OR (e.bestell_typ = pbk_BBxD_UfmPlus_St AND c.markt_bestell_vorbest_xd_id IS NOT NULL))
+                AND c.tid_lief = f.tid
+                AND f.bestell_typ = pbk_Stock_UfmPlus
+              AND b.bestell_nr = f.bestell_nr
+          GROUP BY e.bestell_dat, e.liefer_dat, e.hier_lfd, c.projektartikel_xd_id, c.tid_lief, b.bubp)
+    WHERE repo_master_id IN (SELECT repo_master_id
+                               FROM zb_t_reports_master_xd
+                              WHERE repo_nr = pi_repo_nr
+                                AND bestell_typ = pbk_PreOrderStore);
+    */
+    SELECT   b.repo_master_id, e.hier_lfd, NVL(c.soll_menge_1, 0) soll_menge, NVL (SUM (c.akt_menge_1), 0) akt_menge,
+               (SELECT   DECODE (MAX (d.ek_preis_eur), NULL, NULL, b.bubp, NULL, MAX (d.ek_preis_eur))
+                  FROM   zb_lief_bestellung d
+                 WHERE   d.tid = c.tid_lief AND d.projektartikel_xd_id = c.projektartikel_xd_id)
+                   AS preis_eur
+        BULK   COLLECT
+        INTO   l_rec
+        FROM   zb_t_reports_master_xd b, zb_bestellung e, zb_bkz_verteilung c, zb_bestellung f
+            WHERE b.repo_nr = pi_repo_nr
+                AND b.bestell_typ = pbk_PreOrderStore
+                AND e.bestell_dat = b.bestell_tag
+                AND e.liefer_dat = b.liefer_tag
+                AND e.bestell_typ IN (pbk_StockDistr, pbk_StAss_UfmPlus,pbk_BBxD_UfmPlus_St)
+                AND c.tid = e.tid
+                AND c.projektartikel_xd_id = b.projektartikel_xd_id
+                AND f.tid = c.tid_lief
+                AND f.bestell_nr = b.bestell_nr
+                AND f.bestell_typ = pbk_Stock_UfmPlus
+            GROUP BY b.repo_master_id, e.hier_lfd, NVL(c.soll_menge_1, 0), e.bestell_dat, e.liefer_dat, e.bestell_typ, c.projektartikel_xd_id, c.tid_lief, b.bubp;
+
+    FORALL indx IN 1 .. l_rec.COUNT
+        UPDATE   zb_t_reports_detail_xd a
+           SET   akt_menge_1 = l_rec (indx).akt_menge, ek_preis_eur = l_rec (indx).preis_eur
+         WHERE   a.repo_master_id = l_rec (indx).repo_master_id AND a.hier_lfd = l_rec (indx).hier_lfd AND NVL(a.soll_menge_1,0) = l_rec (indx).soll_menge;
+    --<IM21305246
+
+    l_step := 4;
+
+    -- Getting data for delivery from supplier to warehouse :
+
+    -- Main statement for filling table is executed dynamically
+    -- to increase performance, because indexes are used for where-Clause
+    -- when there is no NVL-wrapping
+    l_stmt :=           'INSERT /*+ APPEND */ INTO ZB_T_REPORTS_MASTER_XD';
+    l_stmt := l_stmt || ' (repo_master_id, repo_nr, repo_date, repo_page, bestell_typ';
+    l_stmt := l_stmt || ' , bestell_nr, bestell_xd_id, eksg_xd_id, projekt_xd_id';
+    l_stmt := l_stmt || ' , projektartikel_xd_id, art_nr, var, gebi_nr, lief_nr, subsys_art_nr';
+    l_stmt := l_stmt || ' , liefer_tag, bestell_tag, sum_to_be, sum_as_is,lager_lief_nr)';
+    l_stmt := l_stmt || 'SELECT NULL repo_master_id, '|| pi_repo_nr ||' repo_nr, sysdate repo_date, TRUNC(ROWNUM/'
+                                                      || pbl_page_size ||')+1 repo_page, '''
+                                                      || pbk_PreOrderWarehouse || ''' bestell_typ, ';
+    l_stmt := l_stmt || '   stock.bestell_nr bestell_nr, 0 bestell_xd_id, eksg.eksg_xd_id, proj.projekt_xd_id,';
+    l_stmt := l_stmt || '   stock_art.projektartikel_xd_id, stock_art.art_nr, stock_art.var, stock_art.gebi_nr, stock.lief_nr, NULL,';
+    l_stmt := l_stmt || '   stock.liefer_dat, stock.bestell_dat, SUM(stock_art.bestell_menge), SUM(NVL(stock_art.liefer_menge, stock_art.bestell_menge)),stock.lager_lief_nr';
+    l_stmt := l_stmt || '  FROM zb_bestellung stock,';
+    l_stmt := l_stmt || '  zb_lief_bestellung stock_art,';
+    l_stmt := l_stmt || '  zb_projekte_xd proj,';
+    l_stmt := l_stmt || '  zb_projekte_vl_xd proj_vl,';
+    l_stmt := l_stmt || '  zb_eksg_xd eksg';
+    l_stmt := l_stmt || ' WHERE 1=1';
+    l_stmt := l_stmt || ' AND stock.tid = stock_art.tid';
+    l_stmt := l_stmt || ' AND proj.eksg_xd_id = eksg.eksg_xd_id';
+    l_stmt := l_stmt || ' AND stock.projekt_vl_xd_id = proj_vl.projekt_vl_xd_id';
+    l_stmt := l_stmt || ' AND proj.projekt_xd_id = proj_vl.projekt_xd_id';
+    l_stmt := l_stmt || ' AND stock.bestell_typ = '''|| pbk_Stock_UfmPlus ||'''';
+    l_stmt := l_stmt || ' AND stock.bestell_status IN (''EXP'')';
+
+    IF pbl_eksg_xd_id IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND eksg.eksg = ' || pbl_eksg_xd_id;        --ATTENTION: puar number in variable pbl_eksg_xd_id
+    END IF;
+
+    IF pbl_laeger IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND stock.lager_lief_nr = ' || pbl_laeger;
+    END IF;
+    
+    IF pbl_projekt_xd_id IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND proj.projekt_xd_id = ' || pbl_projekt_xd_id;
+    END IF;
+
+    IF pbl_art_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND INSTR(''' || pbl_art_nr || ''', ''#''||TO_CHAR(stock_art.art_nr)||''#'') > 0 ';
+    END IF;
+
+    IF pbl_lief_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND INSTR(''' || pbl_lief_nr || ''', ''#''||TO_CHAR(stock.lief_nr)||''#'') > 0 ';
+    END IF;
+
+    IF pbl_bestell_dat IS NOT NULL AND pbl_bestell_dat_bis IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND TRUNC(stock.bestell_dat) BETWEEN TO_DATE(''' || TO_CHAR(pbl_bestell_dat,'dd.mm.yyyy')
+                                           || ''',''dd.mm.yyyy'')'
+                                           || ' AND TO_DATE('''
+                                           || TO_CHAR(pbl_bestell_dat_bis,'dd.mm.yyyy')
+                                           || ''',''dd.mm.yyyy'')';
+    END IF;
+
+    IF pbl_liefer_dat IS NOT NULL AND pbl_liefer_dat_bis IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND TRUNC(stock.liefer_dat) '
+                                           || 'BETWEEN TO_DATE('''
+                                           || TO_CHAR(pbl_liefer_dat,'dd.mm.yyyy')
+                                           || ''',''dd.mm.yyyy'')'
+                                           || ' AND TO_DATE(''' || TO_CHAR(pbl_liefer_dat_bis,'dd.mm.yyyy')
+                                           || ''',''dd.mm.yyyy'')';
+    END IF;
+
+    IF pbl_lief_bestell_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND stock.bestell_nr = ' || pbl_lief_bestell_nr;
+    END IF;
+
+    l_stmt := l_stmt || ' GROUP BY TRUNC(ROWNUM/'|| pbl_page_size ||')+1, stock.bestell_nr, stock.vorbest_xd_id, eksg.eksg_xd_id, proj.projekt_xd_id,';
+    l_stmt := l_stmt || '          stock_art.projektartikel_xd_id, stock_art.art_nr, stock_art.var, stock_art.gebi_nr, stock.lief_nr, stock.liefer_dat, stock.bestell_dat,stock.lager_lief_nr';
+
+    EXECUTE IMMEDIATE l_stmt;
+
+    l_step := 5;
+
+    UPDATE zb_t_reports_master_xd a
+       SET subsys_art_nr = (SELECT DISTINCT subsys_art_nr
+                              FROM zb_bkz_verteilung b
+                             WHERE a.projektartikel_xd_id = b.projektartikel_xd_id
+                               AND b.subsys_art_nr IS NOT NULL
+                               AND ROWNUM = 1)
+     WHERE repo_nr = pi_repo_nr
+       AND bestell_typ IN (pbk_PreOrderWarehouse, pbk_PreOrderStore);
+
+    l_step := 6;
+
+    --Update prices from MMS
+    zb050p10_Get_MMS_Prices (pi_repo_nr => pi_repo_nr);
+
+    l_step := 7;
+
+    INSERT /*+ APPEND */ INTO zb_t_reports_detail_xd
+      (repo_master_id, hier_lfd, bkz
+      , markt_bestell_art_xd_id
+      , soll_menge_1, soll_menge_2, soll_menge_3, soll_menge_4
+      , akt_menge_1, akt_menge_2, akt_menge_3, akt_menge_4
+      , order_faktor, miab_menge, vielfach_kz, ek_preis_eur)
+    SELECT repo.repo_master_id, store.hier_lfd, store.bkz
+          , 0
+          , 0, 0, 0, 0
+          , 0, 0, 0, 0
+          , ZB020K01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, stock.lager_lief_nr, stock.liefer_dat)
+          , ZB020K01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, stock.lief_nr, stock.liefer_dat)
+          , 0, DECODE(stock_art.ek_preis_eur, NULL, NULL, repo.bubp, NULL, stock_art.ek_preis_eur)
+      FROM
+        zb_t_reports_master_xd repo,
+        zb_bestellung stock,
+        zb_lief_bestellung stock_art,
+        zb_rt_bkz2_view store
+      WHERE repo_nr = pi_repo_nr
+       AND stock.tid = stock_art.tid
+       AND stock.bestell_nr = repo.bestell_nr
+--        AND store.vl                      = pbl_sales_line
+        and store.vl in      (select vl
+                                from RT_VL2
+                               where 1 =1 
+                                 and HIER_LFD in
+                                 (select psl_sales_line from DUAL 
+                                   union
+                                  select HIER_LFD
+                                    from ZB_VL
+                                   where 1 =1
+                                     And Sub_In_Hier_Lfd = Psl_Sales_Line
+                                     and kz_aktiv = 1)
+                                     and TRUNC(sysdate) between GUELTIG_AB and GUELTIG_BIS)
+       AND repo.projektartikel_xd_id = stock_art.projektartikel_xd_id
+       AND NVL(store.kz_bkz_art, 0) = 0
+       AND NVL(store.kz_schliessung, 0) = 0
+       AND store.kz_wws != 899
+       AND store.bkz != c02k01.C02P02_GET_PAR_N('ZB', 'SIEBEL_STORE', 555)
+       AND TRUNC(sysdate) BETWEEN store.gueltig_ab AND store.gueltig_bis
+       AND repo.bestell_typ = pbk_PreOrderWarehouse
+       AND 0 < CASE WHEN pbl_store IS NULL THEN 1
+                    ELSE INSTR(pbl_store, '#' || TO_CHAR(store.bkz) || '#')
+               END
+     GROUP BY repo.repo_master_id, store.hier_lfd, store.bkz, ZB020K01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, stock.lager_lief_nr, stock.liefer_dat)
+          , ZB020K01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, stock.lief_nr, stock.liefer_dat), DECODE(stock_art.ek_preis_eur, NULL, NULL, repo.bubp, NULL, stock_art.ek_preis_eur);
+
+    EXCEPTION
+        WHEN OTHERS THEN
+            zb010k01.log_msg('ZB_REPORTS_XD', 'Failure getting StockOrder data !!! ' || l_step, 'E');
+  END;
+
+PROCEDURE zb050p05_Get_MMS_Info
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE)
+  IS
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 06.04.2009   Stefan Neumann      creation
+    -- 05.12.2009   D.Caumanns          IM01326627 (Price request by selection date)
+    -- 08.12.2009   D.Caumanns          Implementation of leadtime corrected price request (depending on parameter)
+    -- 08.12.2011   D.Caumanns          Price requests in a new procedure (changes for 1EGT 94824)
+    ------------------------------------------------------------------------
+    --
+    -- Procedure zb050p05_Get_MMS_Info
+    --  Add MMS data to report
+    --
+    ------------------------------------------------------------------------
+    -- pi_repo_nr  Report number
+    ------------------------------------------------------------------------
+    --
+    -- Return code: None
+    --------------------------------------------------------------------------------
+
+    -- Constants
+    k_module CONSTANT VARCHAR2(61) := 'zb050p05_Get_MMS_Info';
+
+    -- Variables
+    l_stmt            VARCHAR2(4000);
+    l_ml_table_suffix VARCHAR2(3) := '_ML';
+
+  BEGIN
+
+    -- Following updates can be done in a static way because there are no variable information involved
+    UPDATE zb_t_reports_master_xd a
+       SET ean = (SELECT ean
+                    FROM ma_ean_best_dat b
+                   WHERE a.art_nr  = b.art_nr
+                     AND a.var     = b.var
+                     AND a.gebi_nr = b.gebi_nr
+                     AND a.lief_nr = b.lief_nr
+                     AND TRUNC(SYSDATE) BETWEEN gueltig_ab AND gueltig_bis)
+     WHERE repo_nr = pi_repo_nr;
+
+    UPDATE zb_t_reports_master_xd a
+       SET lief_name = (SELECT match_name
+                            FROM li_lieferant b
+                           WHERE a.lief_nr = b.lief_nr)
+     WHERE repo_nr = pi_repo_nr;
+
+    UPDATE zb_t_reports_master_xd a
+       SET (gebi, uc4_verp_art) = (SELECT gebi, uc4_verp_art
+                                     FROM ma_gebinde      b
+                                     JOIN ma_gebi_log_dat c
+                                       ON b.art_nr  = c.art_nr
+                                      AND b.gebi_nr = c.gebi_nr
+                                      AND TRUNC(SYSDATE) BETWEEN c.gueltig_ab AND c.gueltig_bis
+                                    WHERE a.art_nr  = b.art_nr
+                                      AND a.gebi_nr = b.gebi_nr)
+     WHERE repo_nr = pi_repo_nr;
+
+    -- Following Updates are performed dynamically to get data from the correct table (Multi-Lingualism)
+    IF pbl_base_language IS NULL OR pbl_base_language = pbl_language THEN
+      l_ml_table_suffix := '';
+    ELSE
+      l_ml_table_suffix := '_ML';
+    END IF;
+
+    l_stmt :=           'UPDATE zb_t_reports_master_xd a';
+    l_stmt := l_stmt || '   SET art_bez = (SELECT art_bez';
+    l_stmt := l_stmt || '                    FROM ma_ww_dat' || l_ml_table_suffix || ' b';
+    l_stmt := l_stmt || '                   WHERE a.art_nr = b.art_nr';
+    IF l_ml_table_suffix != '' THEN
+      l_stmt := l_stmt || '                   AND b.sprach_kz = ''' || pbl_language || '''';
+    END IF;
+    l_stmt := l_stmt || '                     AND TRUNC(SYSDATE) BETWEEN gueltig_ab AND gueltig_bis)';
+    l_stmt := l_stmt || ' WHERE repo_nr = :1';
+
+    EXECUTE IMMEDIATE l_stmt USING pi_repo_nr;
+
+    l_stmt :=           'UPDATE zb_t_reports_master_xd a';
+    l_stmt := l_stmt || '   SET variant_text = (SELECT sorten_text || '' '' || groessen_text';
+    l_stmt := l_stmt || '                        FROM ma_var_dat' || l_ml_table_suffix || ' b';
+    l_stmt := l_stmt || '                       WHERE a.art_nr = b.art_nr';
+    l_stmt := l_stmt || '                         AND a.var    = b.var';
+    IF l_ml_table_suffix != '' THEN
+      l_stmt := l_stmt || '                   AND b.sprach_kz = ''' || pbl_language || '''';
+    END IF;
+    l_stmt := l_stmt || '                         AND TRUNC(SYSDATE) BETWEEN gueltig_ab AND gueltig_bis)';
+    l_stmt := l_stmt || ' WHERE repo_nr = :1';
+
+    EXECUTE IMMEDIATE l_stmt USING pi_repo_nr;
+
+  END;
+
+  PROCEDURE zb050p06_Get_Totals
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE)
+  IS
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 06.04.2009   Stefan Neumann      creation
+    -- 20.02.2012   Daniel Caumanns     defects 11561, 11562
+    ------------------------------------------------------------------------
+    --
+    -- Procedure zb050p06_Get_Totals
+    --  Build totals for as is and to be values
+    --
+    ------------------------------------------------------------------------
+    -- pi_repo_nr  Report number
+    ------------------------------------------------------------------------
+    --
+    -- Return code: None
+    ------------------------------------------------------------------------
+
+    -- Constants
+    k_module CONSTANT VARCHAR2(61) := 'zb050p06_Get_Totals';
+
+    -- Variables
+    l_stmt            VARCHAR2(4000);
+    l_ml_table_suffix VARCHAR2(3) := '_ML';
+
+  BEGIN
+    UPDATE zb_t_reports_master_xd a
+       SET (sum_to_be, sum_as_is) = (SELECT SUM(soll_menge_1 + soll_menge_2 + soll_menge_3 + soll_menge_4),
+                                            SUM(akt_menge_1  + akt_menge_2  + akt_menge_3  + akt_menge_4)
+                                       FROM zb_t_reports_detail_xd b
+                                      WHERE a.repo_master_id = b.repo_master_id
+                                      GROUP BY repo_master_id)
+     WHERE repo_nr = pi_repo_nr
+       -- For pbk_PreOrderWarehouse update should not be done as it is already done before
+       -- and no values > 0 exists in detail table
+       AND bestell_typ IN (pbk_PreOrderStore, pbk_BBxDOrder, pbk_DsdOrder, pbk_RushOrder);
+
+  END;
+
+  PROCEDURE zb050p07_Ins_Missing_Details
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE)
+  IS
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 06.04.2009   Stefan Neumann      creation
+    ------------------------------------------------------------------------
+    --
+    -- Procedure zb050p07_Ins_Missing_Details
+    --  For horizontal display it is neccessary that a record for each store exists
+    -- Missing records are created by this procedure.
+    --
+    ------------------------------------------------------------------------
+    -- pi_repo_nr  Report number
+    ------------------------------------------------------------------------
+    --
+    -- Return code: None
+    ------------------------------------------------------------------------
+
+    -- Constants
+    k_module CONSTANT VARCHAR2(61) := 'zb050p07_Ins_Missing_Details';
+
+    -- Variables
+  BEGIN
+
+    INSERT /*+ APPEND */ INTO zb_t_reports_detail_xd
+      (repo_master_id, hier_lfd, bkz
+      , markt_bestell_art_xd_id)
+    SELECT repo_master_id, hier_lfd, bkz, 0
+      FROM zb_t_reports_master_xd a
+      JOIN zb_rt_bkz2_view                b
+        ON NVL(b.kz_bkz_art, 0)     = 0
+       AND NVL(b.kz_schliessung, 0) = 0
+       AND b.kz_wws != 899
+       AND b.bkz != c02k01.C02P02_GET_PAR_N('ZB', 'SIEBEL_STORE',555 )
+--        AND store.vl                      = pbl_sales_line
+        and b.vl in      (select vl
+                                from RT_VL2
+                               where 1 =1 
+                                 and HIER_LFD in
+                                 (select psl_sales_line from DUAL 
+                                   union
+                                  select HIER_LFD
+                                    from ZB_VL
+                                   where 1 =1
+                                     And Sub_In_Hier_Lfd = Psl_Sales_Line
+                                     and kz_aktiv = 1)
+                                     and TRUNC(sysdate) between GUELTIG_AB and GUELTIG_BIS)
+       AND 0 < CASE WHEN pbl_store IS NULL THEN 1
+                    ELSE INSTR(pbl_store, '#' || to_char(bkz) || '#')
+               END
+       AND TRUNC(SYSDATE) BETWEEN b.gueltig_ab and b.gueltig_bis
+       AND NOT EXISTS (SELECT 1
+                         FROM zb_t_reports_detail_xd c
+                        WHERE a.repo_master_id = c.repo_master_id
+                          AND b.hier_lfd       = c.hier_lfd)
+     WHERE repo_nr = pi_repo_nr;
+
+  END;
+
+  FUNCTION before_Report
+  RETURN zb_t_reports_master_xd.repo_nr%TYPE
+   IS
+
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 06.04.2009   Stefan Neumann      creation
+    -- 02.11.2010   Udo Scheffer        gen_stats eingebaut
+    -- 31.03.2011   H.Kalk                  update --> return repo_number
+    -- 21.02.2012   D.Caumanns          changes for 1EGT 92629 UFM Implementation demand MMS-MD+ Germany
+    ------------------------------------------------------------------------
+    --
+    -- Function before_Report
+    --  Function calls Create Report Functionality and is called by BI Publisher 's
+    --  before-Report-Trigger.
+    --
+    ------------------------------------------------------------------------
+    -- pi_repo_nr  Report number
+    ------------------------------------------------------------------------
+    -- Return code (NEW):   NULL = failure                  -> Report data could not be collected
+    --                              repo_number = success   -> Report data are available in technical tables
+    --------------------------------------------------------------------------------
+
+    -- Constants
+    k_module CONSTANT VARCHAR2(61) := 'before_Report';
+
+  l_owner    varchar2(100);
+  pi_wws         NUMBER := zb010k01.get_n_value('PI_WWS','ALL','GLOBAL');
+
+  cursor c_owner
+  is
+  select owner
+  from dba_tables
+  where table_name = 'ZB_T_REPORTS_MASTER_XD'
+  and owner in ('ZB','NWE','DBART');
+
+
+BEGIN
+
+  open c_owner;
+  fetch c_owner  into l_owner;
+  if c_owner%notfound then
+     if zb001k01.G_C_MD_PLUS='NO' then
+      l_owner := 'ZB';
+     else
+        IF pi_wws = 8 THEN  -- DE MCC
+            l_owner := 'DBART';
+        ELSE                                -- others
+        l_owner := 'NWE';
+      END IF;
+     end if;
+  end if;
+  close c_owner;
+
+
+
+    -- Check input parameter
+    RETURN create_Report (pi_report_selection => psl_report_selection
+                                  ,pi_sales_line       => psl_sales_line
+                                  ,pi_laeger           => psl_laeger
+                                  ,pi_eksg_xd_id       => psl_eksg_xd_id
+                                  ,pi_projekt_xd_id    => psl_projekt_xd_id
+                                  ,pi_art_nr           => psl_art_nr
+                                  ,pi_lief_nr          => psl_lief_nr
+                                  ,pi_store            => psl_store
+                                  ,pi_lief_bestell_nr  => psl_lief_bestell_nr
+                                  ,pi_bestell_dat      => psl_bestell_dat
+                                  ,pi_bestell_dat_bis  => psl_bestell_dat_bis
+                                  ,pi_liefer_dat       => psl_liefer_dat
+                                  ,pi_liefer_dat_bis   => psl_liefer_dat_bis
+                                  ,pi_page_size        => psl_page_size
+                                  ,pi_language         => psl_language);
+
+    commit;
+
+   metro_stats.gen_stats (ownname => l_owner, tabname => 'ZB_T_REPORTS_MASTER_XD', method => 'ESTIMATE');
+   metro_stats.gen_stats (ownname => l_owner, tabname => 'ZB_T_REPORTS_DETAIL_XD', method => 'ESTIMATE');
+
+    -- Reset not for report needed parameters to prevent problems during next call
+    psl_report_selection  := NULL;
+    psl_sales_line        := NULL;
+    psl_laeger            := NULL;
+    psl_eksg_xd_id        := NULL;
+    psl_projekt_xd_id     := NULL;
+    psl_art_nr            := NULL;
+    psl_lief_nr           := NULL;
+    psl_store             := NULL;
+    psl_lief_bestell_nr   := NULL;
+    psl_bestell_dat       := NULL;
+    psl_bestell_dat_bis   := NULL;
+    psl_liefer_dat        := NULL;
+    psl_liefer_dat_bis    := NULL;
+  END;
+
+
+  PROCEDURE zb050p09_Get_DSD_Data
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE)
+  IS
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 06.04.2009   Stefan Neumann      creation
+    -- 09.12.2009   Daniel Caumanns     Price update from UFM prices
+    -- 07.07.2010   H.Kalk              Priceupdate Exception because of more than 1 row in subquery IM 1542456
+    -- 08.12.2011   Daniel Caumanns     changes for 1EGT 94824
+    -- 23.05.2012   Daniel Caumanns     1EGT 93338 New stock order screen (--> Stock order legacy changes, all reports with new data model)
+    -- 27.07.2012   Beeram              defect 14840:Stockordres by new Stock orderr screen and Flexible order are not reported by SOQ
+    ------------------------------------------------------------------------
+    --
+    -- Procedure zb050p09_Get_DSD_Data
+    --  Get data for Direct Store Deliveries
+    --
+    ------------------------------------------------------------------------
+    -- pi_repo_nr  Report number
+    ------------------------------------------------------------------------
+    --
+    -- Return code: None
+    ------------------------------------------------------------------------
+
+    -- Constants
+    k_module CONSTANT VARCHAR2(61) := 'zb050p09_Get_DSD_Data';
+
+    -- Variables
+    l_stmt            VARCHAR2(4000);
+    l_ml_table_suffix VARCHAR2(3) := '_ML';
+
+    l_step NUMBER;
+
+  BEGIN
+    l_step := 1;
+
+    -- Main statement for filling table is executed dynamically
+    -- to increase performance, because indexes are used for where-Clause
+    -- when there is no NVL-wrapping
+    l_stmt :=           'INSERT /*+ APPEND */ INTO ZB_T_REPORTS_MASTER_XD';
+    l_stmt := l_stmt || '       (repo_master_id, repo_nr, repo_date, repo_page, bestell_typ';
+    l_stmt := l_stmt || '       , bestell_nr, bestell_xd_id, eksg_xd_id, projekt_xd_id';
+    l_stmt := l_stmt || '       , projektartikel_xd_id, art_nr, var, gebi_nr, lief_nr, subsys_art_nr';
+    l_stmt := l_stmt || '       , liefer_tag, bestell_tag)';
+    l_stmt := l_stmt || 'SELECT NULL repo_master_id, '|| pi_repo_nr ||' repo_nr, sysdate repo_date, TRUNC(ROWNUM/'
+                                                      || pbl_page_size ||')+1 repo_page, '''
+                                                      || pbk_DSDOrder ||''' bestell_typ, ';
+    l_stmt := l_stmt || '       dsd.bestell_nr bestell_nr, 0 bestell_xd_id, eksg.eksg_xd_id, projart.projekt_xd_id,';
+    l_stmt := l_stmt || '       dsd_art.projektartikel_xd_id, dsd_art.art_nr, dsd_art.var, dsd_art.gebi_nr, dsd.lief_nr, NULL,';
+    l_stmt := l_stmt || '       dsd.liefer_dat, dsd.bestell_dat';
+    l_stmt := l_stmt || '  FROM zb_bestellung dsd,';
+    l_stmt := l_stmt || '  zb_lief_bestellung dsd_art,';
+    l_stmt := l_stmt || '  zb_projektartikel_xd projart,';
+    l_stmt := l_stmt || '  zb_eksg_xd eksg';
+    l_stmt := l_stmt || ' WHERE 1=1';
+    l_stmt := l_stmt || '   AND dsd.tid = dsd_art.tid';
+    l_stmt := l_stmt || '   AND dsd.eksg_xd_id = eksg.eksg_xd_id';
+    l_stmt := l_stmt || '   AND dsd_art.projektartikel_xd_id = projart.projektartikel_xd_id';
+    l_stmt := l_stmt || '   AND dsd.bestell_status IN (''EXP'')';
+    l_stmt := l_stmt || '   AND dsd.bestell_typ = '''|| pbk_DSDOrder ||'''';
+
+    IF pbl_eksg_xd_id IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND eksg.eksg = ' || pbl_eksg_xd_id;    --ATTENTION: puar number in variable pbl_eksg_xd_id
+    END IF;
+
+    IF pbl_laeger IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND dsd.lager_lief_nr = ' || pbl_laeger;
+    END IF;
+    
+    IF pbl_projekt_xd_id IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND projart.projekt_xd_id = ' || pbl_projekt_xd_id;
+    END IF;
+
+    IF pbl_art_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND INSTR(''' || pbl_art_nr || ''', ''#''||TO_CHAR(dsd_art.art_nr)||''#'') > 0 ';
+    END IF;
+
+    IF pbl_lief_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND INSTR(''' || pbl_lief_nr || ''', ''#''||TO_CHAR(dsd.lief_nr)||''#'') > 0 ';
+    END IF;
+
+    IF pbl_bestell_dat IS NOT NULL AND pbl_bestell_dat_bis IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND TRUNC(dsd.bestell_dat) BETWEEN TO_DATE(''' || TO_CHAR(pbl_bestell_dat,'dd.mm.yyyy')
+                                           || ''',''dd.mm.yyyy'')'
+                                           || ' AND TO_DATE('''
+                                           || TO_CHAR(pbl_bestell_dat_bis,'dd.mm.yyyy')
+                                           || ''',''dd.mm.yyyy'')';
+    END IF;
+
+    IF pbl_liefer_dat IS NOT NULL AND pbl_liefer_dat_bis IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND TRUNC(dsd.liefer_dat) BETWEEN TO_DATE(''' || TO_CHAR(pbl_liefer_dat,'dd.mm.yyyy')
+                                          || ''',''dd.mm.yyyy'')'
+                                          || ' AND TO_DATE('''
+                                          || TO_CHAR(pbl_liefer_dat_bis,'dd.mm.yyyy')
+                                          || ''',''dd.mm.yyyy'')';
+    END IF;
+
+    IF pbl_lief_bestell_nr IS NOT NULL THEN
+      l_stmt := l_stmt || ' AND dsd.bestell_nr = ' || pbl_lief_bestell_nr;
+    END IF;
+
+    l_stmt := l_stmt || ' GROUP BY TRUNC(ROWNUM/'|| pbl_page_size ||')+1, dsd.bestell_nr, dsd.markt_best_lief_xd_id, eksg.eksg_xd_id, projart.projekt_xd_id,';
+    l_stmt := l_stmt || '          dsd_art.projektartikel_xd_id, dsd_art.art_nr, dsd_art.var, dsd_art.gebi_nr, dsd.lief_nr, dsd.liefer_dat, dsd.bestell_dat';
+
+    EXECUTE IMMEDIATE l_stmt;
+
+    l_step := 2;
+
+    --Update prices from UFM
+    UPDATE zb_t_reports_master_xd repo
+        SET bubp = (
+            SELECT DISTINCT dsd_art.ek_preis_eur
+                FROM zb_bestellung dsd, zb_lief_bestellung dsd_art, zb_projektartikel_xd projart
+                WHERE dsd.tid = dsd_art.tid
+                AND dsd.bestell_typ = pbk_DSDOrder
+                AND dsd.bestell_nr = repo.bestell_nr
+                AND projart.projektartikel_xd_id = dsd_art.projektartikel_xd_id
+                AND projart.art_nr = repo.art_nr
+                AND projart.var = repo.var
+                AND projart.gebi_nr = repo.gebi_nr
+                AND repo.bestell_tag BETWEEN projart.gueltig_ab AND projart.gueltig_bis
+            -- IM 1542456
+                AND ROWNUM = 1
+                AND dsd_art.letz_aend_dat = (SELECT MAX(dsd_art1.letz_aend_dat)
+                    FROM zb_bestellung dsd1, zb_lief_bestellung dsd_art1, zb_projektartikel_xd projart1
+                    WHERE dsd1.tid = dsd_art1.tid
+                    AND dsd1.bestell_typ = pbk_DSDOrder
+                    AND projart1.projektartikel_xd_id = dsd_art1.projektartikel_xd_id
+                    AND projart1.art_nr = repo.art_nr
+                    AND projart1.var = repo.var
+                    AND projart1.gebi_nr = repo.gebi_nr
+                    AND dsd1.bestell_nr = repo.bestell_nr
+                    AND repo.bestell_tag BETWEEN projart1.gueltig_ab AND projart1.gueltig_bis
+                )
+            -- ENDE IM 1542456
+        )
+        WHERE repo.repo_nr = pi_repo_nr
+        AND repo.bestell_typ = pbk_DSDOrder;
+
+    l_step := 3;
+
+    --Update prices from MMS
+    zb050p10_Get_MMS_Prices (pi_repo_nr => pi_repo_nr);
+
+    l_step := 4;
+
+    INSERT /*+ APPEND */ INTO zb_t_reports_detail_xd
+      (repo_master_id, hier_lfd, bkz
+      , markt_bestell_art_xd_id
+      , soll_menge_1, soll_menge_2, soll_menge_3, soll_menge_4
+      , akt_menge_1, akt_menge_2, akt_menge_3, akt_menge_4
+      , miab_menge, vielfach_kz, order_faktor)
+    SELECT repo.repo_master_id, store.hier_lfd, store.bkz
+          , NVL(dsd_art.markt_best_lief_art_xd_id , 0)
+          , SUM(NVL(dsd_art.soll_menge, 0)) soll_menge_1, 0 soll_menge_2, 0 soll_menge_3, 0 soll_menge_4
+          , SUM(NVL(dsd_art.soll_menge, 0)) akt_menge_1, 0 akt_menge_2, 0 akt_menge_3, 0 akt_menge_4
+          , ZB020K01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, repo.lief_nr, repo.liefer_tag), NULL, NULL
+      FROM zb_t_reports_master_xd repo,
+          zb_rt_bkz2_view store,
+          zb_bestellung dsd,
+          zb_lief_bestellung dsd_art,
+          zb_projektartikel_xd projart
+      WHERE repo.repo_nr = pi_repo_nr
+        AND dsd.tid = dsd_art.tid
+        AND projart.projektartikel_xd_id = dsd_art.projektartikel_xd_id
+        AND dsd.bestell_typ = pbk_DSDOrder
+        AND repo.bestell_typ = pbk_DSDOrder
+--        AND store.vl                      = pbl_sales_line
+        and store.vl in      (select vl
+                                from RT_VL2
+                               where 1 =1 
+                                 and HIER_LFD in
+                                 (select psl_sales_line from DUAL 
+                                   union
+                                  select HIER_LFD
+                                    from ZB_VL
+                                   where 1 =1
+                                     And Sub_In_Hier_Lfd = Psl_Sales_Line
+                                     and kz_aktiv = 1)
+                                     and TRUNC(sysdate) between GUELTIG_AB and GUELTIG_BIS)
+        AND NVL(store.kz_bkz_art, 0) = 0
+        AND NVL(store.kz_schliessung, 0) = 0
+        AND store.kz_wws != 899
+        AND store.bkz != c02k01.C02P02_GET_PAR_N('ZB', 'SIEBEL_STORE', 555)
+        AND TRUNC(sysdate) BETWEEN store.gueltig_ab AND store.gueltig_bis
+        AND dsd_art.projektartikel_xd_id = repo.projektartikel_xd_id
+        AND dsd.bestell_nr = repo.bestell_nr
+        AND dsd.hier_lfd = store.hier_lfd
+        AND repo.liefer_tag = dsd.liefer_dat
+        AND 0 < CASE WHEN pbl_store IS NULL THEN 1
+                    ELSE INSTR(pbl_store, '#' || TO_CHAR(store.bkz) || '#')
+                END
+     GROUP BY repo.repo_master_id, store.hier_lfd, store.bkz
+              , dsd_art.markt_best_lief_art_xd_id, ZB020K01.get_miab_menge(repo.art_nr, repo.var, repo.gebi_nr, psl_sales_line, repo.lief_nr, repo.liefer_tag);
+
+    EXCEPTION
+        WHEN OTHERS THEN
+            zb010k01.log_msg('ZB_REPORTS_XD', 'Failure getting DSD data !!! ' || l_step, 'E');
+  END;
+
+  FUNCTION get_LC_Del_Date
+    (pi_delivery_date           IN DATE) RETURN DATE
+  IS
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 08.12.2009   D.Caumanns          creation
+    ------------------------------------------------------------------------
+    --
+    -- Procedure get_LC_Del_Date
+    --  get the leadtime corrected delivery date (for BBXD) depending on c02_parameters
+    --
+    ------------------------------------------------------------------------
+    -- pi_delivery_date  Delivery date
+    ------------------------------------------------------------------------
+    --
+    -- Return value: The leadtime corrected delivery date
+    --------------------------------------------------------------------------------
+
+    -- Variables
+    l_correction_leadtimes_bbxd NUMBER := 0;
+    l_consider_sunday_for_lc NUMBER(1) := 0;
+
+    l_day                 VARCHAR2(10);
+
+    l_corrected_del_date DATE;
+
+  BEGIN
+    --Parameter for leadtime correction warehouse (BBXD)
+    l_correction_leadtimes_bbxd := zb010k01.get_n_value('CORRECTION_LEADTIME_BBXD','ALL','ZB');
+    --Parameter for consideration of sunday for leadtime correction warehouse (BBXD)
+    l_consider_sunday_for_lc := zb010k01.get_n_value('CONSIDER_SUNDAY_LEADTIME_CORR','ALL','ZB');
+
+    IF l_correction_leadtimes_bbxd < 0 THEN
+        l_corrected_del_date := pi_delivery_date + l_correction_leadtimes_bbxd;
+    ELSE
+        l_corrected_del_date := pi_delivery_date;
+    END IF;
+
+    IF l_consider_sunday_for_lc = 1 THEN
+        -- which weekday is the corrected delivery date
+        l_day := zb010k01.set_day( l_corrected_del_date );
+
+        IF l_day = 'SO' THEN
+            l_corrected_del_date := l_corrected_del_date -1;
+        END IF;
+    END IF;
+
+    RETURN l_corrected_del_date;
+  END;
+
+  FUNCTION map_order_types( pi_order_type_zb050    in varchar2 )
+  RETURN VARCHAR2
+  IS
+    l_order_type_zb001 varchar2(4);
+    l_order_type       zb001k01.t_order_type;
+  BEGIN
+    IF ( pi_order_type_zb050 = pbk_PreOrderStore ) THEN
+      l_order_type_zb001 := l_order_type.pred;
+    ELSIF  ( pi_order_type_zb050 = pbk_PreOrderWarehouse ) THEN
+      l_order_type_zb001 := l_order_type.stoc;
+    ELSIF  ( pi_order_type_zb050 = pbk_BBxDOrder ) THEN
+      l_order_type_zb001 := l_order_type.bbxd;
+    ELSIF  ( pi_order_type_zb050 = pbk_RushOrder ) THEN
+      l_order_type_zb001 := l_order_type.rush;
+    ELSIF  ( pi_order_type_zb050 = pbk_DsdOrder ) THEN
+      l_order_type_zb001 := l_order_type.dsd;
+    END IF;
+    --
+    RETURN l_order_type_zb001;
+  END;
+
+  PROCEDURE zb050p10_Get_MMS_Prices
+    (pi_repo_nr           IN zb_t_reports_master_xd.repo_nr%TYPE)
+  IS
+    ------------------------------------------------------------------------
+    -- Date         Author              Description
+    -- -----------  ------------------  ------------------------------------
+    -- 08.12.2011   D.Caumanns          creation
+    ------------------------------------------------------------------------
+    --
+    -- Procedure zb050p10_Get_MMS_Prices
+    --  Add MMS price data to report
+    --
+    ------------------------------------------------------------------------
+    -- pi_repo_nr  Report number
+    ------------------------------------------------------------------------
+    --
+    -- Return code: None
+    --------------------------------------------------------------------------------
+
+    -- Constants
+    k_module CONSTANT VARCHAR2(61) := 'zb050p10_Get_MMS_Prices';
+
+    l_selection_date_param NUMBER(1) := 0;
+
+  BEGIN
+
+    /*    UPDATE zb_t_reports_master_xd a
+        SET bubp = (SELECT stgrp_eur
+                     FROM ma_var_lief_dat b
+                     WHERE a.art_nr  = b.art_nr
+                      AND a.var     = b.var
+                      AND a.lief_nr = b.lief_nr
+                      AND zb300k01.getselectiondate( a.bestell_tag, a.liefer_tag, get_LC_Del_Date(a.liefer_tag), a.lief_nr, zb050k01.map_order_types( a.bestell_typ ) ) BETWEEN b.gueltig_ab AND b.gueltig_bis)
+        WHERE repo_nr = pi_repo_nr
+        AND (((bestell_typ = pbk_BBxDOrder OR bestell_typ = pbk_DSDOrder) AND bubp IS NULL)
+            OR (bestell_typ != pbk_BBxDOrder AND bestell_typ != pbk_DSDOrder));*/
+            
+            
+            
+            
+      FOR r_bubp IN
+(SELECT a.art_nr,
+  a.var,
+  a.lief_nr,
+  b.stgrp_eur
+FROM zb_t_reports_master_xd a,
+  ma_var_lief_dat b
+WHERE a.art_nr=b.art_nr
+AND a.var     =b.var
+AND a.lief_nr =b.lief_nr
+AND zb300k01.getselectiondate( a.bestell_tag, a.liefer_tag, zb050k01.get_LC_Del_Date(a.liefer_tag), a.lief_nr, zb050k01.map_order_types( a.bestell_typ ) ) BETWEEN b.gueltig_ab AND b.gueltig_bis
+AND a.repo_nr      = pi_repo_nr
+AND (((bestell_typ = pbk_BBxDOrder
+OR bestell_typ     = pbk_DSDOrder)
+AND a.bubp        IS NULL)
+OR (bestell_typ   != pbk_BBxDOrder
+AND bestell_typ   != pbk_DSDOrder))
+)
+LOOP
+
+  UPDATE zb_t_reports_master_xd c
+  SET c.bubp    =r_bubp.stgrp_eur
+  WHERE c.art_nr=r_bubp.art_nr
+  AND c.var     =r_bubp.var
+  AND c.lief_nr =r_bubp.lief_nr
+--  AND zb300k01.getselectiondate( a.bestell_tag, a.liefer_tag, zb050k01.get_LC_Del_Date(a.liefer_tag), a.lief_nr, zb050k01.map_order_types( a.bestell_typ ) ) BETWEEN b.gueltig_ab AND b.gueltig_bis
+  AND c.repo_nr      = pi_repo_nr
+   AND c.bubp        IS NULL;
+	
+commit;
+  
+END LOOP;
+            
+/*
+    -- Parameter for request date of prices (1=ORDER_DATE, 2=DELIVERY_DATE_STORE, 3=DELIVERY_DATE_WH)
+    l_selection_date_param := zb010k01.get_n_value('SELECTION_DATE','ALL','ZB');
+
+    IF l_selection_date_param = 1 THEN
+        UPDATE zb_t_reports_master_xd a
+        SET bubp = (SELECT stgrp_eur
+                     FROM ma_var_lief_dat b
+                     WHERE a.art_nr  = b.art_nr
+                      AND a.var     = b.var
+                      AND a.lief_nr = b.lief_nr
+                      AND a.bestell_tag BETWEEN b.gueltig_ab AND b.gueltig_bis)
+        WHERE repo_nr = pi_repo_nr
+        AND (((bestell_typ = pbk_BBxDOrder OR bestell_typ = pbk_DSDOrder) AND bubp IS NULL)
+            OR (bestell_typ != pbk_BBxDOrder AND bestell_typ != pbk_DSDOrder));
+    ELSE
+        IF l_selection_date_param = 2 THEN
+            UPDATE zb_t_reports_master_xd a
+            SET bubp = (SELECT stgrp_eur
+                     FROM ma_var_lief_dat b
+                     WHERE a.art_nr  = b.art_nr
+                      AND a.var     = b.var
+                      AND a.lief_nr = b.lief_nr
+                      AND a.liefer_tag BETWEEN b.gueltig_ab AND b.gueltig_bis)
+            WHERE repo_nr = pi_repo_nr
+            AND (((bestell_typ = pbk_BBxDOrder OR bestell_typ = pbk_DSDOrder) AND bubp IS NULL)
+                OR (bestell_typ != pbk_BBxDOrder AND bestell_typ != pbk_DSDOrder));
+        ELSE
+            IF l_selection_date_param = 3 THEN
+                UPDATE zb_t_reports_master_xd a
+                SET bubp = (SELECT stgrp_eur
+                         FROM ma_var_lief_dat b
+                         WHERE a.art_nr  = b.art_nr
+                          AND a.var     = b.var
+                          AND a.lief_nr = b.lief_nr
+                          AND get_LC_Del_Date(a.liefer_tag) BETWEEN b.gueltig_ab AND b.gueltig_bis)
+                WHERE repo_nr = pi_repo_nr
+                AND bestell_typ = pbk_BBxDOrder AND bubp IS NULL;
+
+                UPDATE zb_t_reports_master_xd a
+                SET bubp = (SELECT stgrp_eur
+                         FROM ma_var_lief_dat b
+                         WHERE a.art_nr  = b.art_nr
+                          AND a.var     = b.var
+                          AND a.lief_nr = b.lief_nr
+                          AND a.liefer_tag BETWEEN b.gueltig_ab AND b.gueltig_bis)
+                WHERE repo_nr = pi_repo_nr
+                AND ((bestell_typ = pbk_DSDOrder AND bubp IS NULL)
+                    OR (bestell_typ != pbk_BBxDOrder AND bestell_typ != pbk_DSDOrder));
+            ELSE
+                UPDATE zb_t_reports_master_xd a
+                SET bubp = (SELECT stgrp_eur
+                         FROM ma_var_lief_dat b
+                         WHERE a.art_nr  = b.art_nr
+                          AND a.var     = b.var
+                          AND a.lief_nr = b.lief_nr
+                          AND TRUNC(SYSDATE) BETWEEN b.gueltig_ab AND b.gueltig_bis)
+                WHERE repo_nr = pi_repo_nr
+                AND (((bestell_typ = pbk_BBxDOrder OR bestell_typ = pbk_DSDOrder) AND bubp IS NULL)
+                    OR (bestell_typ != pbk_BBxDOrder AND bestell_typ != pbk_DSDOrder));
+            END IF;
+        END IF;
+    END IF;
+*/
+  END;
+
+BEGIN
+  zb050p00_init;
+END;
+/

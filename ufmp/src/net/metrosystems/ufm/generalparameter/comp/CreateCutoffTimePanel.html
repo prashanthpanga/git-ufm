@@ -1,0 +1,114 @@
+<html>
+
+<body>
+<wicket:panel>
+  <div style="margin: 1em">
+    <form wicket:id="AddCutoffTimeForm" name="form">
+      <table>
+        <tr>
+          <td>
+            <span class="b"> <wicket:message key="salesLine"> </wicket:message> </span>
+          </td>
+          <td>
+            <!-- <input type="text" wicket:id="salesLine" /> -->
+            <select wicket:id="INITSLVALS" width="30%" style="WIDTH: 90px"> 
+               <option>151</option>
+               <option>167</option>
+            </select> 
+          </td>
+        </tr>
+        &nbsp;
+        <tr>
+          <td>
+            <span class="b"> <wicket:message key="store"> </wicket:message> </span>
+          </td>
+          <td>
+            <!--  <input type="text" wicket:id="store" /> -->
+            <select wicket:id="INITSTOREVALS" width="30%" style="WIDTH: 90px">
+               <option>151</option>
+               <option>167</option>
+            </select> 
+          </td>
+        </tr>
+        &nbsp;
+        <tr>
+          <td>
+            <span class="b"> <wicket:message key="cutOffTime1"> </wicket:message> </span>
+          </td>
+          <td>
+            <input type="text" wicket:id="cutOffTime1" />
+          </td>
+        </tr>
+        &nbsp;
+        <tr>
+          <td>
+            <span class="b"> <wicket:message key="cutOffTime2"> </wicket:message> </span>
+          </td>
+          <td>
+            <input type="text" wicket:id="cutOffTime2" />
+          </td>
+        </tr>
+        &nbsp;
+        <div wicket:id="orderTimeWmc">
+        <tr>
+          <td>
+	            <span class="b"> <wicket:message key="orderTime1"> </wicket:message> </span>
+	          </td>
+	          <td>
+	            <input type="text" wicket:id="OrderTime1" />
+	          </td>
+	        </tr>
+	        &nbsp;
+	        <tr>
+	          <td>
+	            <span class="b"> <wicket:message key="orderTime2"> </wicket:message> </span>
+	          </td>
+	          <td>
+	            <input type="text" wicket:id="OrderTime2" />
+	          </td>
+	          </tr>
+	         </div>
+        &nbsp;
+        <tr>
+          <td>
+            <span class="b"> <wicket:message key="selfService"> </wicket:message> </span>
+          </td>
+          <td> <input wicket:id="selectStore" type="checkbox"></td>
+        </tr>
+        &nbsp;
+        
+        <div wicket:id="stockdellWmc">
+        <tr>
+          <td>
+	            <span class="b"> <wicket:message key="stockdeallocation1"> </wicket:message> </span>
+          </td>                     
+          <td>
+	            <input type="text" wicket:id="stockdeallocation1Link" />
+	          </td>
+	        </tr>
+	        &nbsp;
+	        <tr>
+	          <td>
+	            <span class="b"> <wicket:message key="stockdeallocation2"> </wicket:message> </span>
+	          </td>
+	          <td>
+	            <input type="text" wicket:id="stockdeallocation2Link" />
+	          </td>
+	          </tr>
+	         </div>   
+       
+        &nbsp;
+        <tr>
+          <td>
+          </td>                     
+          <td>
+             <a href="#" wicket:id="ok"><img src="./img/icons/button_ok.png" ></a>&nbsp;&nbsp; 
+             <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a>
+          </td>
+      </tr>
+    </table>
+    </form>
+  </div>
+</wicket:panel>
+</body>
+</html>

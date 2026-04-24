@@ -1,0 +1,28 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script  ZB_BLOCKED_ARTICLES_PK 
+PROMPT ***********************************************************************************************************
+PROMPT  creating primary key  ZB_BLOCKED_ARTICLES_PK
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 16.04.2018  18.1.0000   Kalyan          	PRIMARY KEY for ZB_BLOCKED_ARTICLES
+
+DECLARE
+    primary_key_exists BOOLEAN ;
+BEGIN
+     primary_key_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_constraints WHERE  table_name='ZB_BLOCKED_ARTICLES' and constraint_name = 'ZB_BLOCKED_ARTICLES_PK' )   LOOP
+        primary_key_exists := TRUE;
+    END LOOP;
+    
+    IF primary_key_exists = FALSE THEN
+		EXECUTE IMMEDIATE ' ALTER TABLE ZB_BLOCKED_ARTICLES ADD CONSTRAINT ZB_BLOCKED_ARTICLES_PK PRIMARY KEY (ART_NR, VAR, GEBI_NR, HIER_LFD)';
+    END IF;
+END;
+/
+

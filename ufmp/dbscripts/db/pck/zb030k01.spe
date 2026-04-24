@@ -1,0 +1,23 @@
+CREATE OR REPLACE PACKAGE ZB030K01
+IS
+   --==============================================================================
+  --*    Name      : get_vl_hier_lfd
+  --*    Autor     : Holger Ostlender Comet Software-Beratung GmbH
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : Get VL for HIER_LFD
+  --*    Parameter : pi_hier_lfd
+  --*                pi_date
+  --*    Rückgabe  : VL
+  --*
+  --*   Änderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     27.05.2008  HOs     Erstellt
+  -- *==============================================================================
+  --
+   FUNCTION get_vl_hier_lfd( pi_hier_lfd   IN NUMBER
+                           , pi_date       IN DATE
+                           ) RETURN NUMBER
+   ;
+   --
+END; -- ZB030K01
+/

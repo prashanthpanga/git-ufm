@@ -1,0 +1,788 @@
+create or replace
+PACKAGE ZB450K01
+IS
+   --
+   --
+---* 	Changes for 212000 
+---* 	 commit for 212000
+
+   l_nr_multi_days varchar2(2) := c02k01.c02p01_get_par_c ('ZB','NR_MULTIPLE_DAYS','N');
+   TYPE T_PAXD_SUPPLIER_NUMBER IS TABLE OF NUMBER(7) INDEX BY pls_integer;
+   PAXD_SUPPLIER_NUMBERS       T_PAXD_SUPPLIER_NUMBER;
+   c_pack_typ varchar2(10) default 'OFF';
+   --
+   ---
+   TYPE T_GENERIC_CURSOR       IS REF CURSOR;
+   --
+   TYPE REC_DYN_CURSOR         IS RECORD
+   (
+     lief_nr                   NUMBER
+   , erste_zweite_lief_kz      NUMBER
+   , hier_lfd                  NUMBER
+   , lager_lief_nr             NUMBER
+   , art_nr                    NUMBER
+   , var                       NUMBER
+   , gebi_nr                   NUMBER
+   , hierLfdStore              NUMBER
+   , bestell_dat               DATE
+   );
+   --
+   --
+   TYPE COPY_TYPE              IS RECORD
+   (
+     ARTICLE_LEVEL             NUMBER(1,0)  DEFAULT 0
+   , DC_LEVEL                  NUMBER(1,0)  DEFAULT 1
+   , NO_COPY                   NUMBER(1,0)  DEFAULT 2
+   );
+   --
+   --
+   TYPE  tab_number            IS TABLE OF NUMBER
+                               INDEX BY PLS_INTEGER;
+   --
+   DEFAULT_PAXD_SUPPLIER_ENTRY  CONSTANT VARCHAR2(512) := 'Enter paxd supplier numbers valid tomorrow (use '','' as separator)';
+   --
+   TYPE  tab_orderdays         IS TABLE OF DATE
+                               INDEX BY BINARY_INTEGER;
+   --
+   g_kz_deliveryday_sa         NUMBER        DEFAULT NULL;
+   g_kz_deliveryday_so         NUMBER        DEFAULT NULL;
+   g_kz_dispoday_sa            NUMBER        DEFAULT NULL;
+   g_kz_dispoday_so            NUMBER        DEFAULT NULL;
+   --
+   --
+
+   type rec_runnable  is record (
+      runday  varchar2(10)
+     ,rundate date
+    );
+
+   TYPE tbl_runType IS TABLE OF rec_runnable;
+
+    type rec_os_schedule is record (
+           wo_xd_id            zb_best_schema_hier_lief_wo_xd.best_schema_hier_lief_wo_xd_id%type
+          ,best_schema_xd_id zb_best_schema_hier_lief_wo_xd.best_schema_xd_id%type
+          ,letz_aend_dat     zb_best_schema_hier_lief_wo_xd.letz_aend_dat%type
+        );
+
+
+       TYPE tbl_scheduleId IS TABLE OF rec_os_schedule INDEX BY BINARY_INTEGER;
+
+   -- Cursor for CFA
+
+   CURSOR c_proj_cfa( cp_vl_id          NUMBER
+                , cp_trans_dat      DATE
+                , cp_projekt_xd_id  NUMBER
+                )
+   IS
+      SELECT  DISTINCT
+              e.eksg, e.cfa_to_sg, s.art_nr, s.var, s.ek_gebi_nr, s.vk_gebi_nr, d.projektartikel_xd_id
+        FROM  zb_projekte_vl_xd      b
+           ,  zb_projekte_xd         a
+           ,  zb_projekt_art_vl_xd   c
+           ,  zb_projektartikel_xd   d
+           ,  zb_eksg_xd             e
+           ,  zb_t_init_best_sub     s 
+       WHERE 1 = 1
+         AND e.eksg_xd_id = a.eksg_xd_id
+         and s.art_nr = d.art_nr
+         and s.var = d.var
+         and s.ek_gebi_nr = d.gebi_nr
+         AND b.vl_id                = cp_vl_id
+         AND  b.projekt_xd_id        = a.projekt_xd_id
+         AND  (cp_projekt_xd_id IS NULL OR cp_projekt_xd_id  = a.projekt_xd_id )
+         AND  cp_trans_dat     BETWEEN a.zeitr_von AND a.zeitr_bis
+         AND  b.projekt_vl_xd_id     = c.projekt_vl_xd_id
+         AND  cp_trans_dat     BETWEEN c.gueltig_ab AND c.gueltig_bis
+         AND  c.projektartikel_xd_id = d.projektartikel_xd_id
+         AND  cp_trans_dat     BETWEEN d.gueltig_ab AND d.gueltig_bis
+       ORDER  BY  e.eksg, d.projektartikel_xd_id;
+
+   -- Cursor zu INIT_BEST und INIT_SUBSYS_ART_NR
+   --
+   CURSOR c_proj( cp_vl_id          NUMBER
+                , cp_trans_dat      DATE
+                , cp_projekt_xd_id  NUMBER
+                )
+   IS
+      SELECT  DISTINCT
+              b.projekt_vl_xd_id     projekt_vl_xd_id
+           ,  d.projektartikel_xd_id projektartikel_xd_id
+           ,  d.art_nr               art_nr
+           ,  d.var                  var
+           ,  d.gebi_nr              gebi_nr
+           ,  a.projekt_xd_id        projekt_xd_id
+           ,  a.eksg_xd_id           eksg_xd_id
+           ,  a.kz_sortiment_typ     kz_sortiment_typ
+           ,  a.is_split_allowed
+        FROM  zb_projekte_vl_xd      b
+           ,  zb_projekte_xd         a
+           ,  zb_projekt_art_vl_xd   c
+           ,  zb_projektartikel_xd   d
+       WHERE b.vl_id                = cp_vl_id
+         AND  b.projekt_xd_id        = a.projekt_xd_id
+         AND  (    cp_projekt_xd_id IS NULL
+                OR cp_projekt_xd_id  = a.projekt_xd_id )
+         AND  cp_trans_dat     BETWEEN a.zeitr_von AND a.zeitr_bis
+         AND  b.projekt_vl_xd_id     = c.projekt_vl_xd_id
+         AND  cp_trans_dat     BETWEEN c.gueltig_ab AND c.gueltig_bis
+         AND  c.projektartikel_xd_id = d.projektartikel_xd_id
+         AND  cp_trans_dat     BETWEEN d.gueltig_ab AND d.gueltig_bis
+       ORDER  BY projekt_xd_id
+   ;
+
+
+   CURSOR c_proj_bbxd( cp_vl_id          NUMBER
+                , cp_trans_dat      DATE
+                , cp_projekt_xd_id  NUMBER
+                )
+   IS
+        SELECT DISTINCT
+               ART.PROJEKT_VL_XD_ID     PROJEKT_VL_XD_ID
+             , ART.PROJEKTARTIKEL_XD_ID PROJEKTARTIKEL_XD_ID
+             , ART.ART_NR               ART_NR
+             , ART.VAR                  VAR
+             , ART.GEBI_NR              GEBI_NR
+             , art.projekt_xd_id        projekt_xd_id
+             , ART.EKSG_XD_ID           EKSG_XD_ID
+             , ART.KZ_SORTIMENT_TYP     KZ_SORTIMENT_TYP
+             , ART.IS_SPLIT_ALLOWED
+             , SUBSYS_ART_NR
+             ,SUB.vk_gebi_nr
+             , b.best_schema_xd_id
+          FROM zb_best_schema_grp_vl_xd  a
+             , zb_best_schema_xd         b
+             , zb_best_schema_artikel_xd c
+             , ZB_T_INIT_BEST_LIEFERTAG   D
+             , ( SELECT DISTINCT B.PROJEKT_VL_XD_ID     PROJEKT_VL_XD_ID
+                        , D.PROJEKTARTIKEL_XD_ID PROJEKTARTIKEL_XD_ID
+                        , D.ART_NR               ART_NR
+                        , D.VAR                  VAR
+                        , D.GEBI_NR              GEBI_NR
+                        , A.PROJEKT_XD_ID        PROJEKT_XD_ID
+                        , A.EKSG_XD_ID           EKSG_XD_ID
+                        , A.KZ_SORTIMENT_TYP     KZ_SORTIMENT_TYP
+                        , A.IS_SPLIT_ALLOWED
+                        , b.vl_id
+                     FROM zb_projekte_vl_xd      b
+                        , zb_projekte_xd         a
+                        , zb_projekt_art_vl_xd   c
+                        , ZB_PROJEKTARTIKEL_XD   D
+                    WHERE b.vl_id                = cp_vl_id
+                      AND B.PROJEKT_XD_ID        = A.PROJEKT_XD_ID
+                      AND (cp_projekt_xd_id IS NULL OR cp_projekt_xd_id  = a.projekt_xd_id )
+                      AND trunc(cp_trans_dat)     BETWEEN a.zeitr_von AND a.zeitr_bis
+                      AND b.projekt_vl_xd_id     = c.projekt_vl_xd_id
+                      AND trunc(cp_trans_dat)     BETWEEN c.gueltig_ab AND c.gueltig_bis
+                      AND c.projektartikel_xd_id = d.projektartikel_xd_id
+                      AND trunc(cp_trans_dat)      BETWEEN d.gueltig_ab AND d.gueltig_bis
+                      AND A.KZ_SORTIMENT_TYP IN (0,1,3,4)  -- Only for BBXD and DSD Assortments
+               ) ART 
+             , ZB_T_INIT_BEST_SUB SUB 
+         WHERE A.VL_ID = ART.VL_ID
+           AND a.best_schema_grp_xd_id = b.best_schema_grp_xd_id
+           AND b.gueltig_bis>= TRUNC(trunc(cp_trans_dat))
+           AND c.gueltig_bis>=TRUNC(trunc(cp_trans_dat))
+           AND b.best_schema_xd_id     = c.best_schema_xd_id
+           AND b.best_schema_xd_id     = d.best_schema_xd_id
+           AND c.art_nr                = art.art_nr
+           AND C.VAR                   = ART.VAR
+           AND c.gebi_nr               = art.gebi_nr
+           AND sub.art_nr              = art.art_nr
+           AND sub.var                 = art.var
+           and sub.ek_gebi_nr          = art.gebi_nr
+           and SUB.VL_ID               = a.VL_ID
+           AND SUB.BESTELL_DAT = TRUNC(CP_TRANS_DAT)
+           AND D.stichtag = TRUNC(CP_TRANS_DAT)
+         order by art.projekt_xd_id;
+
+   CURSOR c_proj_stas( cp_vl_id          NUMBER
+                , cp_trans_dat      DATE
+                , cp_projekt_xd_id  NUMBER
+                )
+   IS
+       SELECT   DISTINCT
+              art.projekt_vl_xd_id     projekt_vl_xd_id
+           ,  art.projektartikel_xd_id projektartikel_xd_id
+           ,  art.art_nr               art_nr
+           ,  art.var                  var
+           ,  art.gebi_nr              gebi_nr
+           ,  art.projekt_xd_id        projekt_xd_id
+           ,  art.eksg_xd_id           eksg_xd_id
+           ,  art.kz_sortiment_typ     kz_sortiment_typ
+           ,  art.is_split_allowed
+           , subsys_art_nr
+           ,SUB.vk_gebi_nr
+           ,b.best_schema_xd_id
+               FROM zb_best_schema_grp_vl_xd  a
+               , zb_best_schema_xd         b
+               , zb_best_schema_artikel_xd c
+               , zb_t_init_best_liefertag   d
+               ,(
+               SELECT  DISTINCT
+              b.projekt_vl_xd_id     projekt_vl_xd_id
+           ,  d.projektartikel_xd_id projektartikel_xd_id
+           ,  d.art_nr               art_nr
+           ,  d.var                  var
+           ,  d.gebi_nr              gebi_nr
+           ,  a.projekt_xd_id        projekt_xd_id
+           ,  a.eksg_xd_id           eksg_xd_id
+           ,  a.kz_sortiment_typ     kz_sortiment_typ
+           ,  a.is_split_allowed
+        FROM  zb_projekte_vl_xd      b
+           ,  zb_projekte_xd         a
+           ,  zb_projekt_art_vl_xd   c
+           ,  zb_projektartikel_xd   d
+       WHERE b.vl_id                = cp_vl_id
+         AND  b.projekt_xd_id        = a.projekt_xd_id
+         AND  (    cp_projekt_xd_id IS NULL
+                OR cp_projekt_xd_id  = a.projekt_xd_id )
+         AND  trunc(cp_trans_dat)     BETWEEN a.zeitr_von AND a.zeitr_bis
+         AND  b.projekt_vl_xd_id     = c.projekt_vl_xd_id
+         AND  trunc(cp_trans_dat)     BETWEEN c.gueltig_ab AND c.gueltig_bis
+         AND  c.projektartikel_xd_id = d.projektartikel_xd_id
+         AND  trunc(cp_trans_dat)      BETWEEN d.gueltig_ab AND d.gueltig_bis
+          and a.kz_sortiment_typ =2  -- Only for STAS Assortments
+               ) art 
+               ,zb_t_init_best_sub sub 
+
+          WHERE   a.vl_id                 = cp_vl_id
+             AND  a.best_schema_grp_xd_id = b.best_schema_grp_xd_id
+             AND b.gueltig_bis>= TRUNC(trunc(cp_trans_dat))
+             AND c.gueltig_bis>=TRUNC(trunc(cp_trans_dat))
+             AND  b.best_schema_xd_id     = c.best_schema_xd_id
+             AND  b.best_schema_xd_id     = d.best_schema_xd_id
+             AND  c.art_nr                = art.art_nr
+             AND  c.var                   = art.var
+             AND  c.gebi_nr               = art.gebi_nr
+             AND  sub.art_nr                = art.art_nr
+             AND  sub.var                   = art.var
+             AND  sub.ek_gebi_nr               = art.gebi_nr
+             and SUB.VL_ID=a.VL_ID
+             AND SUB.BESTELL_DAT = TRUNC(CP_TRANS_DAT)
+             AND D.stichtag = TRUNC(CP_TRANS_DAT)
+           order by art.projekt_xd_id;
+
+
+   CURSOR c_proj_dsd(cp_hier_lfd_vl NUMBER, cp_trans_dat DATE, cp_projekt_xd_id NUMBER, cp_hier_lfd NUMBER, cp_vl_id number)
+    IS
+       SELECT distinct ma.hier_lfd,
+              p.art_nr,
+              p.var,
+              p.gebi_nr,
+              p.lief_nr,
+              p.beschaf_kz,
+              art.eksg_xd_id,
+              art.projekt_vl_xd_id,
+              art.projekt_xd_id,
+              art.projektartikel_xd_id,
+              art.best_schema_xd_id,
+              art.subsys_art_nr,
+              art.vk_gebi_nr
+         FROM zb_ma_nww_aufl_dat ma,
+              ma_nww_hier_var_geb_lief_dt p,
+              ( SELECT  
+                        b.projekt_vl_xd_id     projekt_vl_xd_id
+                     ,  d.projektartikel_xd_id projektartikel_xd_id
+                     ,  d.art_nr               art_nr
+                     ,  d.var                  var
+                     ,  d.gebi_nr              gebi_nr
+                     ,  a.projekt_xd_id        projekt_xd_id
+                     ,  a.eksg_xd_id           eksg_xd_id
+                     ,  a.kz_sortiment_typ     kz_sortiment_typ
+                     ,  a.is_split_allowed
+                     ,  nvl(g.best_schema_xd_id,0) best_schema_xd_id
+                     ,  NVL(I.SUBSYS_ART_NR,0) SUBSYS_ART_NR
+                     ,  nvl(i.vk_gebi_nr,0) vk_gebi_nr
+                     ,  h.hier_lfd
+                  FROM  zb_projekte_vl_xd      b
+                     ,  zb_projekte_xd         a
+                     ,  zb_projekt_art_vl_xd   c
+                     ,  zb_projektartikel_xd   d
+                     ,  zb_best_schema_grp_vl_xd  e
+                     ,  zb_best_schema_xd         f
+                     ,  zb_best_schema_artikel_xd g
+                     ,  zb_t_init_best_liefertag   h
+                     ,  zb_t_init_best_sub i
+                 WHERE  b.vl_id                = cp_vl_id
+                   AND  b.projekt_xd_id        = a.projekt_xd_id
+                   AND  (cp_projekt_xd_id IS NULL OR cp_projekt_xd_id  = a.projekt_xd_id )
+                   AND  cp_trans_dat BETWEEN a.zeitr_von AND a.zeitr_bis
+                   AND  b.projekt_vl_xd_id     = c.projekt_vl_xd_id
+                   AND  cp_trans_dat BETWEEN c.gueltig_ab AND c.gueltig_bis
+                   AND  c.projektartikel_xd_id = d.projektartikel_xd_id
+                   and  cp_trans_dat between d.gueltig_ab and d.gueltig_bis
+                   and  a.kz_sortiment_typ = 4
+                   and  e.vl_id                 = b.vl_id
+                   AND  e.best_schema_grp_xd_id = f.best_schema_grp_xd_id
+                   AND  f.gueltig_bis>= TRUNC(cp_trans_dat)
+                   AND  g.gueltig_bis>=TRUNC(cp_trans_dat)
+                   AND  f.best_schema_xd_id     = g.best_schema_xd_id
+                   AND  f.best_schema_xd_id     = h.best_schema_xd_id
+                   AND  d.art_nr             = g.art_nr
+                   AND  d.var                = g.var
+                   AND  d.gebi_nr            = g.gebi_nr
+                   AND  d.art_nr             = i.art_nr
+                   AND  d.var                = i.var
+                   and  D.GEBI_NR            = I.EK_GEBI_NR
+                   AND I.BESTELL_DAT = TRUNC(CP_TRANS_DAT)
+                   AND H.stichtag = TRUNC(CP_TRANS_DAT)) art
+        WHERE 1=1
+          AND TRUNC(cp_trans_dat) BETWEEN ma.gueltig_ab AND ma.gueltig_bis
+          AND TRUNC(cp_trans_dat) BETWEEN p.gueltig_ab AND p.gueltig_bis
+          AND ma.sperr_stat   = 0
+          AND ma.aktiv_status = 0
+          and ma.art_nr       = p.art_nr
+          AND ma.var          = p.var
+          AND ma.ek_gebi_nr   = p.gebi_nr
+          and P.LIEF_NR       = MA.LIEF_NR
+          AND p.hier_lfd    in   (ma.hier_lfd, (SELECT hier_lfd
+                                     FROM ZB_VL
+                                    WHERE 1              = 1
+                                      AND sub_in_hier_lfd IS NULL
+                                      and KZ_AKTIV         = 1
+                                  ))
+          AND ma.art_nr     = art.art_nr
+          AND ma.var        = art.var
+          and ma.ek_gebi_nr = art.gebi_nr
+          and beschaf_kz    = 5
+          and ma.hier_lfd   = cp_hier_lfd
+          and ma.hier_lfd   = art.hier_lfd
+          and (ma.art_nr, ma.var, ma.ek_gebi_nr, ma.hier_lfd, ma.lief_nr)  not in 
+              ( select nd.art_nr, nd.var, nd.gebi_nr, nd.hier_lfd, nd.lief_nr
+                  from zb_temp_non_dsd_avg nd
+                  where 1=1
+                  and  nd.hier_lfd = cp_hier_lfd
+                  and nd.bestell_dat = cp_trans_dat
+              )
+          and P.LIEF_NR not in (select lief_nr from zb_laeger)
+        order by art.projekt_xd_id
+;
+--
+-- --------------------------------------------------------------------------------------
+-- Initialisierung Bestellung
+-- --------------------------------------------------------------------------------------
+
+   FUNCTION INIT_BEST( pi_hier_lfd_vl   IN NUMBER
+                     , pi_trans_dat     IN DATE   DEFAULT NULL
+                     , pi_dateoffset    IN NUMBER DEFAULT NULL
+                     , pi_projekt_xd_id IN NUMBER DEFAULT NULL
+                     , pi_not_use_init  IN NUMBER DEFAULT NULL
+                     , pi_not_use_c02_trans_dat  IN NUMBER DEFAULT NULL
+                     ) RETURN VARCHAR2;
+   FUNCTION INIT_BEST_BBXD( pi_hier_lfd_vl   IN NUMBER
+                     , pi_trans_dat     IN DATE   DEFAULT NULL
+                     , pi_dateoffset    IN NUMBER DEFAULT NULL
+                     , pi_projekt_xd_id IN NUMBER DEFAULT NULL
+                     , pi_not_use_init  IN NUMBER DEFAULT NULL
+                     , pi_not_use_c02_trans_dat  IN NUMBER DEFAULT NULL
+                     ) RETURN VARCHAR2;
+
+   FUNCTION INIT_BEST_STAS( pi_hier_lfd_vl   IN NUMBER
+                     , pi_trans_dat     IN DATE   DEFAULT NULL
+                     , pi_dateoffset    IN NUMBER DEFAULT NULL
+                     , pi_projekt_xd_id IN NUMBER DEFAULT NULL
+                     , pi_not_use_init  IN NUMBER DEFAULT NULL
+                     , pi_not_use_c02_trans_dat  IN NUMBER DEFAULT NULL
+                     ) RETURN VARCHAR2;
+    FUNCTION INIT_BEST_DSD( pi_hier_lfd_vl    IN NUMBER
+                     , pi_trans_dat     IN DATE   DEFAULT NULL
+                     , pi_dateoffset    IN NUMBER DEFAULT NULL
+                     , pi_projekt_xd_id IN NUMBER DEFAULT NULL
+                     , pi_not_use_init  IN NUMBER DEFAULT NULL
+                     , pi_not_use_c02_trans_dat  IN NUMBER DEFAULT NULL
+                     ) RETURN VARCHAR2;
+
+-- --------------------------------------------------------------------------------------
+-- Initialisierung Bestellung
+-- --------------------------------------------------------------------------------------
+
+
+function countHolidays(pi_start_date in date
+                     ,pi_end_date in date
+                     ,pi_store_hier_lfd in number) return number;
+
+--
+-- --------------------------------------------------------------------------------------
+-- Initialisierung NW_T_INIT_BEST_SUB - SUBSYS_ART_NR
+-- --------------------------------------------------------------------------------------
+  FUNCTION INIT_SUBSYS_ART_NR( pi_hier_lfd_vl    IN NUMBER
+                             , pi_trans_dat      IN DATE   DEFAULT NULL
+                             , pi_dateoffset     IN NUMBER DEFAULT NULL
+                             ) RETURN VARCHAR2;
+--
+-- --------------------------------------------------------------------------------------
+-- Initialisierung Lieferdatum-1 und -2 fuer jedes Schema je VL/Store
+-- --------------------------------------------------------------------------------------
+  FUNCTION INIT_LIEFERDAT( pi_hier_lfd_vl    IN NUMBER
+                         , pi_trans_dat      IN DATE   DEFAULT NULL
+                         , pi_dateoffset     IN NUMBER DEFAULT NULL
+                         ) RETURN VARCHAR2;
+--
+-- --------------------------------------------------------------------------------------
+-- Ermitteln aller Liefernten zum Liefertag
+-- --------------------------------------------------------------------------------------
+  FUNCTION INIT_LIEFERANT( pi_hier_lfd_vl    IN NUMBER
+                         , pi_trans_dat      IN DATE   DEFAULT NULL
+                         , pi_dateoffset     IN NUMBER DEFAULT NULL
+                         ) RETURN VARCHAR2;
+--
+-- --------------------------------------------------------------------------------------
+-- Fuellt pio_supplierNumbers mit den Nummern der PAXD Lieferanten
+-- --------------------------------------------------------------------------------------
+   PROCEDURE findPAXDSupplier( pio_supplierNumbers IN OUT T_PAXD_SUPPLIER_NUMBER );
+--
+-- --------------------------------------------------------------------------------------
+-- Fuegt Lieferant an PAXD-Tabelle hinzu
+-- --------------------------------------------------------------------------------------
+   PROCEDURE addLiefNrToTable( pi_LiefNr           IN     number
+                             , pio_supplierNumbers IN OUT T_PAXD_SUPPLIER_NUMBER
+                             );
+--
+-- --------------------------------------------------------------------------------------
+-- Setzen TRANS_DAT
+-- --------------------------------------------------------------------------------------
+  FUNCTION setTransDat( pi_trans_dat      IN DATE   DEFAULT NULL
+                      , pi_dateoffset     IN NUMBER DEFAULT NULL
+                      ) RETURN DATE;
+--
+-- --------------------------------------------------------------------------------------
+-- Ausgabe Fehlermeldung bei Lieferwegs-Ermittlung
+-- --------------------------------------------------------------------------------------
+   PROCEDURE lieferwegErrMsg( pi_art_nr      IN NUMBER
+                            , pi_var         IN NUMBER
+                            , pi_gebi_nr     IN NUMBER
+                            , pi_hier_lfd    IN NUMBER
+                            , pi_lief_dat    IN DATE
+                            );
+
+-- --------------------------------------------------------------------------------------
+-- Ermitteln Standard-Lieferanten aus Bestellungen
+-- --------------------------------------------------------------------------------------
+   PROCEDURE getLiefStandard ( pi_projekt_vl_xd_id        IN     NUMBER
+                             , pi_vl_id                   IN     NUMBER
+                             , pi_projektartikel_xd_id    IN     NUMBER
+                             , pi_lager_lief              IN     NUMBER
+                             , pi_number_of_days_to_copy  IN     NUMBER
+                             , pi_bestell_dat             IN     DATE
+                             , pi_hier_lfd_vl             IN     NUMBER
+                             , po_lief                    IN OUT TAB_NUMBER
+                             , pi_island_group            IN   VARCHAR2
+                             );
+--
+-- --------------------------------------------------------------------------------------
+-- Ermitteln Einzel-Lieferanten aus Bestellungen
+-- --------------------------------------------------------------------------------------
+   PROCEDURE getLiefEinzel( pi_projektartikel_xd_id  IN     NUMBER
+                          , pi_hier_lfd_vl           in     number
+                          , po_lief                  IN OUT TAB_NUMBER
+                          , pi_trans_dat               in date
+                          );
+--
+-- --------------------------------------------------------------------------------------
+-- Kopieren der letzten Bestellmengen
+-- --------------------------------------------------------------------------------------
+  PROCEDURE copy_standard_orders(pi_projekt_xd_id IN     NUMBER
+                      , pi_sales_tid                IN     NUMBER
+                      , pi_projektartikel_xd_id     IN     NUMBER
+                      , pi_hierlfd_store            IN     NUMBER
+                      , pi_baseOrderNumber          IN     NUMBER
+                      , pi_stand                    IN     TAB_NUMBER
+                      , PI_IS_SPLIT_ALLOWED         IN     NUMBER
+                      , PI_SORTIMENT_TYP            IN     NUMBER
+                      , po_ins_data                 IN OUT BOOLEAN
+                      , pi_bestell_dat              IN     DATE default sysdate
+                      , pi_vk_sku_gebi_nr IN NUMBER default null
+                      );
+-- --------------------------------------------------------------------------------------
+-- Generieren einer neuen Bestellnummer
+-- --------------------------------------------------------------------------------------
+   FUNCTION getNextOrderNumber(baseOrderNumber NUMBER) RETURN NUMBER;
+--
+-- --------------------------------------------------------------------------------------
+-- Aktualisiert die Sortiernummer in Projektartikel aus MA_WW_DAT
+-- --------------------------------------------------------------------------------------
+   PROCEDURE updateSGNummer( pi_bestell_dat IN DATE );
+--
+--
+
+-- --------------------------------------------------------------------------------------
+-- Ermittelt, unter Ber?cksichtigung regionler Feiertage, ob der ?bergebene Tag ein Feiertage
+-- --------------------------------------------------------------------------------------
+FUNCTION isHolyday( pi_trans_dat           IN DATE
+                    , pi_store_hier_lfd     IN NUMBER dEFAULT NULL
+					, pi_type_99            in varchar2 default 'N'
+                    ) RETURN NUMBER;
+
+-- --------------------------------------------------------------------------------------
+-- Liefert eine Record Tab mit m?glichen Liefertagen f?r das ?bergebenen Datumsbereich
+-- Bereich: pi_trans_dat + pi_precheckdays
+-- --------------------------------------------------------------------------------------
+FUNCTION getPossibleOrderDays( pi_trans_dat      IN DATE
+                    , pi_hier_lfd_vl             IN NUMBER
+                    , pi_precheckdays            IN NUMBER DEFAULT 1
+                    ) RETURN tab_orderdays;
+FUNCTION isNumberInArray(   pi_number           IN NUMBER,
+                            pio_supplierNumbers IN T_PAXD_SUPPLIER_NUMBER) RETURN BOOLEAN;
+FUNCTION getOrderDay( pi_trans_dat                     IN DATE
+                     , pi_possible_order_dat            IN DATE
+                     , pi_liefer_dat_1                  IN DATE
+                     , pi_store_hier_lfd                IN NUMBER
+                    ) RETURN DATE;
+
+
+FUNCTION getBaseOrderNumber RETURN NUMBER;
+
+
+PROCEDURE setze_paxd_lief;
+
+PROCEDURE create_sales (
+  pi_bestell_typ                  IN       VARCHAR2,
+  pi_eksg_xd_id                   IN       VARCHAR2,
+  pi_projekt_xd_id                IN       VARCHAR2,
+  pi_project_vl                   IN       NUMBER,
+  pi_bestell_dat                  IN       DATE,
+  pi_liefer_dat                   IN       DATE,
+  pi_hier_lfd                     IN       NUMBER,
+  pi_lager                        IN       NUMBER,
+  pi_cutoff                       IN       NUMBER,
+  pi_lief_dat_naechst             IN       DATE,
+  pi_lief_dat_naechst_markt_abw   IN       NUMBER,
+  pi_store_import_time            IN       DATE,
+  pio_tid                         IN OUT   NUMBER,
+  pio_rc                          IN OUT   VARCHAR2,
+  pi_is_split_allowed             IN        NUMBER default null,
+  po_island_group                 OUT   VARCHAR2
+);
+
+PROCEDURE create_sales_article (
+  pi_tid              IN       NUMBER,
+  pi_art_nr           IN       NUMBER,
+  pi_var              IN       NUMBER,
+  pi_gebi_nr          IN       NUMBER,
+  pi_proj_art_xd_id   IN       NUMBER,
+  pi_subsys_art_nr    IN       NUMBER,
+  pi_moq              IN       NUMBER,
+  pi_multiple         IN       NUMBER,
+  pi_soll_menge_1     IN       NUMBER,
+  pi_markt_bestell_1  IN       NUMBER,
+  pi_markt_best_pos_1  IN      NUMBER default null,
+  pio_rc              IN OUT   VARCHAR2,
+  pi_vk_gebi_nr       IN       NUMBER default null,
+  pi_store_wish_info  IN       zb001k01.STORE_WISH_INFO default null
+);
+
+PROCEDURE link_order_2_sales (
+  pi_order_tid        IN   NUMBER,
+  pi_sales_tid        IN   NUMBER,
+  pi_proj_art_xd_id   IN   NUMBER,
+  pi_akt_menge        IN   NUMBER,
+  pi_user             IN   varchar default'AUTO',
+  pi_is_import        IN  BOOLEAN default FALSE,
+  pi_vk_sku_gebi_nr   IN  NUMBER default null,
+  pi_akt_menge_2        IN   NUMBER default null,
+  pi_akt_menge_3        IN   NUMBER default null,
+  pi_akt_menge_4        IN   NUMBER default null,
+  pi_kz_sortiment_typ   IN NUMBER default null
+);
+
+PROCEDURE assign_supplier (
+  pi_sales_tid          IN       NUMBER,
+  pi_proj_art_xd_id     IN       NUMBER,
+  pi_supplier           IN       NUMBER,
+  pi_store              IN       NUMBER,
+  pi_baseordernumber    IN       NUMBER,
+  pi_is_split_allowed   IN       NUMBER,
+  pi_akt_menge          IN OUT   NUMBER,
+  PI_PREIS              in       number default null,
+  pi_user               IN       VARCHAR DEFAULT'AUTO',
+  PI_IS_MULTI_SUPPLIER  IN BOOLEAN DEFAULT FALSE,
+  pi_vk_sku_gebi_nr     IN NUMBER default null
+);
+
+FUNCTION chk_day_type_99 (
+ pi_date               IN DATE,
+ pi_hier_lfd           IN NUMBER default zb010k01.get_n_value('HIER_LFD_VL','ALL','GLOBAL')
+ ) RETURN NUMBER;
+
+   FUNCTION process_bc_code2_articles( pi_hier_lfd_vl          IN NUMBER ,
+                                   pi_trans_dat             IN DATE DEFAULT NULL ,
+                                   pi_dateoffset            IN NUMBER DEFAULT NULL ,
+                                   pi_projekt_xd_id         IN NUMBER DEFAULT NULL ,
+                                   pi_not_use_init          IN NUMBER DEFAULT NULL ,
+                                   pi_not_use_c02_trans_dat IN NUMBER DEFAULT NULL)
+  RETURN VARCHAR2;
+   FUNCTION process_bc2_articles( pi_hier_lfd_vl          IN NUMBER ,
+                                   pi_trans_dat             IN DATE DEFAULT NULL ,
+                                   pi_type                  IN VARCHAR2,
+                                   pi_dateoffset            IN NUMBER DEFAULT NULL ,
+                                   pi_projekt_xd_id         IN NUMBER DEFAULT NULL ,
+                                   pi_not_use_init          IN NUMBER DEFAULT NULL ,
+                                   pi_not_use_c02_trans_dat IN NUMBER DEFAULT NULL)
+  RETURN VARCHAR2;
+  PROCEDURE get_delivery_dates (
+  pi_bestell_dat         IN       DATE,
+  pi_store_hier_lfd      IN       NUMBER,
+  pi_wo_xd_id            IN       NUMBER,
+  pio_liefer_dat1        IN OUT   DATE,
+  pio_liefer_dat2        IN OUT   DATE,
+  pio_lief_dat_naechst   IN OUT   DATE,
+  pio_rc                 IN OUT   VARCHAR2,
+  pi_isfromnightrun      IN        Boolean,
+  pi_runnableDays        IN  tbl_runType
+);
+
+PROCEDURE get_markt_sales_info(pi_hier_lfd_vl NUMBER , pi_trans_dat  DATE DEFAULT NULL,pi_sales_flag NUMBER DEFAULT NULL );
+PROCEDURE get_markt_ufo_orders_info(pi_hier_lfd_vl NUMBER , pi_trans_dat  DATE DEFAULT NULL );
+FUNCTION get_sales_price (
+ pi_art         NUMBER,
+ pi_var         NUMBER,
+ pi_gebi_nr     NUMBER,
+ pi_hier_lfd    NUMBER,
+ pi_date_from   DATE
+)
+ RETURN NUMBER;
+
+PROCEDURE get_runnable_order_days(
+          pi_trans_dat IN DATE,
+          pi_kz_dispoday_sa IN NUMBER,
+          pi_kz_dispoday_so IN NUMBER,
+         pi_kz_dispoday_holiday99 in number,
+          pi_consider_sat4oplshifting   IN NUMBER,
+          pi_store_hier_lfd         IN  rt_bkz2.bkz_lfd%TYPE,
+          po_runnableDays IN OUT tbl_runType
+  );
+
+FUNCTION get_orderable_os_list(pi_hier_lfd                      IN number
+                                 ,pi_trans_dat                  IN DATE   DEFAULT NULL
+                                 ,pi_kz_dispoday_sa             IN number
+                                 ,pi_kz_dispoday_so             IN number
+                                 ,pi_kz_dispoday_holiday99 in number
+                                 ,pi_consider_sat4oplshifting   IN NUMBER
+                                 ,po_runnableDays IN OUT tbl_runType
+                                 ,pi_hier_lfd_vl                IN number  default null
+
+                                ) RETURN tbl_scheduleId;
+
+PROCEDURE create_all_stock_assignments (pi_bestell_dat IN DATE);
+FUNCTION get_orderable_os_list4cot2 (pi_hier_lfd in number
+                                ,pi_trans_dat      in DATE   default null
+                                ,pi_runnableDays        IN  tbl_runType
+                               ,pi_wo_id in number
+                              ) return tbl_scheduleId       ;
+
+FUNCTION CREATE_DSD_ORDER (
+  pi_hier_lfd_vl                in number,
+  pi_eksg                       in number,
+  pi_art_nr                     in number,
+  pi_var                        in number,
+  pi_gebi_nr                    in number,
+  pi_vk_gebi_nr                 in number,         
+  pi_subsys_art_nr              in number,
+  pi_eksg_xd_id                 in number,
+  pi_projekt_xd_id              in number,
+  pi_projekt_vl_xd_id           in number,
+  pi_proj_art_xd_id             in number,
+  pi_sortiment_typ              in number,
+  pi_bestell_dat                in date,
+  pi_liefer_dat                 in date,
+  pi_liefer_dat_2               in date,
+  pi_lief_nr                    in number,
+  pi_erste_zweite_lief_kz       in number,
+  pi_liefer_dat_naechst         in varchar2,
+  pi_lief_dat_naechst_markt_abw in number,
+  pi_island_group               in number,
+  pi_store                      in number,
+  pi_baseordernumber            in out number,
+  pi_user                       IN VARCHAR2 default'AUTO'
+) return boolean;
+
+FUNCTION  get_bubp_price(pi_liefer_dat IN DATE, pi_bestell_dat IN DATE, pi_proj_art_xd_id IN NUMBER,  pi_lief_nr IN NUMBER) return number;
+
+ PROCEDURE get_delivery_bc(
+    pi_art_nr  NUMBER ,
+    pi_var  NUMBER,
+    pi_gebi_nr  NUMBER,
+    pi_hier_lfd_vl   IN NUMBER ,
+    pi_eksg          IN NUMBER,
+    pi_order_date  DATE,
+    l_lief_dat_1   OUT DATE,
+    l_lief_dat_2  OUT DATE,
+    isdelivarable OUT BOOLEAN
+    );
+FUNCTION get_del1_4bc (
+ pi_art_nr     IN   NUMBER,
+ pi_var        IN   NUMBER,
+ pi_gebi_nr    IN   NUMBER,
+ pi_hier_lfd_vl   IN   NUMBER,
+ pi_eksg_xd_id IN NUMBER,
+ pi_trans_dat   IN   DATE
+)
+ RETURN DATE;
+ FUNCTION get_del2_4bc (
+ pi_art_nr     IN   NUMBER,
+ pi_var        IN   NUMBER,
+ pi_gebi_nr    IN   NUMBER,
+ pi_hier_lfd_vl   IN   NUMBER,
+ pi_eksg_xd_id IN NUMBER,
+ pi_trans_dat   IN   DATE
+)
+ RETURN DATE;
+
+procedure adjust_multi_suppl_perc(pi_dat in date);
+
+PROCEDURE
+  get_mrp_vat_gst(
+    pi_transdat      in date,
+    pi_art_nr        in number,
+    pi_var           in number,
+    pi_gebi_nr       in number,
+    pi_hier_lfd      in number,
+    pi_lief_nr       in number,
+    pi_lager_lief_nr in number,
+    po_mrp out          number,
+    po_ststz out        number,
+    po_ek_mwst out      number,
+    po_cgst_perc out         number,
+    po_sgst_perc out         number,
+    po_igst_perc out         number,
+    po_cess_perc out         number,
+    po_hsn out          number,
+    pio_rc  in out      number
+     );
+
+PROCEDURE GET_MULTI_SUPP_LIST(PI_DAT IN DATE DEFAULT TRUNC(SYSDATE));
+
+PROCEDURE create_init_dsd(
+    pi_hier_lfd_vl          IN NUMBER,
+    pi_hier_lfd             IN NUMBER,
+    pi_trans_dat            IN DATE,
+    pi_eksg_xd_id           IN NUMBER,
+    pi_liefertag            IN DATE,
+    pi_lief_nr              IN NUMBER,
+    pi_art_nr               IN NUMBER,
+    pi_var                  IN NUMBER,
+    pi_gebi_nr              IN NUMBER,
+    pi_bas_gebi_nr          IN NUMBER,
+    pi_projekt_xd_id        IN NUMBER,
+    pi_projektartikel_xd_id IN NUMBER,
+    pi_projekt_vl_xd_id     IN NUMBER,
+    PI_SUBSYS_ART_NR        IN NUMBER,
+    PI_ERSTE_ZWEITE_LIEF_KZ IN NUMBER,
+    PI_EKSG                 IN NUMBER,
+    pi_user                 in varchar2 default'AUTO' );
+
+procedure fill_cfa_sortgroup(pi_vl_id in number, pi_date in date, pi_projekt_xd_id  NUMBER);
+
+  FUNCTION get_sku_vkGebiNr(
+          pi_art_nr IN NUMBER,
+          pi_var IN NUMBER,
+          pi_ek_gebi_nr IN NUMBER,
+          pi_hier_lfd IN NUMBER,
+          pi_dat IN DATE
+         
+  )
+      RETURN number;
+      
+
+END ZB450K01;
+/

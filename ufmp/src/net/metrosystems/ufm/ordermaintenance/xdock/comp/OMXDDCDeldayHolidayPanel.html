@@ -1,0 +1,65 @@
+<html>
+
+<body>
+    <wicket:panel>
+<div align="center">
+        <form  wicket:id="form"  name="form">
+
+            <div wicket:id="wmc">
+
+                <table class="alignleft width80per valigncenter ufmTable" cellpadding="10" id="pageList">
+
+                    <thead style="background-color: white; color: black;">
+                        <tr>
+                            <th colspan="3"><span class="b"> <wicket:message key="omxddeldayMessage"></wicket:message></span></th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody wicket:id="bwmc">
+                        <tr wicket:id="rwmc" >
+                            <td><span></span></td>
+                            <td><span  wicket:id="dcNo" >60000</span></td>
+                            <td><span wicket:id="delDay">28.02.2019</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <table class="alignleft width80per valigncenter ufmTable" cellpadding="10" id="pageList">
+
+                    <thead style="background-color: white; color: black;">
+                        <tr>
+                            <th colspan="3"><span class="b"> <wicket:message key="omxddeldayMessage2"></wicket:message></span></th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody wicket:id="bcwmc">
+                        <tr wicket:id="bcrwmc" >
+                            <td><span >Delivery Day</span></td>
+                            <td><span wicket:id="cdcNo">60000</span></td>
+                            <td>
+                                <input wicket:id="cdelday" type="text"></input>
+                            </td>
+
+                        </tr>
+                    </tbody>
+                </table>
+
+                <table class="alignleft width80per valigncenter ufmTable" cellpadding="10">
+                    <tr>
+                        <td class="width49per rightAligned">
+                            <a href="#" wicket:id="ok"><img src="./img/icons/button_ok.png" /></a>
+                        </td>
+                        <td>
+                            <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a>
+                        </td>
+                    </tr>
+                </table>
+
+            </div>
+        </form>
+</div>
+    </wicket:panel>
+</body>
+
+</html>

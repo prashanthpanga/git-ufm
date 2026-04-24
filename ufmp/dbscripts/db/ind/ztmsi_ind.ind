@@ -1,0 +1,36 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZTMSI_IND01.ind01 
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZTMSI_IND01
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 30.06.2017  17.2.000   PREM             1EGT224632 - UFO attributes info in store quantity screen.
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_T_TEMP_MARKT_SG_INFO' and index_name='ZTMSI_IND' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZTMSI_IND';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE ' create index ZTMSI_IND on ZB_T_TEMP_MARKT_SG_INFO (
+						art_nr                   ASC,
+						var                      ASC,
+						gebi_nr                  ASC,
+						hier_lfd                 ASC
+						)';
+		
+ END;
+/  
+ 
+
+
+
+   
+
+

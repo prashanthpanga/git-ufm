@@ -1,0 +1,28 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zasm_id.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating primary key  ZASM_ID
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 07.07.2015  15.1.2000   BSR          	1EGT209132 - New Stock info screen per article
+
+DECLARE
+    primary_key_exists BOOLEAN ;
+BEGIN
+     primary_key_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_constraints WHERE  table_name='ZB_ART_STOCK_MOVEMENT' and constraint_name = 'ZASM_ID' )   LOOP
+        primary_key_exists := TRUE;
+    END LOOP;
+    
+    IF primary_key_exists = FALSE THEN
+		EXECUTE IMMEDIATE ' ALTER TABLE ZB_ART_STOCK_MOVEMENT ADD CONSTRAINT zasm_id PRIMARY KEY (id)';
+    END IF;
+END;
+/
+

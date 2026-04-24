@@ -1,0 +1,29 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_T_BEST_NR_POOL.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_T_BEST_NR_POOL
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 23.01.2018  18.1.000   Kalyan           adding PROJEKT_XD_ID column to ZB_T_BEST_NR_POOL
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_T_BEST_NR_POOL' AND column_name = 'PROJEKT_XD_ID') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_BEST_NR_POOL ADD PROJEKT_XD_ID NUMBER(19,0)';
+		 END IF;
+	column_exists := false;	
+
+
+END;
+/

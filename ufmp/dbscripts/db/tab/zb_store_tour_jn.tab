@@ -1,0 +1,56 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_STORE_TOUR_JN.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_STORE_TOUR_JN
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 31.03.2021  21.1.002   Kalyan           create ZB_STORE_TOUR_JN
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+
+DECLARE
+  table_exists BOOLEAN ;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_STORE_TOUR_JN' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+
+ IF NOT TABLE_EXISTS THEN
+ 
+    EXECUTE IMMEDIATE '
+
+  CREATE TABLE ZB_STORE_TOUR_JN 
+   (	JN_OPERATION CHAR(3) NOT NULL, 
+		JN_ORACLE_USER VARCHAR2(30) NOT NULL, 
+		JN_DATETIME DATE NOT NULL, 
+		JN_NOTES VARCHAR2(240), 
+		JN_APPLN VARCHAR2(35), 
+		JN_SESSION NUMBER(38,0), 
+		ID NUMBER(10,0) NOT NULL, 
+		EKSG NUMBER(3,0), 
+		HIER_LFD NUMBER(7,0), 
+		ERST_PERS_NR VARCHAR2(12) NOT NULL, 
+		ERST_DAT DATE NOT NULL, 
+		AEND_PERS_NR VARCHAR2(12) NOT NULL, 
+		LETZ_AEND_DAT DATE NOT NULL, 
+		TOUR1 NUMBER(1,0), 
+		TOUR2 NUMBER(1,0), 
+		TOUR3 NUMBER(1,0), 
+		TOUR4 NUMBER(1,0), 
+		GUELTIG_AB DATE, 
+		GUELTIG_BIS DATE
+   )
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+ END IF;
+
+END;
+/

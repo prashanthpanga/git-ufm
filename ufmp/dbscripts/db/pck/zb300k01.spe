@@ -1,0 +1,118 @@
+create or replace
+PACKAGE zb300k01
+  IS
+Function get_EK_From_VK_Quant( pi_hier_lfd in rt_c_hier_zuord.hier_lfd%type,
+                               pi_art_nr in ma_var_gebi.art_nr%type,
+                               pi_var in ma_Var_gebi.var%type,
+                               pi_vk_gebi_nr in ma_var_gebi.gebi_nr%type,
+                               pi_ek_gebi_nr in ma_var_gebi.gebi_nr%type,
+                               pi_lief_nr in li_lieferant.lief_nr%type,
+                               pio_vk_menge in out number,
+                               pi_timestamp in date default trunc(sysdate+1),
+                               po_ek_menge out number,
+                               po_errm out varchar2)
+return number;
+
+Function get_vk_gebi_check_activation( pi_hier_lfd IN rt_c_hier_zuord.hier_lfd%TYPE,
+                               pi_art_nr IN ma_var_gebi.art_nr%TYPE,
+                               pi_var IN ma_Var_gebi.var%TYPE,
+                               pi_ek_gebi_nr IN ma_var_gebi.gebi_nr%TYPE,
+                               pi_lief_nr IN li_lieferant.lief_nr%TYPE,
+                               pi_ek_menge IN NUMBER,
+                               pi_timestamp IN DATE DEFAULT TRUNC(sysdate+1),
+                               pi_disable_activation_check IN NUMBER,
+                               po_vk_gebi_nr OUT ma_var_gebi.gebi_nr%TYPE,
+                               po_vk_menge OUT NUMBER,
+                               po_errm OUT VARCHAR2)
+return number;
+FUNCTION getVkGebiNr (
+      pi_art_nr       IN   ma_var_gebi.art_nr%TYPE,
+      pi_var          IN   ma_var_gebi.var%TYPE,
+      pi_ek_gebi_nr   IN   ma_var_gebi.gebi_nr%TYPE,
+      pi_timestamp    IN   DATE DEFAULT TRUNC (SYSDATE)
+   )
+      RETURN NUMBER;
+
+Function get_Artikel_Status( pi_art_nr in ma_var_gebi.art_nr%type,
+                                      pi_var in ma_Var_gebi.var%type,
+                                      pi_gebi_nr in ma_var_gebi.gebi_nr%type,
+                                      pi_timestamp in date,
+                                      pio_hier_lfd_list in out varchar2)
+return number;
+
+Function get_VK_From_EK_Quant( pi_hier_lfd in rt_c_hier_zuord.hier_lfd%type,
+                               pi_art_nr in ma_var_gebi.art_nr%type,
+                               pi_var in ma_Var_gebi.var%type,
+                               pi_vk_gebi_nr in ma_var_gebi.gebi_nr%type,
+                               pi_ek_gebi_nr in ma_var_gebi.gebi_nr%type,
+                               pi_lief_nr in li_lieferant.lief_nr%type,
+                               pi_ek_menge in out number,
+                               pi_timestamp in date default trunc(sysdate+1),
+                               po_vk_menge out number,
+                               po_errm out varchar2)
+return number;
+
+
+Function get_vk_gebi_nr (pi_art_nr        in ma_var_gebi.art_nr%type,
+                               pi_var           in ma_Var_gebi.var%type,
+                               pi_ek_gebi_nr    in ma_var_gebi.gebi_nr%type,
+                               pi_timestamp     in date default trunc(sysdate+1))
+return number;
+
+
+FUNCTION verarbeite_sort_list
+ (PI_ID IN NUMBER
+ ,PI_CTRL IN NUMBER
+ ,PI_TIMESTAMP IN DATE
+ ,PO_SESSION_ID OUT NUMBER
+ ,PO_ERRCODE OUT NUMBER
+ ,PO_ERRMSG OUT VARCHAR2
+ )
+ RETURN NUMBER;
+
+
+
+    Procedure delete_ufm_tables;
+
+
+    FUNCTION BC_Update
+    (PI_ID IN NUMBER
+    ,PI_TIMESTAMP IN DATE
+    ,PO_SESSION_ID OUT NUMBER
+    ,PO_ERRCODE OUT NUMBER
+    ,PO_ERRMSG OUT VARCHAR2
+    )
+    RETURN NUMBER;
+
+    FUNCTION getSelectionDateOld
+    (pi_bestell_dat             IN   DATE,
+     pi_liefer_dat_markt        IN   DATE,
+     pi_liefer_dat_lager        IN   DATE
+    )
+    RETURN DATE;
+
+    FUNCTION getSelectionDate
+    (pi_bestell_dat               IN   DATE,
+     pi_liefer_dat_markt        IN   DATE,
+     pi_liefer_dat_lager        IN   DATE,
+     pi_lief_nr               IN   NUMBER,
+     pi_order_type            IN   VARCHAR2
+    )
+    RETURN DATE;
+ FUNCTION get_kolli_vk_preis4ufm (
+ pi_art_nr     IN   NUMBER,
+ pi_var        IN   NUMBER,
+ pi_gebi_nr    IN   NUMBER,
+ pi_hier_lfd   IN   NUMBER,
+ pi_stichtag   IN   DATE,
+ pi_vk_gebi_nr IN   NUMBER default null 
+)
+ RETURN NUMBER;
+
+FUNCTION inl_get_gebinde (
+      pi_art_nr    IN   ma_var_gebi.art_nr%TYPE,
+      pi_gebi_nr   IN   ma_var_gebi.gebi_nr%TYPE
+   )
+      RETURN ma_gebinde.gebi%TYPE;
+END; -- Package spec 
+/

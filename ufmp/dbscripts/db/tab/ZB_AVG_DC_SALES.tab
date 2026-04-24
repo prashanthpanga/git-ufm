@@ -1,0 +1,43 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_avg_dc_sales.tab
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  zb_avg_dc_sales
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 07.06.2023  23.2.000   Prem             sales history table
+
+DECLARE
+    table_exists BOOLEAN ;
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_AVG_DC_SALES' )   LOOP  
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+                       
+        EXECUTE IMMEDIATE '               
+        create table ZB_AVG_DC_SALES(   
+        YR                    NUMBER(4)     NOT NULL,
+        WEEK                  NUMBER(2)     NOT NULL,		
+		ART_NR                NUMBER(7)     NOT NULL,
+		VAR                   NUMBER(3)     NOT NULL,
+		GEBI_NR               NUMBER(3)     NOT NULL,
+		DC                    NUMBER(5,0)   NOT NULL,
+		SALES                 NUMBER(20,2),
+		ERST_PERS_NR          VARCHAR2(36)  NOT NULL,
+		ERST_DAT              DATE          NOT NULL,
+		AEND_PERS_NR          VARCHAR2(36)  NOT NULL,
+		LETZ_AEND_DAT         DATE          NOT NULL
+		                              )';
+          
+   
+    END IF;
+END;
+/

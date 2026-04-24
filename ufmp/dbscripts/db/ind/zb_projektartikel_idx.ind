@@ -1,0 +1,24 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_PROJEKTARTIKEL_IDX.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_PROJEKTARTIKEL_IDX
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 11.12.2018  18.3   Kalyan          Create index for ZB_PROJEKTARTIKEL_XD
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_PROJEKTARTIKEL_XD' and index_name='ZB_PROJEKTARTIKEL_IDX' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_PROJEKTARTIKEL_IDX';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE ' create index ZB_PROJEKTARTIKEL_IDX on ZB_PROJEKTARTIKEL_XD(ART_NR, VAR, GEBI_NR)';
+		
+ END;
+/

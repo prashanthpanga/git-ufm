@@ -1,0 +1,882 @@
+CREATE OR REPLACE PACKAGE BODY ZB200K00
+IS
+--------------------------------------------------------------------------------
+-- PACKAGE BODY ZB100K00
+--------------------------------------------------------------------------------
+--Date          Version             Author      Change Source   Description  
+--              (Rel.Index)                     (demand/defect/
+--                                              IM Number)
+-- -----------  ------------------  ----------  --------------  ----------------
+-- 21.05.2008                       Ch.Telle                    First release 
+-- 20.09.2011                       D.Caumanns                  added column kz_auto_stock_vert
+-- 08.03.2012                       D.Caumanns                  removed column kz_auto_stock_vert, added column kz_sortiment_typ
+-- 26.08.2014   14.2.200.1          G.Ionete    1EGT178481      Enhancemant of dialogue SO (pal.-fact.): drop column pal_faktor 
+--------------------------------------------------------------------------------
+--
+--
+ -------------------------------------------------------------------------------
+--
+-- Function kopiere_projekt
+--
+-- Kopiert ein gesamtes Projekt
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure
+-- .            1 = success
+--------------------------------------------------------------------------------
+--------------------------------------------------------------------------------
+--
+-- Procedure projekt_status
+--
+-- Setzt Projektstatus auf in Work, wenn die Projektperiode begonnen hat.
+-- Setzz Projektstatus auf in Closed, wenn die Projektperiode zu Ende ist
+--------------------------------------------------------------------------------
+
+   FUNCTION kopiere_artikel_vl (
+      pi_quell_artikel_id   IN       zb_projektartikel_xd.projektartikel_xd_id%TYPE,
+      pi_parameter_id       IN       zb_t_temp_parameter.parameter_id%TYPE,
+      pi_neu_artikel_id     IN       zb_projektartikel_xd.projektartikel_xd_id%TYPE,
+      pi_neue_projekt_id    IN       zb_projekte_xd.projekt_xd_id%TYPE,
+      pi_gueltig_ab         IN       zb_projektartikel_xd.gueltig_ab%TYPE,
+      pi_gueltig_bis        IN       zb_projektartikel_xd.gueltig_bis%TYPE,
+      pv_pers_nr            IN       zb_projekte_xd.einkaeufer_id%TYPE,
+      po_errm               OUT      VARCHAR2
+   )
+      RETURN NUMBER;
+
+   FUNCTION kopiere_artikel (
+      pi_quell_id            IN       zb_projekte_xd.projekt_xd_id%TYPE,
+      pi_parameter_id        IN       zb_t_temp_parameter.parameter_id%TYPE,
+      pi_neue_id             IN       zb_projekte_xd.projekt_xd_id%TYPE,
+      pv_pers_nr             IN       zb_projekte_xd.einkaeufer_id%TYPE,
+      pi_gueltig_ab          IN       date,
+      pi_gueltig_bis         IN       date,
+      pi_quell_start         IN       date,
+      pi_quell_ende          IN       date,
+      po_errm                OUT      VARCHAR2
+   )
+      RETURN NUMBER;
+
+    FUNCTION kopiere_projekt_vl (
+      pi_parameter_id     IN       zb_t_temp_parameter.parameter_id%TYPE,
+      pi_neue_id          IN       zb_projekte_xd.projekt_xd_id%TYPE,
+      pv_pers_nr          IN       zb_projekte_xd.einkaeufer_id%TYPE,
+      po_errm             OUT      VARCHAR2
+   )
+   RETURN NUMBER;
+
+   FUNCTION kopiere_projekt (
+      pi_quell_id          IN       zb_projekte_xd.projekt_xd_id%TYPE,
+      pv_pers_nr           IN       zb_projekte_xd.einkaeufer_id%TYPE,
+      pv_name_neu          IN       zb_projekte_xd.projekt_name%TYPE,
+      pd_proj_start        IN       zb_projekte_xd.zeitr_von%TYPE,
+      pd_proj_ende         IN       zb_projekte_xd.zeitr_bis%TYPE,
+      pi_feiertag_pruefung IN       zb_projekte_xd.kz_feiertag_pruefung%TYPE,
+      pi_sortiment_typ     IN       zb_projekte_xd.kz_sortiment_typ%TYPE,
+      pv_vl_ids            IN       VARCHAR2,
+      po_errm              OUT      VARCHAR2,
+      po_ziel_id           OUT      zb_projekte_xd.projekt_xd_id%TYPE,
+      pi_split_allowed     IN      zb_projekte_xd.is_split_allowed%TYPE default 0
+   )
+      RETURN NUMBER
+   IS
+   ------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 21.05.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+-- Function
+--  Kopiert ein Projekt.
+--  Tabelle zb_projekte_vl_xd
+--          zb_projekte_xd
+--          zb_projektartikel_xd
+--          zb_projekt_art_vl_xd
+--
+/*
+Parameter
+
+    pi_quell_id          IN       id des Quelleprojekts
+    pv_pers_nr           IN       Personalid des users, welcher die Kopie erstellt
+    pv_name_neu          IN       names des neue Projekts
+    pd_proj_start        IN       projekt start des neue Projekts
+    pd_proj_ende         IN       projekt ende des neue Projekts
+    pi_feiertag_pruefung IN       Feiertage geprueft, 0 = nein, 1= ja
+    pi_sortiment_typ       IN       Typ des Sortiments, 0=nur BBXD, 1=BBXD mit auto stock Verteilung, 2=stock assignment
+    pv_vl_ids            IN       ids der zugeordneten VLs
+    po_errm              OUT      Fehlermeldung
+    po_ziel_id           OUT      id des neuen Projekts
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+--              1 = success
+--------------------------------------------------------------------------------
+
+      i_neue_projectid      zb_projekte_xd.projekt_xd_id%TYPE;
+      n_ret_code            NUMBER      := 1;
+      i_proj_dauer          NUMBER;
+      l_Date                DATE        := sysdate;
+      l_QuelleProjectEnde   DATE;
+      l_step                NUMBER;
+      parameter_id          NUMBER;
+      zb_t_parameter_id     NUMBER;
+      tmp_vl_ids            VARCHAR2(32767);
+      tmp_vl                VARCHAR2(32767);
+
+      CURSOR c_altes_projekt IS
+          select
+             eksg_xd_id,
+             zeitr_von,
+             zeitr_bis
+          from
+             zb_projekte_xd p
+          where
+            projekt_xd_id =pi_quell_id;
+
+      r_altes_projekt       c_altes_projekt%ROWTYPE;
+
+
+
+   BEGIN
+      -- pruefe projekt zeitraum
+      IF pd_proj_start > pd_proj_ende
+      THEN
+         po_errm := 'zb200p01: Projektbeginn muss vor dem Ende liegen';
+         RETURN 0;
+      END IF;
+
+      SELECT EXTRACT (DAY FROM (NUMTODSINTERVAL (1+pd_proj_ende - pd_proj_start,
+                                                 'DAY'
+                                                )
+                               )
+                     )
+        INTO i_proj_dauer
+        FROM DUAL;
+
+      --dbms_OUTPUT.put_line ('Projektdauer:' || i_proj_dauer);
+
+      -- lese neue Prokjekt Id
+      SELECT haa_seq01.NEXTVAL
+        INTO i_neue_projectid
+        FROM DUAL;
+
+      --dbms_OUTPUT.put_line ('Neue ProjektID: ' || i_neue_projectid);
+
+      begin
+
+      -- test auf existenz des quellprojekts
+      l_step := 1;
+      OPEN c_altes_projekt;
+      FETCH c_altes_projekt INTO r_altes_projekt;
+      IF c_altes_projekt%NOTFOUND THEN
+            return 0;
+      END IF;
+      CLOSE c_altes_projekt;
+      -- altes projekt existiert
+      select
+            zb_projekte_xd.zeitr_bis
+      into l_QuelleProjectEnde
+      from
+           zb_projekte_xd
+      where
+           projekt_xd_id =pi_quell_id;
+
+      l_step := 2;
+      INSERT INTO zb_projekte_xd
+                  (projekt_xd_id, projekt_name,
+                   zeitr_von, zeitr_bis, einkaeufer_id,
+                   status,
+                   kz_feiertag_pruefung,
+                   kz_sortiment_typ,
+                   eksg_xd_id,
+                   erst_pers_nr,
+                   erst_dat, aend_pers_nr,
+                   letz_aend_dat,is_split_allowed
+                  )
+           VALUES (i_neue_projectid, SUBSTR (pv_name_neu, 1, 255),
+                   pd_proj_start, pd_proj_ende, SUBSTR (pv_pers_nr, 1, 30),
+                   'IPE',
+                   pi_feiertag_pruefung,
+                   pi_sortiment_typ,
+                   r_altes_projekt.eksg_xd_id,
+                    SUBSTR (pv_pers_nr, 1, 12),
+                   l_date, SUBSTR (pv_pers_nr, 1, 12),
+                   l_Date,pi_split_allowed
+                  );
+
+       po_ziel_id := i_neue_projectid;
+
+      exception
+          when no_Data_found then
+            po_errm := 'Source project not available '|| SQLERRM;
+            return 0;
+
+          when others then
+            po_errm := SQLERRM;
+            return 0;
+      end ;
+
+      SELECT HBV_SEQ01.NEXTVAL INTO  parameter_id FROM dual;
+      tmp_vl_ids := pv_vl_ids;
+      -- Schreibe ids in zb_t_temp_parameter
+      IF tmp_vl_ids is not null THEN
+         WHILE LENGTH (tmp_vl_ids) > 0 AND INSTR(tmp_vl_ids,',')>0
+         LOOP
+               SELECT HBU_SEQ01.NEXTVAL INTO  zb_t_parameter_id FROM dual;
+               tmp_vl := SUBSTR(tmp_vl_ids, 0, INSTR(tmp_vl_ids,','));
+               INSERT INTO zb_t_temp_parameter( temp_parameter_id,   parameter_id,tabellen_id)
+               VALUES(zb_t_parameter_id, parameter_id, to_number(tmp_vl));
+               tmp_vl_ids := SUBSTR(tmp_vl_ids, INSTR(tmp_vl_ids,',') + 1, LENGTH(tmp_vl_ids));
+
+         END LOOP;
+         IF LENGTH(tmp_vl_ids) > 0 THEN
+               SELECT HBU_SEQ01.NEXTVAL INTO  zb_t_parameter_id FROM dual;
+               INSERT INTO zb_t_temp_parameter(temp_parameter_id,parameter_id,tabellen_id)
+                 VALUES(zb_t_parameter_id, parameter_id, to_number(tmp_vl_ids));
+         END IF;
+      END IF;
+
+       -- kopiere Projektvertriebslinien
+       n_ret_code := kopiere_projekt_vl (
+                                      parameter_id,
+                                      i_neue_projectid,
+                                      SUBSTR (pv_pers_nr, 1, 12),
+                                      po_errm
+                                     );
+        -- kopiere Projektartikel
+        n_ret_code :=
+              kopiere_artikel (pi_quell_id,
+                                        parameter_id,
+                                        i_neue_projectid,
+                                        SUBSTR (pv_pers_nr, 1, 12),
+                                        pd_proj_start, pd_proj_ende,
+                                        r_altes_projekt.zeitr_von,
+                                        r_altes_projekt.zeitr_bis,
+                                        po_errm
+                                       );
+
+      -- clean up temp_parameter
+      DELETE FROM zb_t_temp_parameter t WHERE t.parameter_id = parameter_id;
+      -- Exceptionhandling
+      IF n_ret_code = 1
+      THEN
+         COMMIT;
+         RETURN 1;
+      ELSE
+         ROLLBACK;
+         RETURN n_ret_code;
+      END IF;
+   END;
+-----------------------------------------------------------------------------
+FUNCTION kopiere_projekt_vl (
+      pi_parameter_id       IN       zb_t_temp_parameter.parameter_id%TYPE,
+      pi_neue_id            IN       zb_projekte_xd.projekt_xd_id%TYPE,
+      pv_pers_nr            IN       zb_projekte_xd.einkaeufer_id%TYPE,
+      po_errm               OUT      VARCHAR2
+   )
+   RETURN NUMBER
+   IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 21.05.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+-- Function
+--  Kopiert die vls eines Projekts.
+--  Tabelle zb_projekte_vl_xd
+--
+/*
+Parameter
+
+      pi_parameter_id   IN      id fuer log
+      pi_neue_id        IN      id des neuen, kopierten projekt
+      pv_pers_nr        IN      Personalid des users, welcher die Kopie erstellt
+      po_errm           OUT     VARCHAR2
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+--              1 = success
+--------------------------------------------------------------------------------
+
+      i_neue_project_vl_id   zb_projekte_vl_xd.projekt_vl_xd_id%TYPE;
+      l_step             number;
+
+       CURSOR c_quell_projekt_vl
+       IS
+       SELECT
+            vl.vl_id
+        FROM
+            zb_vl vl,
+            zb_t_temp_parameter t
+        WHERE
+            t.parameter_id = pi_parameter_id
+            and t.tabellen_id = vl.vl_id
+            and vl.kz_aktiv = 1;
+
+    r_quell_projekt_vl   c_quell_projekt_vl%ROWTYPE;
+
+    BEGIN
+
+    FOR r_quell_projekt_vl IN c_quell_projekt_vl
+      LOOP
+        SELECT hay_seq01.NEXTVAL
+            INTO i_neue_project_vl_id
+        FROM DUAL;
+
+        INSERT INTO zb_projekte_vl_xd
+            (projekt_vl_xd_id,
+            erst_pers_nr,
+            erst_dat,
+            aend_pers_nr,
+            letz_aend_dat,
+            projekt_xd_id,
+            vl_id)
+        VALUES(i_neue_project_vl_id,
+            pv_pers_nr,
+            sysdate,
+            pv_pers_nr,
+            sysdate,
+            pi_neue_id,
+            r_quell_projekt_vl.vl_id );
+      END LOOP;
+
+      RETURN 1;
+    EXCEPTION
+      WHEN OTHERS
+      THEN
+         po_errm := SQLERRM;
+         RETURN 0;
+   END;
+-----------------------------------------------------------------------------
+   FUNCTION kopiere_artikel_vl (
+      pi_quell_artikel_id   IN       zb_projektartikel_xd.projektartikel_xd_id%TYPE,
+      pi_parameter_id       IN       zb_t_temp_parameter.parameter_id%TYPE,
+      pi_neu_artikel_id     IN       zb_projektartikel_xd.projektartikel_xd_id%TYPE,
+      pi_neue_projekt_id    IN       zb_projekte_xd.projekt_xd_id%TYPE,
+      pi_gueltig_ab         IN       zb_projektartikel_xd.gueltig_ab%TYPE,
+      pi_gueltig_bis        IN       zb_projektartikel_xd.gueltig_bis%TYPE,
+      pv_pers_nr            IN       zb_projekte_xd.einkaeufer_id%TYPE,
+      po_errm               OUT      VARCHAR2
+   )
+      RETURN NUMBER
+   IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 21.05.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+-- Function
+--  Kopiert die VLs eines Projektartikels.
+--  Tabelle ZB_PROJEKT_ART_VL_XD
+--
+/*
+Parameter
+
+      pi_quell_artikel_id       IN      id des zu kopierenden Projektartikels
+      pi_parameter_id           IN      id fuer log
+      pi_neu_artikel_id         IN       id des neuen, kopierten Projektartikels
+      pi_neue_projekt_id        IN       id des neuen, kopierten Projekts
+      pi_gueltig_ab             IN       gueltig ab des artikels
+      pi_gueltig_bis            IN       gueltig bis des artikels
+      pv_pers_nr                IN      Personalid des users, welcher die Kopie erstellt
+      po_errm                   OUT     VARCHAR2
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+--              1 = success
+--------------------------------------------------------------------------------
+      CURSOR c_projektartikel_vl
+      IS
+        SELECT
+            pvl2.PROJEKT_VL_XD_ID projekt_vl_id
+        FROM
+            ZB_PROJEKT_ART_VL_XD projektartvl,
+            zb_projekte_VL_xd pvl,
+            zb_projekte_VL_xd pvl2,
+            zb_t_temp_parameter t
+        WHERE
+          projektartvl.projektartikel_xd_id = pi_quell_artikel_id
+          AND t.parameter_id = pi_parameter_id
+          AND t.tabellen_id = pvl.vl_id
+          AND pvl.PROJEKT_VL_XD_ID = projektartvl.PROJEKT_VL_XD_ID
+          and pvl2.VL_ID = pvl.VL_ID
+          and pvl2.PROJEKT_XD_ID = pi_neue_projekt_id;
+
+       r_projektartikel_vl c_projektartikel_vl%ROWTYPE;
+       n_neu_projart_vl_id ZB_PROJEKT_ART_VL_XD.projekt_art_vl_xd_id%TYPE;
+
+   BEGIN
+--      DBMS_OUTPUT.put_line ('Kopiere artikel vls');
+      FOR r_projektartikel_vl IN c_projektartikel_vl
+      LOOP
+        SELECT hbr_seq01.NEXTVAL
+           INTO n_neu_projart_vl_id
+           FROM DUAL;
+
+         INSERT INTO ZB_PROJEKT_ART_VL_XD a
+                     (projekt_art_vl_xd_id,
+                      projekt_vl_xd_id,
+                      projektartikel_xd_id,
+                      gueltig_ab,
+                      gueltig_bis,
+                      export_kz,
+                      erst_pers_nr, erst_dat, aend_pers_nr, letz_aend_dat
+                     )
+            VALUES(
+                    n_neu_projart_vl_id ,
+                    r_projektartikel_vl.projekt_vl_id,
+                    pi_neu_artikel_id,
+                    pi_gueltig_ab,
+                    pi_gueltig_bis,
+                    0,
+                    pv_pers_nr, SYSDATE (),
+                    pv_pers_nr, SYSDATE ());
+
+      END LOOP;
+
+      RETURN 1;                                                   -- Testweise
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         po_errm := SQLERRM;
+         RETURN 0;
+   END;
+
+-----------------------------------------------------------------------------
+   FUNCTION kopiere_artikel (
+      pi_quell_id            IN       zb_projekte_xd.projekt_xd_id%TYPE,
+      pi_parameter_id        IN       zb_t_temp_parameter.parameter_id%TYPE,
+      pi_neue_id             IN       zb_projekte_xd.projekt_xd_id%TYPE,
+      pv_pers_nr             IN       zb_projekte_xd.einkaeufer_id%TYPE,
+      pi_gueltig_ab          IN       DATE,
+      pi_gueltig_bis         IN       DATE,
+      pi_quell_start         IN       DATE,
+      pi_quell_ende          IN       DATE,
+      po_errm                OUT      VARCHAR2
+
+   )
+      RETURN NUMBER
+   IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 21.05.2008   Christoph Telle     creation
+-- 09.09.2010   Miriam Klagge      cursor c_quell_projart_alle_artikel - added check for max(gueltig_ab)
+-- 13.05.2011   M.Freyt             added cursor c_quell_project_in_the_past to copy
+--                                  projects which are in the past.
+------------------------------------------------------------------------
+--
+-- Function
+--  Kopiert die Artikel eines Projekts.
+--  Tabelle zb_projektartikel_xd
+--
+/*
+Parameter
+      pi_quell_id           IN      id des Quell-Projekts
+      pi_parameter_id       IN      id fuer log
+      pi_neue_id            IN      id des neuen, kopierten Projekts
+      pv_pers_nr            IN      Personalid des users, welcher die Kopie erstellt
+      pi_gueltig_ab         IN      gueltig ab des neuen, kopierten Projekts
+      pi_gueltig_bis        IN      gueltig bis des neuen, kopierten Projekts
+      pi_quell_start        IN      gueltig ab des Quell-Projekts
+      pi_quell_ende         IN      gueltig bis des Quell-Projekts
+      po_errm               OUT     VARCHAR2
+
+*/
+      CURSOR c_quell_projart
+      IS
+         SELECT hab.projektartikel_xd_id, 
+                -->14.2.200.1 - 1EGT178481
+                --pal_faktor,
+                --<14.2.200.1 - 1EGT178481 
+                sonstige_info, werbe_info,
+                sortierung, hab.art_nr, var, gebi_nr, projekt_xd_id
+         FROM 
+            zb_projektartikel_xd hab, ma_ww_dat maj
+         where 
+            hab.art_nr = maj.art_nr
+            and   projekt_xd_id = pi_quell_id
+            and   sysdate between hab.gueltig_ab and hab.gueltig_bis
+            and   sysdate between maj.gueltig_ab and maj.gueltig_bis
+            and (hab.art_nr, hab.var, hab.gebi_nr) not
+            in (SELECT pa.art_nr, pa.var, pa.gebi_nr
+                FROM
+                    zb_projektartikel_xd pa,
+                    zb_projekte_xd p
+                WHERE
+                    (pi_gueltig_ab BETWEEN p.zeitr_von AND p.zeitr_bis
+                        OR pi_gueltig_bis BETWEEN p.zeitr_von AND p.zeitr_bis
+                        OR (p.zeitr_von > pi_gueltig_ab AND  pa.gueltig_bis<p.zeitr_bis))
+                    AND p.projekt_xd_id = pa.projekt_xd_id
+                    AND (pi_gueltig_ab BETWEEN pa.gueltig_ab AND pa.gueltig_bis
+                        OR pi_gueltig_bis BETWEEN pa.gueltig_ab AND pa.gueltig_bis)
+                        OR (pa.gueltig_ab > pi_gueltig_ab AND  pa.gueltig_bis<pi_gueltig_bis));
+
+
+
+      CURSOR c_quell_projart_alle_artikel
+      IS
+         SELECT max(hab.GUELTIG_AB),
+                hab.projektartikel_xd_id, 
+                -->14.2.200.1 - 1EGT178481
+                --pal_faktor, 
+                --<14.2.200.1 - 1EGT178481
+                sonstige_info, werbe_info,
+                sortierung, hab.art_nr, var, gebi_nr, projekt_xd_id
+         FROM 
+            zb_projektartikel_xd hab, ma_ww_dat maj
+         WHERE 
+             hab.art_nr = maj.art_nr
+             AND projekt_xd_id = pi_quell_id
+             AND pi_gueltig_ab between maj.gueltig_ab and maj.gueltig_bis
+             AND hab.GUELTIG_AB = (select max(hab2.GUELTIG_AB)FROM
+                                    zb_projektartikel_xd hab2
+                            WHERE  projekt_xd_id = pi_quell_id
+                            AND hab.art_nr = hab2.art_nr
+                            AND hab.var = hab2.var
+                            AND hab.gebi_nr = hab2.gebi_nr)
+             AND (hab.art_nr, hab.var, hab.gebi_nr) not
+               in (SELECT pa.art_nr, pa.var, pa.gebi_nr
+                    FROM
+                        zb_projektartikel_xd pa,
+                        zb_projekte_xd p
+                    WHERE
+                        (pi_gueltig_ab BETWEEN p.zeitr_von AND p.zeitr_bis
+                            OR pi_gueltig_bis BETWEEN p.zeitr_von AND p.zeitr_bis
+                            OR (p.zeitr_von > pi_gueltig_ab AND  pa.gueltig_bis<p.zeitr_bis))
+                        AND p.projekt_xd_id = pa.projekt_xd_id
+                        AND (pi_gueltig_ab BETWEEN pa.gueltig_ab AND pa.gueltig_bis
+                            OR pi_gueltig_bis BETWEEN pa.gueltig_ab AND pa.gueltig_bis)
+                            OR (pa.gueltig_ab > pi_gueltig_ab AND  pa.gueltig_bis<pi_gueltig_bis))
+          group by (hab.projektartikel_xd_id, 
+                    -->14.2.200.1 - 1EGT178481
+                    --pal_faktor,
+                    --<14.2.200.1 - 1EGT178481 
+                    sonstige_info, werbe_info,
+                    sortierung, hab.art_nr, var, gebi_nr, projekt_xd_id);
+
+
+      CURSOR c_quell_project_in_the_past
+      IS
+         SELECT max(hab.GUELTIG_AB),
+                hab.projektartikel_xd_id,
+                -->14.2.200.1 - 1EGT178481 
+                --pal_faktor, 
+                --<14.2.200.1 - 1EGT178481
+                sonstige_info, werbe_info,
+                sortierung, hab.art_nr, var, gebi_nr, projekt_xd_id
+         FROM 
+            zb_projektartikel_xd hab, ma_ww_dat maj
+         WHERE 
+             hab.art_nr = maj.art_nr
+             AND projekt_xd_id = pi_quell_id
+             AND pi_gueltig_ab between maj.gueltig_ab and maj.gueltig_bis
+             AND hab.GUELTIG_bis = pi_quell_ende
+             AND (hab.art_nr, hab.var, hab.gebi_nr) not
+               in (SELECT pa.art_nr, pa.var, pa.gebi_nr
+                    FROM
+                        zb_projektartikel_xd pa,
+                        zb_projekte_xd p
+                    WHERE
+                        (pi_gueltig_ab BETWEEN p.zeitr_von AND p.zeitr_bis
+                            OR pi_gueltig_bis BETWEEN p.zeitr_von AND p.zeitr_bis
+                            OR (p.zeitr_von > pi_gueltig_ab AND  pa.gueltig_bis<p.zeitr_bis))
+                        AND p.projekt_xd_id = pa.projekt_xd_id
+                        AND (pi_gueltig_ab BETWEEN pa.gueltig_ab AND pa.gueltig_bis
+                            OR pi_gueltig_bis BETWEEN pa.gueltig_ab AND pa.gueltig_bis)
+                            OR (pa.gueltig_ab > pi_gueltig_ab AND  pa.gueltig_bis<pi_gueltig_bis))
+          group by (hab.projektartikel_xd_id, 
+                   -->14.2.200.1 - 1EGT178481
+                   --pal_faktor, 
+                   --<14.2.200.1 - 1EGT178481
+                   sonstige_info, werbe_info,
+                   sortierung, hab.art_nr, var, gebi_nr, projekt_xd_id);
+
+
+      n_neu_projart_id      zb_projektartikel_xd.projektartikel_xd_id%TYPE;
+
+      l_date                date := sysdate;
+      n_ret_code            NUMBER                        := 1;
+   BEGIN
+   -- project is in the future
+   IF pi_quell_start > SYSDATE THEN
+      FOR r_quell_projart IN c_quell_projart_alle_artikel
+      LOOP
+      IF checkOSartikle_validity(r_quell_projart.art_nr,r_quell_projart.var,r_quell_projart.gebi_nr,pi_gueltig_ab,pi_gueltig_bis) > 0 THEN 
+         SELECT hbl_seq01.NEXTVAL
+           INTO n_neu_projart_id
+           FROM DUAL;
+
+--         DBMS_OUTPUT.put_line (   'Insert von projektartikel: '|| n_neu_projart_id);
+         INSERT INTO zb_projektartikel_xd
+                     (projektartikel_xd_id,
+                      -->14.2.200.1 - 1EGT178481 
+                      --pal_faktor,
+                      --<14.2.200.1 - 1EGT178481
+                      sonstige_info,
+                      werbe_info, sortierung,
+                      art_nr, var,
+                      gebi_nr, projekt_xd_id,
+                      gueltig_ab, gueltig_bis,
+                      erst_pers_nr, erst_dat,
+                      aend_pers_nr, letz_aend_dat
+                     )
+              VALUES (n_neu_projart_id, 
+                      -->14.2.200.1 - 1EGT178481
+                      --r_quell_projart.pal_faktor,
+                      --<14.2.200.1 - 1EGT178481
+                      r_quell_projart.sonstige_info,
+                      r_quell_projart.werbe_info, r_quell_projart.sortierung,
+                      r_quell_projart.art_nr, r_quell_projart.var,
+                      r_quell_projart.gebi_nr, pi_neue_id,
+                      pi_gueltig_ab, pi_gueltig_bis,
+                      pv_pers_nr, l_date,
+                      pv_pers_nr, l_date
+                     );
+
+               n_ret_code :=kopiere_artikel_vl (
+                          r_quell_projart.projektartikel_xd_id ,
+                          pi_parameter_id,
+                          n_neu_projart_id,
+                          pi_neue_id,
+                          pi_gueltig_ab,
+                          pi_gueltig_bis,
+                          SUBSTR (pv_pers_nr, 1, 12),
+                          po_errm );
+        END IF;
+     END LOOP;
+   -- project is in the past
+   ELSIF pi_quell_ende < SYSDATE THEN
+      FOR r_quell_projart IN c_quell_project_in_the_past
+      LOOP
+      IF checkOSartikle_validity(r_quell_projart.art_nr,r_quell_projart.var,r_quell_projart.gebi_nr,pi_gueltig_ab,pi_gueltig_bis) > 0 THEN 
+         SELECT hbl_seq01.NEXTVAL
+           INTO n_neu_projart_id
+           FROM DUAL;
+
+--         DBMS_OUTPUT.put_line (   'Insert von projektartikel: '|| n_neu_projart_id);
+         INSERT INTO zb_projektartikel_xd
+                     (projektartikel_xd_id,
+                      -->14.2.200.1 - 1EGT178481 
+                      --pal_faktor,
+                      --<14.2.200.1 - 1EGT178481
+                      sonstige_info,
+                      werbe_info, sortierung,
+                      art_nr, var,
+                      gebi_nr, projekt_xd_id,
+                      gueltig_ab, gueltig_bis,
+                      erst_pers_nr, erst_dat,
+                      aend_pers_nr, letz_aend_dat
+                     )
+              VALUES (n_neu_projart_id, 
+                      -->14.2.200.1 - 1EGT178481
+                      --r_quell_projart.pal_faktor,
+                      --<14.2.200.1 - 1EGT178481
+                      r_quell_projart.sonstige_info,
+                      r_quell_projart.werbe_info, r_quell_projart.sortierung,
+                      r_quell_projart.art_nr, r_quell_projart.var,
+                      r_quell_projart.gebi_nr, pi_neue_id,
+                      pi_gueltig_ab, pi_gueltig_bis,
+                      pv_pers_nr, l_date,
+                      pv_pers_nr, l_date
+                     );
+
+               n_ret_code :=kopiere_artikel_vl (
+                          r_quell_projart.projektartikel_xd_id ,
+                          pi_parameter_id,
+                          n_neu_projart_id,
+                          pi_neue_id,
+                          pi_gueltig_ab,
+                          pi_gueltig_bis,
+                          SUBSTR (pv_pers_nr, 1, 12),
+                          po_errm );
+        END IF;
+     END LOOP;     
+   ELSE
+      FOR r_quell_projart IN c_quell_projart
+      LOOP
+      IF checkOSartikle_validity(r_quell_projart.art_nr,r_quell_projart.var,r_quell_projart.gebi_nr,pi_gueltig_ab,pi_gueltig_bis) > 0 THEN 
+         SELECT hbl_seq01.NEXTVAL
+           INTO n_neu_projart_id
+           FROM DUAL;
+
+--         DBMS_OUTPUT.put_line (   'Insert von projektartikel: '|| n_neu_projart_id);
+         INSERT INTO zb_projektartikel_xd
+                     (projektartikel_xd_id, 
+                      -->14.2.200.1 - 1EGT178481
+                      --pal_faktor,
+                      --<14.2.200.1 - 1EGT178481
+                      sonstige_info,
+                      werbe_info, sortierung,
+                      art_nr, var,
+                      gebi_nr, projekt_xd_id,
+                      gueltig_ab, gueltig_bis,
+                      erst_pers_nr, erst_dat,
+                      aend_pers_nr, letz_aend_dat
+                     )
+              VALUES (n_neu_projart_id, 
+                      -->14.2.200.1 - 1EGT178481
+                      --r_quell_projart.pal_faktor,
+                      --<14.2.200.1 - 1EGT178481
+                      r_quell_projart.sonstige_info,
+                      r_quell_projart.werbe_info, r_quell_projart.sortierung,
+                      r_quell_projart.art_nr, r_quell_projart.var,
+                      r_quell_projart.gebi_nr, pi_neue_id,
+                      pi_gueltig_ab, pi_gueltig_bis,
+                      pv_pers_nr, l_date,
+                      pv_pers_nr, l_date
+                     );
+
+               n_ret_code :=kopiere_artikel_vl (
+                                          r_quell_projart.projektartikel_xd_id ,
+                                          pi_parameter_id,
+                                          n_neu_projart_id,
+                                          pi_neue_id,
+                                          pi_gueltig_ab,
+                                          pi_gueltig_bis,
+                                          SUBSTR (pv_pers_nr, 1, 12),
+                                          po_errm
+                                          );
+        END IF;                               
+
+
+      END LOOP;
+                                       -- Loop �ber projektartikel
+    END IF;
+      RETURN 1;
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         po_errm := SQLERRM;
+         RETURN 0;
+   END;                                          -- kopiere_artikel (
+
+
+
+
+ -----------------------------------------------------------------------------
+ Procedure   projekt_status
+ IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 21.05.2008   Christoph Telle     creation
+------------------------------------------------------------------------
+--
+-- Procedure
+--  Setzt den status von begonnenen Projekten auf IWO und von abgelaufenen
+--  Projekten auf CLO
+--  Tabelle zb_projekte_xd
+--
+/*
+Parameter
+
+
+*/
+ BEGIN
+    -- setze Projektstatus auf in Work, wenn die Projektperiode begonnen hat
+    update zb_projekte_xd p set p.status = 'IWO'
+    WHERE
+        p.status != 'CLO'
+        AND p.status != 'IWO'
+        AND trunc(p.zeitr_von) <= trunc(sysdate)
+        AND trunc(p.zeitr_bis) >= trunc(sysdate);
+
+     -- setze Projektstatus auf in Closed, wenn die Projektperiode zu Ende ist
+    update zb_projekte_xd p set p.status = 'CLO'
+    WHERE
+        p.status != 'CLO'
+        AND trunc(p.zeitr_bis) < trunc(sysdate);
+
+ END;
+  
+ FUNCTION checkOSartikle_validity( 
+        pi_ART_NR       IN  zb_best_schema_artikel_xd.art_nr%TYPE,  -- Artikelnummer
+        pi_VAR_NR       IN  zb_best_schema_artikel_xd.var%TYPE,     -- Variantnummer
+        pi_GEBI         IN  zb_best_schema_artikel_xd.gebi_nr%TYPE, -- Gebindenummer
+        pd_GUELTIG_AB   IN  ZB_PROJEKTARTIKEL_XD.gueltig_ab%TYPE,   -- zu pruefende gueltig ab
+        pd_GUELTIG_BIS  IN  ZB_PROJEKTARTIKEL_XD.gueltig_bis%TYPE)  -- zu pruefende gueltig bis
+   RETURN NUMBER
+   IS
+------------------------------------------------------------------------
+-- Date         Author              Description
+-- -----------  ------------------  ------------------------------------
+-- 16.04.2013   Navaz                creation
+------------------------------------------------------------------------
+--
+--  Function checkOSartikle_validity
+--
+-- Checks if article has validity in OS bebore coping the artilce
+
+/*
+Parameter
+
+        pi_ART_NR       -- Artikelnummer
+        pi_VAR_NR       -- Variantennummer
+        pi_GEBI         -- Gebindenummer
+        pd_GUELTIG_AB   -- valid from
+        pd_GUELTIG_BIS  -- valid to
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> has no validity in OS.
+--              1 = success  -> Means article has validity in OS
+--------------------------------------------------------------------------------
+
+   CURSOR cur_osa IS
+        SELECT
+            distinct  osa.gueltig_ab, osa.gueltig_bis
+        FROM
+            zb_best_schema_artikel_xd osa ,
+            zb_best_schema_xd os,
+            zb_best_schema_grp_xd osg,
+            zb_best_schema_grp_vl_xd osgh,
+            zb_vl vl,
+            rt_vl2 vl_def
+        WHERE
+          os.best_schema_xd_id = osa.best_schema_xd_id
+            AND os.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+            AND osgh.best_schema_grp_xd_id = osg.best_schema_grp_xd_id
+          AND osa.art_nr = pi_ART_NR
+                AND osa.var = pi_VAR_NR
+                AND osa.gebi_nr = pi_GEBI
+          AND ( (trunc(osa.gueltig_ab)<= trunc(pd_GUELTIG_AB)
+                    AND trunc(osa.gueltig_bis)>= trunc(pd_GUELTIG_AB))
+                   OR (trunc(pd_GUELTIG_AB)<= trunc(osa.gueltig_ab)
+                     AND trunc(pd_GUELTIG_BIS) between osa.gueltig_ab AND osa.gueltig_bis
+                     )
+                   OR (trunc(osa.gueltig_ab)<= trunc(pd_GUELTIG_AB)
+                      AND osa.gueltig_bis between trunc(pd_GUELTIG_AB) AND trunc(pd_GUELTIG_BIS))
+                OR (trunc(osa.gueltig_ab)>= trunc(pd_GUELTIG_AB)
+                     AND trunc(osa.gueltig_bis)<= trunc(pd_GUELTIG_BIS))
+            )
+                AND vl.vl_id         = osgh.vl_id
+                AND vl_def.hier_lfd  = vl.hier_lfd
+          ORDER BY
+            osa.GUELTIG_AB;
+            
+     r_osa        cur_osa%ROWTYPE;
+     n_ret_code  NUMBER   := 0;
+BEGIN
+      dbms_output.put_line('valid from ** '|| pd_gueltig_ab);
+        FOR r_osa IN cur_osa
+        LOOP 
+            n_ret_code := 1;
+            EXIT ;
+        END LOOP ;
+      RETURN n_ret_code;
+        EXCEPTION
+              WHEN OTHERS THEN
+                 RETURN 0;
+END;
+END;
+/

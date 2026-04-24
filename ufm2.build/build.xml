@@ -1,0 +1,75 @@
+<project basedir="." name="UFM" default="start">
+	
+	<property file="build.properties"/>
+
+	<!-- 	
+	<path id="generator.lib.classpath">
+		<fileset dir="${generator.lib}">
+			<include name="*.jar" />
+		</fileset>
+	</path>
+	
+	<path refid="generator.lib.classpath" />
+	
+		  				
+	 
+-->
+	
+	
+	<path id="oaw.classpath">
+		<path location="src/main/resources" />
+		<path location="../comet.oaw/target/classes" />
+		<path refid="maven.runtime.classpath" />
+		<path refid="maven.compile.classpath" />
+		<path refid="maven.plugin.classpath" />
+	</path>
+
+	<target name="start">
+	</target>
+
+	<target name="mvnbuild">
+		<ant antfile="buildUfm.xml" target="mvnbuild">
+			<property name="app" value="ufmxd_de_mgb" />
+		</ant>
+	</target>
+
+
+	<target name="increment">
+		<ant antfile="buildUfm.xml" target="increment">
+			<property name="app" value="ufmxd_de_mgb" />
+		</ant>
+		<ant antfile="buildUfm.xml" target="setSystemEnv">
+			<property name="app" value="ufmxd_de_mgb" />
+		</ant>
+		<ant antfile="buildUfm.xml" target="mvnbuild">
+			<property name="app" value="ufmxd_de_mgb" />
+		</ant>
+	</target>
+
+
+	<target name="transferPtMcc">
+		<ant antfile="buildUfm.xml" target="transfer" >
+			<property name="app" value="ufmxd_pt_mcc" />
+		</ant>
+	</target>
+
+	<target name="transferDeMgb">
+		<ant antfile="buildUfm.xml" target="transfer">
+			<property name="app" value="ufmxd_de_mgb" />
+		</ant>
+	</target>
+
+	<target name="generate">
+		<java classname="org.openarchitectureware.workflow.WorkflowRunner" fork="true" failonerror="true">
+			<jvmarg value="-Xmx768m" />
+			<jvmarg value="-Xms512m" />
+			<arg value="generateDb.oaw" />
+			<arg value="-pbasedir=${basedir}" />
+			<arg value="-a" />
+			<classpath>
+				<path refid="oaw.classpath" />
+			</classpath>
+		</java>
+	</target>
+
+</project>

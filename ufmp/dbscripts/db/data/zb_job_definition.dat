@@ -1,0 +1,2638 @@
+SET VERIFY    OFF
+SET FEEDBACK  OFF
+SET TRIMSPOOL ON
+SET LINESIZE 500
+SET define ~
+  
+PROMPT
+PROMPT ==========================================================================
+PROMPT SQL_Script
+PROMPT
+PROMPT Name     : ZB_T_JOB_definition.DAT 
+PROMPT                                                  
+PROMPT Funktion : SQL_Skript zum Fuellen der Tabellen           
+PROMPT
+PROMPT               *  ZB_T_JOB_DEFINITION
+PROMPT               *  ZB_T_JOB_DEFINITION_PARAMS
+PROMPT               *  ZB_T_JOB_DEFINITION_SQL
+PROMPT               *  ZB_T_JOB_PLAN
+PROMPT               *  ZB_T_JOB_PLAN_PARAMS
+PROMPT               *  ZB_T_JOB_SCHEDULE
+PROMPT               
+PROMPT            fuer UFM
+PROMPT
+PROMPT
+PROMPT ==========================================================================
+PROMPT
+/*
+ * -----------------------------------------------------------------------------
+ * Voraussetzungen :
+ *   Parameter  pi_einspiel_ebene
+ *              pi_wws
+ * -----------------------------------------------------------------------------
+ * Date         Author      Release         Change
+ *
+ * 05.04.2012   M.Heck                      Initial creation    
+ * 05.02.2013   M.Freyt                     updated statements to latest status 
+ * 04.03.2013   M.Freyt                     introduced a PUAR parameter for the daily 
+ *                                          check script. Additionally added check for 
+ *                                          procurement code 7 for statement 2e
+ * 05.04.13     H.Weber                     1EGT141700 - RO REAL II UFM Customizing
+ * 17.05.13     H.Weber                     1EGT146755 - ES MCC Customizing
+ * 28.05.2013   M.Freyt                     removed the PUAR parameter necessity for the 
+ *                                          report Check Scripts for all PUARs
+ * 13.06.2013   M.Freyt                     changed the parameters to Uppercase so they 
+ *                                          can be found and replaced
+ * 02.07.2013   M.Freyt                     changed report BOX Report long to also show 
+ *                                          article description. 
+ *                                          Additionally changed the code so that if there
+ *                                          are already jobs existing, only the SQL 
+ *                                          statements are deleted and reinserted and not 
+ *                                          all other tables.
+ *              M.Freyt                     added grouping on DC level for the Box Reports
+ * 01.08.2013   M.Freyt                     QC21025: extended message for check 2a
+ * 05.08.2013   M.Freyt                     added to_char with NLS parameter for decimal 
+ *                                          values in box reports
+ * 23.08.2013   Narendra                    QC21430 : UFM stock report
+ *                                          QC21431 : GI not done at WH report
+ * 05.02.2014   Navaz.Shaik                 IM20974178 : PROBLEM TICKET - DE_MCC - Check Scripts for one PUAR
+ * 05.04.13     G.Ionete    14.2.200.1      1EGT178470 - Enhancement of UFM-Report UFM stock:
+ *                                          rename columns, 
+ *                                          add columns "S/G", "Subsys", "SortText", 
+ *                                          "SizeText", "CBB", "Assortment"
+ * 22.10.2014   B.Oprea     14.2.400.1      1EGT155780 - UFM Process exclude not operative stores (such as MMS DC, Siebel etc)
+ *													Replaced rt_bkz2 with zb_rt_bkz2_view
+ * 04.06.2018   Manoj		18.2.000		Added script for new job definition 'Orders to QC Tool' .
+ * =============================================================================
+ * 
+ * Important: 
+ * - Parameters e.g. :PUAR always have to be in UPPERCASE! 
+ *   This is because they are also stored in uppercase in the database!
+ *
+ * =============================================================================
+ */
+
+PROMPT Deletion of Tables
+PROMPT Definition of jobs
+PROMPT Definition of the SQL Statements
+PROMPT Define country dependant job parameters
+
+DECLARE
+  l_mail_to    VARCHAR2(256 CHAR) := 'michael.freyt@metrosystems.net'; --C02K01.c02p01_get_par_c('ZB', 'TEST_EMAIL_ADDRESS' );                      
+  l_mail_cc    VARCHAR2(256 CHAR) := 'michael.freyt@metrosystems.net'; --C02K01.c02p01_get_par_c('ZB', 'TEST_EMAIL_ADDRESS' );                        
+  l_datum      VARCHAR2( 16 ) := to_char( sysdate + 1, 'DD.MM.YYYY' );                                          
+  l_uhrzeit    VARCHAR2( 16 );                                                                                  
+  l_job_definition_id       ZB_T_JOB_DEFINITION.JOB_DEFINITION_ID%TYPE := 0;
+  l_job_plan_id                 ZB_T_JOB_PLAN.JOB_PLAN_ID%TYPE := 0;
+  l_job_plan_params_id      ZB_T_JOB_PLAN_PARAMS.JOB_PLAN_PARAMS_ID%TYPE := 0;
+  
+  l_jobs_exists NUMBER(1) := 1;
+  l_job_count number := 0;
+  
+    ---------------------------------------------------------------------------
+    PROCEDURE add_job_definition (ID NUMBER, NAME VARCHAR2)
+    IS
+      l_is_matching_row   NUMBER := 0;
+    BEGIN
+      SELECT COUNT (*)
+        INTO l_is_matching_row
+        FROM zb_t_job_definition
+       WHERE job_definition_id = ID;
+
+      IF (l_is_matching_row = 0) THEN
+        INSERT INTO zb_t_job_definition
+                    (job_definition_id, NAME
+                    )
+             VALUES (ID, NAME
+                    );
+      END IF;
+    END;
+    ---------------------------------------------------------------------------
+    PROCEDURE add_job_definition_params (
+      param_id     NUMBER,
+      job_id       NUMBER,
+      param_name   VARCHAR2,
+      param_type   VARCHAR2,
+      val_n        NUMBER,
+      val_c        VARCHAR2,
+      val_d        DATE
+    )
+    IS
+      l_is_matching_row   NUMBER := 0;
+    BEGIN
+      SELECT COUNT (*)
+        INTO l_is_matching_row
+        FROM ZB_T_JOB_DEFINITION_PARAMS
+       WHERE job_definition_params_id = param_id ;
+
+      IF (l_is_matching_row = 0) THEN
+        INSERT INTO ZB_T_JOB_DEFINITION_PARAMS
+                    (job_definition_params_id, job_definition_id, param_name,
+                     param_type, param_value_n, param_value_c, param_value_d
+                    )
+             VALUES (param_id, job_id, param_name,
+                     param_type, val_n, val_c, val_d
+                    );
+      END IF;
+    END;
+    ---------------------------------------------------------------------------
+BEGIN
+
+
+BEGIN
+DBMS_OUTPUT.PUT_LINE('Check for existing jobs. If jobs already exists then only the SQL Statements will be updated!');
+SELECT 1 INTO l_jobs_exists FROM ZB_T_JOB_PLAN WHERE ROWNUM = 1;
+DBMS_OUTPUT.PUT_LINE('Jobs do exist therefore only delete table ZB_T_JOB_DEFINITION_SQL and reinsert the SQL Statements!');
+EXCEPTION 
+  WHEN NO_DATA_FOUND THEN
+    l_jobs_exists := 0;
+    DBMS_OUTPUT.PUT_LINE('No jobs exist therefore all tables can be deleted and data being reinserted!');
+  WHEN OTHERS THEN
+    DBMS_OUTPUT.PUT_LINE('ERROR DURING CHECK OF EXISTING JOBS!');
+END;
+
+
+DBMS_OUTPUT.PUT_LINE(' Deletion of Tables');
+IF l_jobs_exists = 0 THEN  -- no jobs exist yet => doing full deletion
+
+    Delete from ZB_T_JOB_SCHEDULE;
+    Delete from ZB_T_JOB_PLAN_PARAMS;
+    Delete from ZB_T_JOB_PLAN;
+    Delete from ZB_T_JOB_DEFINITION_SQL;
+    Delete from ZB_T_JOB_DEFINITION_PARAMS;
+    Delete from ZB_T_JOB_DEFINITION;
+ELSE 
+    Delete from ZB_T_JOB_DEFINITION_SQL;
+	
+END IF;
+  
+
+DBMS_OUTPUT.PUT_LINE(' Define the missing jobs');
+add_job_definition(1,'BOX Report short');
+add_job_definition(2,'BOX Report long');
+add_job_definition(3,'Check Scripts for all PUARs');
+add_job_definition(4,'Check Scripts for one PUAR');
+add_job_definition(5,'UFM stock');
+add_job_definition(6,'GI not done at WH');
+add_job_definition(7,'Sales Price Maintenance');
+add_job_definition(8,'Orders to QC Tool');
+add_job_definition(9,'Deviation List for Stores');
+add_job_definition(10,'Assortments Assignment Figures');
+add_job_definition(11,'Missing platform response to be reviewed');
+add_job_definition(12,'UFM Errors');
+add_job_definition(13,'UFM Available Article');
+add_job_definition(14,'GR expectation for DC');
+add_job_definition(15,'All Saved Store Wishes');
+add_job_definition(16,'All Exported Positions for Today');
+add_job_definition(17,'AUTO COT AND PORT UPDATE');
+add_job_definition(18,'Emergency Report'); -- Added for UFM-925
+add_job_definition(19,'All Exported Positions for Today with Box Quantities'); -- Added for UFM-1055
+add_job_definition(20,'All Saved Store Wishes with Box Quantities'); -- Added for UFM-1056
+add_job_definition(21,'Stock Deviation Report');
+
+
+--************************************************************************************************
+--*** BOX Report short ***
+--************************************************************************************************
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (1,1,'SELECT
+    artdat.urb_eksg || '';'' ||
+ SID || '';'' ||
+ ARTICLE || '';'' ||
+ VARIANT || '';'' ||
+ BUNDLE || '';'' ||
+ PLATFORM || '';'' ||
+ to_char(MOQ,''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||
+ to_char(SUM(akt_menge_1  + akt_menge_2 + akt_menge_3 + akt_menge_4 ),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||
+ to_char((SUM(akt_menge_1  + akt_menge_2 + akt_menge_3 + akt_menge_4 )  / MOQ),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||
+ ORDER_TYP || '';''
+ FROM (SELECT bkz SID,  art.art_nr ARTICLE,  art.VAR VARIANT,  art.GEBI_NR BUNDLE,  akt_menge_1,  akt_menge_2,  akt_menge_3,  akt_menge_4,  nvl(f.miab_menge,1) MOQ , lager_lief_nr PLATFORM,art.bestell_typ ORDER_TYP
+   from(SELECT b.bkz, sa.art_nr, sa.var, sa.gebi_nr, o.lief_nr, sa.akt_menge_1, sa.akt_menge_2, sa.akt_menge_3, sa.akt_menge_4, s.lager_lief_nr,o.bestell_typ
+      FROM zb_bestellung s, zb_bkz_verteilung sa,zb_bestellung o, zb_projektartikel_xd pa, zb_rt_bkz2_view b
+     WHERE s.tid = sa.tid
+       AND sa.tid_lief = o.tid
+       AND pa.projektartikel_xd_id = sa.projektartikel_xd_id
+       AND b.hier_lfd = s.hier_lfd
+       AND s.bestell_dat = TRUNC (SYSDATE)
+       AND (sa.akt_menge_1 != 0 OR sa.akt_menge_2 != 0 OR sa.akt_menge_3 != 0 OR sa.akt_menge_4 != 0)
+       AND s.bestell_typ in (''BBST'',''RUST'')
+       AND TRUNC (SYSDATE) BETWEEN b.gueltig_ab AND b.gueltig_bis
+       AND b.kz_wws != 899) art
+    left outer join  ma_hier_var_ek_gebi_lief_dt f
+    on  art.art_nr = f.art_nr
+    and art.var   = f.var
+    and art.gebi_nr = f.gebi_nr
+    and art.lief_nr = f.lief_nr
+    and ( (f.hier_lfd = 0 and not EXISTS (select 1 from ma_hier_var_ek_gebi_lief_dt  h
+                                          where h.art_nr = art.art_nr
+                                            and   h.var   =  art.var
+                                            and   h.gebi_nr = art.gebi_nr
+                                            and   h.lief_nr = art.lief_nr
+                                            and   h.hier_lfd = :HIER_LFD
+                                            and   trunc(sysdate)  BETWEEN h.gueltig_ab AND h.gueltig_bis))
+           or f.hier_lfd= :HIER_LFD)
+     AND trunc(sysdate) BETWEEN f.gueltig_ab AND f.gueltig_bis) articles
+     ,MA_WW_DAT artdat
+     WHERE URB_EKSG = :PUAR
+     AND articles.article = artdat.art_nr
+     AND TRUNC(SYSDATE) BETWEEN artdat.gueltig_ab AND artdat.gueltig_bis
+ GROUP BY artdat.urb_eksg, SID, ARTICLE, VARIANT, BUNDLE, PLATFORM, MOQ,ORDER_TYP
+ ORDER BY artdat.urb_eksg, PLATFORM, SID,  ARTICLE,  VARIANT,  BUNDLE
+','PUAR;SID;ARTICLE;VARIANT;BUNDLE;PLATFORM;MOQ;ORDERQTY;BOX;ORDER_TYP;',1);
+ 
+ 
+ 
+ --************************************************************************************************
+--*** BOX Report Long ***
+--************************************************************************************************
+
+ 
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (2,2,'SELECT artdat.urb_eksg || '';'' || 
+       SID || '';'' || 
+       ARTICLE || '';'' ||
+       VARIANT || '';'' ||
+       BUNDLE || '';'' ||
+       PLATFORM || '';'' ||
+       artdat.art_bez || '';'' ||
+       to_char(MOQ,''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||
+         to_char(SUM(akt_menge_1  + akt_menge_2 + akt_menge_3 + akt_menge_4 ),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' || 
+         to_char((SUM(akt_menge_1  + akt_menge_2 + akt_menge_3 + akt_menge_4 )  / MOQ),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||
+       trim(replace(DEL_DAY,'' 00:00:00'', '''')) || '';'' ||
+       SUPPLIER || '';'' ||
+       SUPPLIER_NAME|| '';'' ||
+       ORDER_NUMBER 
+FROM (SELECT bkz SID,  art.art_nr ARTICLE,  art.VAR VARIANT,  art.GEBI_NR BUNDLE,  akt_menge_1,  akt_menge_2,  akt_menge_3,  akt_menge_4,  nvl(f.miab_menge,1) MOQ, liefer_dat DEL_DAY, art.lief_nr SUPPLIER , art.MATCH_NAME_ENG SUPPLIER_NAME, art.bestell_nr ORDER_NUMBER, lager_lief_nr PLATFORM
+   FROM(SELECT b.bkz, sa.art_nr, sa.var, sa.gebi_nr, o.lief_nr, sa.akt_menge_1, sa.akt_menge_2, sa.akt_menge_3, sa.akt_menge_4, s.liefer_dat,o.bestell_nr,l.match_name_eng,s.lager_lief_nr
+      FROM zb_bestellung s, zb_bkz_verteilung sa,zb_bestellung o, zb_projektartikel_xd pa, zb_rt_bkz2_view b,li_lieferant l
+     WHERE s.tid = sa.tid
+       AND sa.tid_lief = o.tid
+       AND pa.projektartikel_xd_id = sa.projektartikel_xd_id
+       AND b.hier_lfd = s.hier_lfd
+       AND s.bestell_dat = TRUNC (SYSDATE)
+       AND (sa.akt_menge_1 != 0 OR sa.akt_menge_2 != 0 OR sa.akt_menge_3 != 0 OR sa.akt_menge_4 != 0)
+       AND o.bestell_typ <> ''STOC''
+       AND TRUNC (SYSDATE) BETWEEN b.gueltig_ab AND b.gueltig_bis
+       AND b.kz_wws != 899
+       AND o.lief_nr = l.lief_nr   ) art
+    LEFT OUTER JOIN ma_hier_var_ek_gebi_lief_dt f 
+    ON art.art_nr = f.art_nr
+    AND art.var   = f.var
+    AND art.gebi_nr = f.gebi_nr
+    AND art.lief_nr = f.lief_nr
+    AND ( (f.hier_lfd = 0 AND NOT EXISTS (SELECT 1 FROM ma_hier_var_ek_gebi_lief_dt h
+                                          WHERE h.art_nr = art.art_nr
+                                          AND h.var = art.var
+                                          AND h.gebi_nr = art.gebi_nr
+                                          AND h.lief_nr = art.lief_nr
+                                          AND h.hier_lfd = :HIER_LFD
+                                          AND trunc(sysdate) BETWEEN h.gueltig_ab AND h.gueltig_bis))
+           OR f.hier_lfd= :HIER_LFD)
+     AND trunc(sysdate) BETWEEN f.gueltig_ab AND f.gueltig_bis) articles
+     , MA_WW_DAT artdat
+     WHERE URB_EKSG = :PUAR
+     AND articles.article = artdat.art_nr
+     AND  decode( ( select upper(c_value) from c02_parameters where 1=1  and structure =''ZB'' and upper(name) =''CONSIDER_ARTVARBDLDESC_ONLINE'' ) ,''J'', trunc(sysdate+1) ,trunc(sysdate) )  BETWEEN artdat.gueltig_ab AND artdat.gueltig_bis 
+GROUP BY artdat.urb_eksg, SID, ARTICLE, VARIANT, BUNDLE, artdat.art_bez, MOQ, DEL_DAY, SUPPLIER , SUPPLIER_NAME , ORDER_NUMBER, PLATFORM
+ORDER BY artdat.urb_eksg, PLATFORM, SID,  ARTICLE,  VARIANT,  BUNDLE, DEL_DAY','PUAR;SID;ARTICLE;VARIANT;BUNDLE;PLATFORM;ARTICLE_DESCRIPTION;MOQ;ORDERQTY;BOX;DEL_DAY;SUPPLIER;SUPPLIER_NAME;ORDER_NUMBER'
+,1);
+
+
+
+
+--************************************************************************************************
+--*** Check Skript all PUARs ***
+--************************************************************************************************
+
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (3,3,'select 
+ trim(substr(a.subsys_art_nr,1,7)) || '' | '' ||
+ substr(a.art_nr,1,7) || '' | '' ||
+ trim(a.var) || '' | '' ||
+ substr(c.art_bez_altern,1,25) || '' | '' ||
+ trim (a.lief_nr) || '' | '' ||
+ trim(replace(a.best_dat,'' 00:00:00'', ''''))  || '' | '' ||
+ trim(replace(a.lief_dat, '' 00:00:00'', '''')) || '' | '' ||
+ trim(b.bkz) || '' | '' ||
+ substr(b.bname,1,12) || '' | '' ||
+ trim(a.menge_1) 
+ from 
+ xp_import_mw_arch a,
+ zb_rt_bkz2_view b,
+ ma_nww_ww_dat c
+ where
+ daten_kenn   = 105
+ and (a.art_nr, a.hier_lfd_von, a.var) in (SELECT DISTINCT ART_NR,  HIER_LFD, VAR from
+ (select substr(replace(MELDUNG, '' '', ''      ''),instr(REPLACE(MELDUNG, '' '', ''      ''), ''Art:'',1,1)+4,6) AS ART_NR,
+  substr(replace(MELDUNG, '' '', ''      ''),instr(REPLACE(MELDUNG, '' '', ''      ''), ''Markt:'',1,1)+6,6) AS HIER_LFD ,
+  SUBSTR(SUBSTR(MELDUNG,INSTR(MELDUNG, ''Art:''),12),INSTR(SUBSTR(MELDUNG,INSTR(MELDUNG, ''Art:''),12), '' ''),2) AS VAR
+   from zb_t_meldungen
+ where trunc(sysdate) = trunc(mld_dat) and prio = ''E''
+ and MELDUNG LIKE ''%ERROR: Liefzeit%''
+ AND TYPE != ''JOB_SCHEDULE''))
+ and tp_satz_art in (5,16,27)
+ and a.hier_lfd_von = b.hier_lfd
+ and trunc(sysdate) between b.gueltig_ab and b.gueltig_bis
+ and a.art_nr = c.art_nr
+ and decode( ( select upper(c_value) from c02_parameters where 1=1  and structure =''ZB'' and upper(name) =''CONSIDER_ARTVARBDLDESC_ONLINE'' ) ,''J'', trunc(sysdate+1) ,trunc(sysdate) ) between c.gueltig_ab and c.gueltig_bis
+ order by
+ b.bkz,
+ a.art_nr,
+ a.var
+','******************************************
+*----------UFM CKECK RESULTS-------------*     
+******************************************'
+||chr(12)
+||chr(12)
+||chr(12)
+||chr(12)
+||chr(12)
+||'******************************************************************************
+*-------1) Not imported quantities because of different order data UFM/Store-*
+******************************************************************************'
+||chr(12)
+||'SUBSYS_NO | ART_NO | VAR | ART_DESC_ALTERN | SUPPL_NO | ORDER_DAT | DELIVERY_DAT | SID | SID_NAME | QTY_1
+---------------------------------------------------------------------------------------------------------'
+,1);
+
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (4,3,'SELECT DISTINCT REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(MELDUNG, ''No record found in zb_ma_nww_aufl_dat'', ''''), ''Fehler in ZB300k01.get_vk_gebi_nr_2:  , Art_Nr '', ''''), ''VAR'', ''''),  ''EK_GEBI_NR'', ''''), '' 00:00:00'', '''') AS "ART_NO/VAR/BB_NR/DATE" 
+ FROM ZB_T_MELDUNGEN WHERE MELDUNG LIKE ''%No record found%zb_ma_nww_aufl_dat%''
+ and prio = ''E''
+ and meldung like ''%''||to_char(trunc(sysdate),''dd-MON-yy'')||''%''
+ AND MLD_DAT > trunc(sysdate-1)+21/24
+ ORDER BY "ART_NO/VAR/BB_NR/DATE"
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'******************************************************************
+*-------2a) UFM Masterdata errors--------------------------------*
+*----------------------------------------------------------------*
+*- Article used in UFM but no sales bundle MD+ could be found ---* 
+*---> check MD-supplier-allocation & activate the sales-bundle --*
+*---> or delete articles from UFM -------------------------------*
+*--- reasons could be bundle change, wrong supplier or inactive -*
+******************************************************************'
+||chr(12)
+||'"ART_NO/VAR/BB_NR/DATE"
+-----------------------'
+,2);
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (5,3,'select f.eksg || '' | '' ||
+ substr(e.best_schema_grp_bez,1,30) || '' | '' ||
+ substr(a.art_nr,1,7) || '' | '' ||
+ trim(a.var) || '' | '' ||
+ trim(a.gebi_nr) || '' | '' ||
+ substr(b.best_schema_bez,1,30) || '' | '' ||
+ b.gueltig_ab || '' | '' ||
+ b.gueltig_bis || '' | '' ||
+ d.sperr_stat 
+from zb_best_schema_artikel_xd a
+      ,zb_best_schema_xd b
+      ,zb_ma_nww_aufl_dat d
+      ,zb_best_schema_grp_xd e
+      ,zb_eksg_xd f
+      ,zb_projektartikel_xd pa
+      ,zb_projekte_xd p
+where 1 = 1
+   and a.best_schema_xd_id = b.best_schema_xd_id 
+   and e.best_schema_grp_xd_id = b.best_schema_grp_xd_id
+   and trunc(sysdate+1) between b.gueltig_ab and  b.gueltig_bis
+     and trunc(sysdate+1) between a.gueltig_ab and  a.gueltig_bis      
+   and trunc(sysdate) between d.gueltig_ab and d.gueltig_bis
+   and trunc(sysdate) between pa.gueltig_ab and pa.gueltig_bis
+   and trunc(sysdate) between p.zeitr_von and p.zeitr_bis
+   and d.lief_nr not in (select lief_nr from zb_laeger)
+   and pa.projekt_xd_id = p.projekt_xd_id
+   and pa.art_nr = a.art_nr
+   and pa.var    = a.var
+   and pa.gebi_nr = a.gebi_nr
+   and d.art_nr = a.art_nr
+   and d.var    = a.var
+   and d.ek_gebi_nr = a.gebi_nr
+   and f.eksg_xd_id = e.eksg_xd_id
+   and d.sperr_stat > 2
+   and p.kz_sortiment_typ != 4
+   and not exists (select 1 
+                     from zb_ma_nww_aufl_dat ma
+                    where ma.sperr_stat <= 2
+                      and trunc(sysdate) between ma.gueltig_ab and ma.gueltig_bis
+                      and ma.lief_nr in (select lief_nr from zb_laeger)
+                      and ma.art_nr = d.art_nr
+                      and ma.var = d.var
+                      and ma.ek_gebi_nr = d.ek_gebi_nr) -- excluding DCs
+union
+select f.eksg || '' | '' ||
+ substr(e.best_schema_grp_bez,1,30) || '' | '' ||
+ substr(a.art_nr,1,7) || '' | '' ||
+ trim(a.var) || '' | '' ||
+ trim(a.gebi_nr) || '' | '' ||
+ substr(b.best_schema_bez,1,30) || '' | '' ||
+ b.gueltig_ab || '' | '' ||
+ b.gueltig_bis || '' | '' ||
+ d.sperr_stat 
+from zb_best_schema_artikel_xd a
+      ,zb_best_schema_xd b
+      ,zb_ma_nww_aufl_dat d
+      ,zb_best_schema_grp_xd e
+      ,zb_eksg_xd f
+      ,zb_projektartikel_xd pa
+      ,zb_projekte_xd p
+where 1 = 1
+   and a.best_schema_xd_id = b.best_schema_xd_id 
+   and e.best_schema_grp_xd_id = b.best_schema_grp_xd_id
+   and trunc(sysdate+1) between b.gueltig_ab and  b.gueltig_bis
+   and trunc(sysdate+1) between a.gueltig_ab and  a.gueltig_bis      
+   and trunc(sysdate) between d.gueltig_ab and d.gueltig_bis
+   and trunc(sysdate) between pa.gueltig_ab and pa.gueltig_bis
+   and trunc(sysdate) between p.zeitr_von and p.zeitr_bis
+  and d.lief_nr not in (select lief_nr from zb_laeger)
+   and pa.projekt_xd_id = p.projekt_xd_id
+   and pa.art_nr = a.art_nr
+   and pa.var    = a.var
+   and pa.gebi_nr = a.gebi_nr
+   and d.art_nr = a.art_nr
+   and d.var    = a.var
+   and d.ek_gebi_nr = a.gebi_nr
+   and f.eksg_xd_id = e.eksg_xd_id
+   and d.sperr_stat > 2
+   and p.kz_sortiment_typ = 4
+   and not exists (select 1 
+                     from zb_ma_nww_aufl_dat ma
+                    where ma.sperr_stat <= 2
+                      and trunc(sysdate) between ma.gueltig_ab and ma.gueltig_bis
+                      and ma.art_nr = d.art_nr
+                      and ma.var = d.var
+                      and ma.ek_gebi_nr = d.ek_gebi_nr)
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*--------------2b) UFM Masterdata errors ---------------*
+*-------------------------------------------------------*
+*- Article in Order Schema and no Assortment, BC > 2 ---*
+*---> Delete articles from Order Schema ----------------*
+*********************************************************'
+||chr(12)
+||'PUAR | ORDER_SCHEMA_GRP | ART_NO | VAR | BUNDLE_NO | OS_DEFINITION | VALID_FROM | VALID_UNTIL | SUPPLIER_ALLOC | BC
+-------------------------------------------------------------------------------------------------------------------',3);
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (6,3,'select 
+ f.urb_eksg || '' | '' ||
+ substr(d.projekt_name,1,35) || '' | '' ||
+ substr(c.art_nr,1,7) || '' | '' ||
+ trim(c.var) || '' | '' ||
+ trim(c.gebi_nr) || '' | '' ||
+ f.art_bez || '' | '' ||
+ c.gueltig_ab || '' | '' ||
+ c.gueltig_bis || '' | '' ||
+ substr(e.best_schema_grp_bez,1,30) || '' | '' ||
+ k.sperr_stat 
+ from zb_best_schema_artikel_xd a, 
+     zb_best_schema_xd b, 
+     zb_projektartikel_xd c, 
+     zb_projekte_xd d, 
+     zb_best_schema_grp_xd e,
+     ma_ww_dat f,
+     ma_nww_aufl_dat k
+ where a.best_schema_xd_id = b.best_schema_xd_id 
+  and c.art_nr = a.art_nr
+  and c.var = a.var
+  and c.gebi_nr = a.gebi_nr
+  and d.projekt_xd_id = c.projekt_xd_id
+  and trunc(sysdate+1) between b.gueltig_ab and b.gueltig_bis
+  and trunc(sysdate+1) between a.gueltig_ab and a.gueltig_bis  
+  and trunc(sysdate+1) between c.gueltig_ab and c.gueltig_bis 
+  and e.best_schema_grp_xd_id = b.best_schema_grp_xd_id
+  and f.art_nr = a.art_nr
+  and  decode( ( select upper(c_value) from c02_parameters where 1=1  and structure =''ZB'' and upper(name) =''CONSIDER_ARTVARBDLDESC_ONLINE'' ) ,''J'', trunc(sysdate+1) ,trunc(sysdate) )  between f.gueltig_ab and f.gueltig_bis 
+  and k.art_nr = c.art_nr
+  and k.var = c.var
+  and k.ek_gebi_nr = c.gebi_nr
+  and k.sperr_stat > 2
+  and d.kz_sortiment_typ != 4
+  and trunc(sysdate+1) between k.gueltig_ab and k.gueltig_bis
+  and not exists (select 1 
+                     from zb_ma_nww_aufl_dat ma
+                    where ma.sperr_stat <= 2
+                      and trunc(sysdate) between ma.gueltig_ab and ma.gueltig_bis
+                      and ma.lief_nr in (select lief_nr from zb_laeger)
+                      and ma.art_nr = c.art_nr
+                      and ma.var = c.var
+                      and ma.ek_gebi_nr = c.gebi_nr) -- excluding DCs
+ group by f.urb_eksg, d.projekt_name, c.art_nr, c.var, c.gebi_nr, f.art_bez, c.gueltig_ab, c.gueltig_bis, e.best_schema_grp_bez,  k.lief_nr, k.sperr_stat
+union
+select 
+ f.urb_eksg || '' | '' ||
+ substr(d.projekt_name,1,35) || '' | '' ||
+ substr(c.art_nr,1,7) || '' | '' ||
+ trim(c.var) || '' | '' ||
+ trim(c.gebi_nr) || '' | '' ||
+ f.art_bez || '' | '' ||
+ c.gueltig_ab || '' | '' ||
+ c.gueltig_bis || '' | '' ||
+ substr(e.best_schema_grp_bez,1,30) || '' | '' ||
+ k.sperr_stat 
+ from zb_best_schema_artikel_xd a, 
+     zb_best_schema_xd b, 
+     zb_projektartikel_xd c, 
+     zb_projekte_xd d, 
+     zb_best_schema_grp_xd e,
+     ma_ww_dat f,
+     ma_nww_aufl_dat k
+ where a.best_schema_xd_id = b.best_schema_xd_id 
+  and c.art_nr = a.art_nr
+  and c.var = a.var
+  and c.gebi_nr = a.gebi_nr
+  and d.projekt_xd_id = c.projekt_xd_id
+  and trunc(sysdate+1) between b.gueltig_ab and b.gueltig_bis
+  and trunc(sysdate+1) between a.gueltig_ab and a.gueltig_bis  
+  and trunc(sysdate+1) between c.gueltig_ab and c.gueltig_bis 
+  and e.best_schema_grp_xd_id = b.best_schema_grp_xd_id
+  and f.art_nr = a.art_nr
+  and  decode( ( select upper(c_value) from c02_parameters where 1=1  and structure =''ZB'' and upper(name) =''CONSIDER_ARTVARBDLDESC_ONLINE'' ) ,''J'', trunc(sysdate+1) ,trunc(sysdate) )  between f.gueltig_ab and f.gueltig_bis 
+  and k.art_nr = c.art_nr
+  and k.var = c.var
+  and k.ek_gebi_nr = c.gebi_nr
+  and k.sperr_stat > 2
+  and d.kz_sortiment_typ = 4
+  and trunc(sysdate+1) between k.gueltig_ab and k.gueltig_bis
+  and not exists (select 1 
+                     from zb_ma_nww_aufl_dat ma
+                    where ma.sperr_stat <= 2
+                      and trunc(sysdate) between ma.gueltig_ab and ma.gueltig_bis
+                      and ma.art_nr = c.art_nr
+                      and ma.var = c.var
+                      and ma.ek_gebi_nr = c.gebi_nr) -- excluding DCs
+ group by f.urb_eksg, d.projekt_name, c.art_nr, c.var, c.gebi_nr, f.art_bez, c.gueltig_ab, c.gueltig_bis, e.best_schema_grp_bez,  k.lief_nr, k.sperr_stat
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*--------------2c) UFM Masterdata errors ---------------*
+*-------------------------------------------------------*
+*- Article in Assortment and Order Schema, BC > 2 ------*
+*---> Delete articles from Assortment, Order Schema ----*
+*********************************************************'
+||chr(12)
+||'PUAR | ASSORTMENT | ART_NO | VAR | BUNDLE_NO | ARTICLE_DESCRIPTION | VALID_FROM | VALID_UNTIL | ORDER_SCHEMA_GRP | SUPPLIER_ALLOC | BC
+--------------------------------------------------------------------------------------------------------------------------------------',4);
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (7,3,'select 
+ f.urb_eksg || '' | '' ||
+ substr(d.projekt_name,1,30) || '' | '' ||
+ substr(c.art_nr,1,7) || '' | '' ||
+ trim(c.var) || '' | '' ||
+ trim(c.gebi_nr) || '' | '' ||
+ f.art_bez || '' | '' ||
+ c.gueltig_ab || '' | '' ||
+ c.gueltig_bis || '' | '' ||
+ k.sperr_stat 
+ from zb_projektartikel_xd c, 
+     zb_projekte_xd d, 
+     ma_ww_dat f,
+     ma_nww_aufl_dat k
+ where d.projekt_xd_id = c.projekt_xd_id
+  and trunc(sysdate+1) between c.gueltig_ab and c.gueltig_bis 
+  and f.art_nr = c.art_nr
+  and decode( ( select upper(c_value) from c02_parameters where 1=1  and structure =''ZB'' and upper(name) =''CONSIDER_ARTVARBDLDESC_ONLINE'' ) ,''J'', trunc(sysdate+1) ,trunc(sysdate) ) between f.gueltig_ab and f.gueltig_bis 
+  and k.art_nr = c.art_nr
+  and k.var = c.var
+  and k.ek_gebi_nr = c.gebi_nr
+  and trunc(sysdate+1) between k.gueltig_ab and k.gueltig_bis
+  and not exists (select * from zb_best_schema_artikel_xd  h
+      where h.art_nr = c.art_nr
+        and h.var    = c.var
+        and h.gebi_nr = c.gebi_nr )
+   and k.sperr_stat > 2
+   and d.kz_sortiment_typ != 4
+   and not exists (select 1 
+                     from zb_ma_nww_aufl_dat ma
+                    where ma.sperr_stat <= 2
+                      and trunc(sysdate) between ma.gueltig_ab and ma.gueltig_bis
+                      and ma.lief_nr in (select lief_nr from zb_laeger)
+                      and ma.art_nr = c.art_nr
+                      and ma.var = c.var
+                      and ma.ek_gebi_nr = c.gebi_nr) -- excluding DCs
+ group by f.urb_eksg, d.projekt_name, c.art_nr, c.var, c.gebi_nr, f.art_bez,  c.gueltig_ab, c.gueltig_bis, k.sperr_stat , k.lief_nr 
+ union
+select 
+ f.urb_eksg || '' | '' ||
+ substr(d.projekt_name,1,30) || '' | '' ||
+ substr(c.art_nr,1,7) || '' | '' ||
+ trim(c.var) || '' | '' ||
+ trim(c.gebi_nr) || '' | '' ||
+ f.art_bez || '' | '' ||
+ c.gueltig_ab || '' | '' ||
+ c.gueltig_bis || '' | '' ||
+ k.sperr_stat 
+ from zb_projektartikel_xd c, 
+     zb_projekte_xd d, 
+     ma_ww_dat f,
+     ma_nww_aufl_dat k
+ where d.projekt_xd_id = c.projekt_xd_id
+  and trunc(sysdate+1) between c.gueltig_ab and c.gueltig_bis 
+  and f.art_nr = c.art_nr
+  and decode( ( select upper(c_value) from c02_parameters where 1=1  and structure =''ZB'' and upper(name) =''CONSIDER_ARTVARBDLDESC_ONLINE'' ) ,''J'', trunc(sysdate+1) ,trunc(sysdate) ) between f.gueltig_ab and f.gueltig_bis 
+  and k.art_nr = c.art_nr
+  and k.var = c.var
+  and k.ek_gebi_nr = c.gebi_nr
+  and trunc(sysdate+1) between k.gueltig_ab and k.gueltig_bis
+  and not exists (select * from zb_best_schema_artikel_xd  h
+      where h.art_nr = c.art_nr
+        and h.var    = c.var
+        and h.gebi_nr = c.gebi_nr )
+   and k.sperr_stat > 2
+   and d.kz_sortiment_typ = 4
+   and not exists (select 1 
+                     from zb_ma_nww_aufl_dat ma
+                    where ma.sperr_stat <= 2
+                      and trunc(sysdate) between ma.gueltig_ab and ma.gueltig_bis
+                      and ma.art_nr = c.art_nr
+                      and ma.var = c.var
+                      and ma.ek_gebi_nr = c.gebi_nr) -- excluding DCs
+ group by f.urb_eksg, d.projekt_name, c.art_nr, c.var, c.gebi_nr, f.art_bez,  c.gueltig_ab, c.gueltig_bis, k.sperr_stat , k.lief_nr'
+ ,chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*--------------2d) UFM Masterdata errors ---------------*
+*-------------------------------------------------------*
+*----- Article in Assortment but no Order Schema  ------*
+*---> Check Articles (add OS or delete in assortment) --*
+*********************************************************'
+||chr(12)
+||'PUAR | ASSORTMENT | ART_NO | VAR | BUNDLE_NO | ARTICLE_DESCRIPTION | VALID_FROM | VALID_UNTIL | SUPPLIER_ALLOC | BC
+-------------------------------------------------------------------------------------------------------------------',5);
+
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (8,3,'select 
+ c.urb_eksg || '' | '' ||
+ substr(a.art_nr,1,7) || '' | '' ||
+ trim(a.var) || '' | '' ||
+ trim(a.ek_gebi_nr) || '' | '' ||
+ a.lief_nr || '' | '' ||
+ a.aktiv_status || '' | '' ||
+ a.sperr_stat 
+ from zb_ma_NWW_aufL_dat a, MA_ww_dat c
+ where c.urb_eksg in (select d.eksg from zb_eksg_xd d)
+ and trunc(sysdate+1) between c.gueltig_ab and c.gueltig_bis
+ and a.art_nr = c.art_nr 
+ and a.lief_nr in (select k.lief_nr from zb_laeger k )
+ and trunc(sysdate+1) between a.gueltig_ab and a.gueltig_bis
+ and a.aktiv_status = 0
+ and a.sperr_stat = 0
+ and not exists 
+ (select * from zb_projektartikel_xd d
+  where d.art_nr = a.art_nr
+    and d.var    = a.var
+    and d.gebi_nr = a.ek_gebi_nr
+    and trunc(sysdate+1) between d.gueltig_ab and d.gueltig_bis )
+ and not exists (select distinct 1 
+                                from MA_NWW_HIER_VAR_GEB_LIEF_DT d , zb_vl e
+                                where a.art_nr = d.art_nr
+                                and a.var = d.var
+                                and a.ek_gebi_nr = d.gebi_nr
+                                and a.lief_nr = d.lief_nr
+                                and d.hier_lfd = e.hier_lfd
+                                and trunc(sysdate+1) between d.gueltig_ab and d.gueltig_bis
+                              and e.kz_aktiv = 1 
+                              and e.kz_mgl = 0
+                              and d.beschaf_kz = 7
+                                )
+ group by c.urb_eksg, a.art_nr, a.var, a.ek_gebi_nr, a.lief_nr, a.aktiv_status, a.sperr_stat
+ order by c.urb_eksg, substr(a.art_nr,1,7), trim(a.var), trim(a.ek_gebi_nr)
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*--------------2e) UFM Masterdata errors ---------------*
+*-------------------------------------------------------*
+*----- Article active for stores but no Assortment -----*
+*---> store orders can''t be imported, check article  ---*
+*********************************************************'
+||chr(12)
+||'PUAR | ART_NO | VAR | BUNDLE_NO | SUPPLIER_ALLOC | AKTIV_STATUS | BC
+--------------------------------------------------------------------'
+,6);
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (9,3,'SELECT
+ MELDUNG || '' | '' ||
+ SQLFEHLER || '' | '' ||
+ MLD_DAT
+ FROM ZB_T_MELDUNGEN WHERE (UPPER(SQLFEHLER) LIKE ''%TNS:CONNECTION CLOSED%''
+ OR UPPER(SQLFEHLER) LIKE ''%SHUTDOWN%''
+ OR UPPER(SQLFEHLER) LIKE ''%END-OF-FILE ON COMMUNICATION CHANNEL%''
+ OR UPPER(SQLFEHLER) LIKE ''%ORACLE NOT AVAILABLE%'')
+ AND trunc(sysdate) = trunc(mld_dat)
+ and prio = ''E''
+ AND MLD_DAT > trunc(sysdate)+(4+1/6)/24
+ ORDER BY MLD_DAT
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'***************************************************************
+*-------3) UFM was not available at---------------------------*
+***************************************************************'
+||chr(12)
+||'MELDUNG | SQLFEHLER | MLD_DAT
+-----------------------------'
+,7);
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (10,3,'select 
+ count(*)
+ from zb_t_meldungen
+ where trunc(sysdate) = trunc(mld_dat)
+ AND prio = ''E''
+ AND MLD_DAT > trunc(sysdate)+4/24
+ AND ((meldung like ''%Error in autostocorr_stocorr_bv()%'' )
+    OR (meldung like ''%UFM will not process this record:%Stock Correction value from interface%''))
+ order by t_meldung_id   
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*-------4) Stock Correction errors----------------------*
+*********************************************************'
+||chr(12)
+||'COUNT
+--------'
+,8);
+
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (11,3,'select 
+ T_MELDUNG_ID || '' | '' ||
+ MLD_DAT || '' | '' ||
+ MELDUNG || '' | '' ||
+ SQLFEHLER  
+ from zb_t_meldungen
+ where 
+ trunc(sysdate) = trunc(mld_dat)
+ AND prio = ''E''
+ AND MLD_DAT > trunc(sysdate)+4/24
+ AND (UPPER(SQLFEHLER) NOT LIKE ''%TNS:CONNECTION CLOSED%''
+ AND UPPER(SQLFEHLER) NOT LIKE ''%SHUTDOWN%''
+ AND UPPER(SQLFEHLER) NOT LIKE ''%ORACLE NOT AVAILABLE%''
+ AND UPPER(SQLFEHLER) NOT LIKE ''%END-OF-FILE ON COMMUNICATION CHANNEL%'')
+ AND MELDUNG NOT LIKE ''%ERROR: Liefzeit%''
+ AND MELDUNG NOT LIKE ''%No record found%zb_ma_nww_aufl_dat%''
+ order by MLD_DAT
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*-------5) New unhandled errors-------------------------*
+*********************************************************'
+||chr(12)
+||'T_MELDUNG_ID |  MLD_DAT | MELDUNG | SQLFEHLER
+---------------------------------------------'
+,9);
+
+
+
+
+
+--************************************************************************************************
+--*** Check Skript for a single PUAR ***
+--************************************************************************************************
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (12,4,'select 
+ trim(substr(a.subsys_art_nr,1,7)) || '' | '' ||
+ substr(a.art_nr,1,7) || '' | '' ||
+ trim(a.var) || '' | '' ||
+ substr(c.art_bez_altern,1,25) || '' | '' ||
+ trim (a.lief_nr) || '' | '' ||
+ trim(replace(a.best_dat,'' 00:00:00'', ''''))  || '' | '' ||
+ trim(replace(a.lief_dat, '' 00:00:00'', '''')) || '' | '' ||
+ trim(b.bkz) || '' | '' ||
+ substr(b.bname,1,12) || '' | '' ||
+ trim(a.menge_1) 
+ from 
+ xp_import_mw_arch a,
+ zb_rt_bkz2_view b,
+ ma_nww_ww_dat c,
+ ma_ww_dat d
+ where
+ daten_kenn   = 105
+ and (a.art_nr, a.hier_lfd_von, a.var) in (SELECT DISTINCT ART_NR,  HIER_LFD, VAR from
+ (select substr(replace(MELDUNG, '' '', ''      ''),instr(REPLACE(MELDUNG, '' '', ''      ''), ''Art:'',1,1)+4,6) AS ART_NR,
+  substr(replace(MELDUNG, '' '', ''      ''),instr(REPLACE(MELDUNG, '' '', ''      ''), ''Markt:'',1,1)+6,6) AS HIER_LFD ,
+  SUBSTR(SUBSTR(MELDUNG,INSTR(MELDUNG, ''Art:''),12),INSTR(SUBSTR(MELDUNG,INSTR(MELDUNG, ''Art:''),12), '' ''),2) AS VAR
+   from zb_t_meldungen
+ where trunc(sysdate) = trunc(mld_dat) and prio = ''E''
+ and MELDUNG LIKE ''%ERROR: Liefzeit%''
+ AND TYPE != ''JOB_SCHEDULE''))
+ and tp_satz_art in (5,16,27)
+ and a.hier_lfd_von = b.hier_lfd
+ and trunc(sysdate) between b.gueltig_ab and b.gueltig_bis
+ and a.art_nr = c.art_nr
+ and decode( ( select upper(c_value) from c02_parameters where 1=1  and structure =''ZB'' and upper(name) =''CONSIDER_ARTVARBDLDESC_ONLINE'' ) ,''J'', trunc(sysdate+1) ,trunc(sysdate) ) between c.gueltig_ab and c.gueltig_bis 
+ and a.art_nr = d.art_nr
+ and trunc(sysdate) between d.gueltig_ab and d.gueltig_bis
+ and d.urb_eksg = :PUAR
+ order by
+ b.bkz,
+ a.art_nr,
+ a.var
+','******************************************
+*----------UFM CKECK RESULTS-------------*     
+******************************************'
+||chr(12)
+||chr(12)
+||chr(12)
+||chr(12)
+||chr(12)
+||'******************************************************************************
+*-------1) Not imported quantities because of different order data UFM/Store-*
+******************************************************************************'
+||chr(12)
+||'SUBSYS_NO | ART_NO | VAR | ART_DESC_ALTERN | SUPPL_NO | ORDER_DAT | DELIVERY_DAT | SID | SID_NAME | QTY_1
+---------------------------------------------------------------------------------------------------------'
+,1);
+
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (13,4,'SELECT REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(MELDUNG, ''No record found in zb_ma_nww_aufl_dat'', ''''), ''Fehler in ZB300k01.get_vk_gebi_nr_2:  , Art_Nr '', ''''), ''Fehler in ZB300k01.get_vk_gebi_check_activation:  , Art_Nr '', ''''), ''VAR'', ''''),  ''EK_GEBI_NR'', ''''), '' 00:00:00'', '''') AS "ART_NO/VAR/BB_NR/DATE" 
+ FROM zb_t_meldungen a, ma_ww_dat b 
+ where ((meldung like ''No record found in zb_ma_nww_aufl_dat%'' and to_number(substr(meldung, 39,instr(meldung,'','')-39)) = b.art_nr ) 
+ OR (meldung like ''Fehler in ZB300k01.get_vk_gebi_check_activation:  No record found in zb_ma_nww_aufl_dat%'' and to_number(substr(meldung, 97,instr(meldung,'','',97)-97)) = b.art_nr ))
+ and trunc(sysdate) between b.gueltig_ab and b.gueltig_bis  and b.urb_eksg = :PUAR
+ and meldung like ''%''||to_char(trunc(sysdate),''dd-MON-yy'')||''%''
+ and prio = ''E''
+ AND MLD_DAT > trunc(sysdate-1)+21/24
+ ORDER BY "ART_NO/VAR/BB_NR/DATE"
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*****************************************************************
+*-------2a) UFM Masterdata errors-------------------------------*
+*----------------------------------------------------------------*
+*- Article used in UFM but no sales bundle MD+ could be found ---*
+*---> check MD-supplier-allocation & activate the sales-bundle --*
+*---> or delete articles from UFM -------------------------------*
+*--- reasons could be bundle change, wrong supplier or inactive -*
+******************************************************************'
+||chr(12)
+||'"ART_NO/VAR/BB_NR/DATE"
+-----------------------'
+,2);
+
+
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (14,4,'select f.eksg || '' | '' ||
+ substr(e.best_schema_grp_bez,1,30) || '' | '' ||
+ substr(a.art_nr,1,7) || '' | '' ||
+ trim(a.var) || '' | '' ||
+ trim(a.gebi_nr) || '' | '' ||
+ substr(b.best_schema_bez,1,30) || '' | '' ||
+ b.gueltig_ab || '' | '' ||
+ b.gueltig_bis || '' | '' ||
+ d.lief_nr || '' | '' ||
+ d.sperr_stat 
+ from zb_best_schema_artikel_xd a, 
+      zb_best_schema_xd b, 
+      zb_ma_nww_aufl_dat d,
+      zb_best_schema_grp_xd e,
+      zb_eksg_xd f
+ where a.best_schema_xd_id = b.best_schema_xd_id
+   and trunc(sysdate+1) between a.gueltig_ab and  a.gueltig_bis 
+   and trunc(sysdate+1) between b.gueltig_ab and  b.gueltig_bis
+   and not exists (select * from zb_projektartikel_xd c
+                    where c.art_nr = a.art_nr
+                      and c.var = a.var
+                      and c.gebi_nr = a.gebi_nr
+                      and trunc(sysdate+1) between c.gueltig_ab and 
+                                                 c.gueltig_bis )
+   and d.art_nr = a.art_nr
+   and d.var    = a.var
+   and d.ek_gebi_nr = a.gebi_nr
+   and d.sperr_stat > 2
+   and trunc(sysdate) between d.gueltig_ab and d.gueltig_bis
+   and e.best_schema_grp_xd_id = b.best_schema_grp_xd_id
+   and f.eksg_xd_id = e.eksg_xd_id
+   and f.eksg = :PUAR
+ group by f.eksg, e.best_schema_grp_bez, a.art_nr, a.var, a.gebi_nr, b.best_schema_bez, b.gueltig_ab, b.gueltig_bis, d.lief_nr, d.sperr_stat
+ order by f.eksg, substr(a.art_nr,1,7)
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*--------------2b) UFM Masterdata errors ---------------*
+*-------------------------------------------------------*
+*- Article in Order Schema and no Assortment, BC > 2 ---*
+*---> Delete articles from Order Schema ----------------*
+*********************************************************'
+||chr(12)
+||'PUAR | ORDER_SCHEMA_GRP | ART_NO | VAR | BUNDLE_NO | OS_DEFINITION | VALID_FROM | VALID_UNTIL | SUPPLIER_ALLOC | BC
+-------------------------------------------------------------------------------------------------------------------',3);
+
+
+
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,sql_stmt_1,EXPORT_HEADER,EXEC_ORDER) values (15,4,'select 
+ f.urb_eksg || '' | '' ||
+ substr(d.projekt_name,1,35) || '' | '' ||
+ substr(c.art_nr,1,7) || '' | '' ||
+ trim(c.var) || '' | '' ||
+ trim(c.gebi_nr) || '' | '' ||
+ f.art_bez || '' | '' ||
+ c.gueltig_ab || '' | '' ||
+ c.gueltig_bis || '' | '' ||
+ substr(e.best_schema_grp_bez,1,30) || '' | '' ||
+ k.lief_nr || '' | '' ||
+ k.sperr_stat 
+ from zb_best_schema_artikel_xd a, 
+     zb_best_schema_xd b, 
+     zb_projektartikel_xd c, 
+     zb_projekte_xd d, 
+     zb_best_schema_grp_xd e,
+     ma_ww_dat f,
+     ma_nww_aufl_dat k,
+     zb_eksg_xd l
+ where a.best_schema_xd_id = b.best_schema_xd_id 
+  and c.art_nr = a.art_nr
+  and c.var = a.var
+  and c.gebi_nr = a.gebi_nr
+  and d.projekt_xd_id = c.projekt_xd_id
+  and trunc(sysdate+1) between a.gueltig_ab and a.gueltig_bis
+  and trunc(sysdate+1) between b.gueltig_ab and b.gueltig_bis 
+  and trunc(sysdate+1) between c.gueltig_ab and c.gueltig_bis 
+  and e.best_schema_grp_xd_id = b.best_schema_grp_xd_id
+  and f.art_nr = a.art_nr
+  and decode( ( select upper(c_value) from c02_parameters where 1=1  and structure =''ZB'' and upper(name) =''CONSIDER_ARTVARBDLDESC_ONLINE'' ) ,''J'', trunc(sysdate+1) ,trunc(sysdate) ) between f.gueltig_ab and f.gueltig_bis 
+  and k.art_nr = c.art_nr
+  and k.var = c.var
+  and k.ek_gebi_nr = c.gebi_nr
+  and k.sperr_stat > 2
+  and trunc(sysdate+1) between k.gueltig_ab and k.gueltig_bis
+  and d.eksg_xd_id = l.eksg_xd_id 
+  and l.eksg = :PUAR
+ group by f.urb_eksg, d.projekt_name, c.art_nr, c.var, c.gebi_nr, f.art_bez, c.gueltig_ab, c.gueltig_bis, e.best_schema_grp_bez,  k.lief_nr, k.sperr_stat
+
+','  union 
+   select  
+ f.urb_eksg || '' | '' || 
+ substr(d.projekt_name,1,35) || '' | '' || 
+ substr(c.art_nr,1,7) || '' | '' || 
+ trim(c.var) || '' | '' || 
+ trim(c.gebi_nr) || '' | '' || 
+ f.art_bez || '' | '' || 
+ c.gueltig_ab || '' | '' || 
+ c.gueltig_bis || '' | '' || 
+ substr(e.best_schema_grp_bez,1,30) || '' | '' || 
+ k.sperr_stat  
+ from zb_best_schema_artikel_xd a,  
+     zb_best_schema_xd b,  
+     zb_projektartikel_xd c,  
+     zb_projekte_xd d,  
+     zb_best_schema_grp_xd e, 
+     ma_ww_dat f, 
+     ma_nww_aufl_dat k 
+ where a.best_schema_xd_id = b.best_schema_xd_id  
+  and d.eksg_xd_id in (select eksg_xd_id from zb_eksg_xd where eksg=:PUAR) 
+  and c.art_nr = a.art_nr 
+  and c.var = a.var 
+  and c.gebi_nr = a.gebi_nr 
+  and d.projekt_xd_id = c.projekt_xd_id 
+  and trunc(sysdate+1) between b.gueltig_ab and b.gueltig_bis 
+  and trunc(sysdate+1) between a.gueltig_ab and a.gueltig_bis   
+  and trunc(sysdate+1) between c.gueltig_ab and c.gueltig_bis  
+  and e.best_schema_grp_xd_id = b.best_schema_grp_xd_id 
+  and f.art_nr = a.art_nr 
+  and  decode( ( select upper(c_value) from c02_parameters where 1=1  and structure =''ZB'' and upper(name) =''CONSIDER_ARTVARBDLDESC_ONLINE'' ) ,''J'', trunc(sysdate+1) ,trunc(sysdate) )  between f.gueltig_ab and f.gueltig_bis  
+  and k.art_nr = c.art_nr 
+  and k.var = c.var 
+  and k.ek_gebi_nr = c.gebi_nr 
+  and k.sperr_stat > 2 
+  and d.kz_sortiment_typ = 4 
+  and trunc(sysdate+1) between k.gueltig_ab and k.gueltig_bis 
+  and not exists (select 1  
+                     from zb_ma_nww_aufl_dat ma 
+                    where ma.sperr_stat <= 2 
+                      and trunc(sysdate) between ma.gueltig_ab and ma.gueltig_bis 
+                      and ma.art_nr = c.art_nr 
+                      and ma.var = c.var 
+                      and ma.ek_gebi_nr = c.gebi_nr) -- excluding DCs 
+ group by f.urb_eksg, d.projekt_name, c.art_nr, c.var, c.gebi_nr, f.art_bez, c.gueltig_ab, c.gueltig_bis, e.best_schema_grp_bez,  k.lief_nr, k.sperr_stat ',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*--------------2c) UFM Masterdata errors ---------------*
+*-------------------------------------------------------*
+*- Article in Assortment and Order Schema, BC > 2 ------*
+*---> Delete articles from Assortment, Order Schema ----*
+*********************************************************'
+||chr(12)
+||'PUAR | ASSORTMENT | ART_NO | VAR | BUNDLE_NO | ARTICLE_DESCRIPTION | VALID_FROM | VALID_UNTIL | ORDER_SCHEMA_GRP | SUPPLIER_ALLOC | BC
+--------------------------------------------------------------------------------------------------------------------------------------',4);
+
+
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (16,4,'select 
+ f.urb_eksg || '' | '' ||
+ substr(d.projekt_name,1,30) || '' | '' ||
+ substr(c.art_nr,1,7) || '' | '' ||
+ trim(c.var) || '' | '' ||
+ trim(c.gebi_nr) || '' | '' ||
+ f.art_bez || '' | '' ||
+ c.gueltig_ab || '' | '' ||
+ c.gueltig_bis || '' | '' ||
+ min(k.sperr_stat) 
+ from zb_projektartikel_xd c, 
+     zb_projekte_xd d, 
+     ma_ww_dat f,
+     ma_nww_aufl_dat k,
+     zb_eksg_xd l
+ where d.projekt_xd_id = c.projekt_xd_id
+  and trunc(sysdate+1) between c.gueltig_ab and c.gueltig_bis 
+  and f.art_nr = c.art_nr
+  and decode( ( select upper(c_value) from c02_parameters where 1=1  and structure =''ZB'' and upper(name) =''CONSIDER_ARTVARBDLDESC_ONLINE'' ) ,''J'', trunc(sysdate+1) ,trunc(sysdate) ) between f.gueltig_ab and f.gueltig_bis 
+  and k.art_nr = c.art_nr
+  and k.var = c.var
+  and k.ek_gebi_nr = c.gebi_nr
+  and trunc(sysdate+1) between k.gueltig_ab and k.gueltig_bis
+  and not exists (select * from zb_best_schema_artikel_xd  h
+      where h.art_nr = c.art_nr
+        and h.var    = c.var
+        and h.gebi_nr = c.gebi_nr
+        and trunc(sysdate+1) between h.gueltig_ab and h.gueltig_bis		)
+  and d.eksg_xd_id = l.eksg_xd_id 
+  and l.eksg = :PUAR
+ group by f.urb_eksg, d.projekt_name, c.art_nr, c.var, c.gebi_nr, f.art_bez,  c.gueltig_ab, c.gueltig_bis,  
+ k.sperr_stat 
+ order by min(k.sperr_stat),f.urb_eksg, substr(d.projekt_name,1,30), substr(c.art_nr,1,7), trim(c.var), trim(c.gebi_nr)'
+ ,chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*--------------2d) UFM Masterdata errors ---------------*
+*-------------------------------------------------------*
+*----- Article in Assortment but no Order Schema  ------*
+*---> Check Articles (add OS or delete in assortment) --*
+*********************************************************'
+||chr(12)
+||'PUAR | ASSORTMENT | ART_NO | VAR | BUNDLE_NO | ARTICLE_DESCRIPTION | VALID_FROM | VALID_UNTIL | SUPPLIER_ALLOC | BC
+-------------------------------------------------------------------------------------------------------------------'
+,5);
+
+
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (17,4,'select 
+ c.urb_eksg || '' | '' ||
+ substr(a.art_nr,1,7) || '' | '' ||
+ trim(a.var) || '' | '' ||
+ trim(a.ek_gebi_nr) || '' | '' ||
+ a.lief_nr || '' | '' ||
+ a.aktiv_status || '' | '' ||
+ a.sperr_stat 
+ from zb_ma_NWW_aufL_dat a, MA_ww_dat c
+ where c.urb_eksg in (select d.eksg from zb_eksg_xd d where d.eksg = :PUAR)
+ and trunc(sysdate+1) between c.gueltig_ab and c.gueltig_bis
+ and a.art_nr = c.art_nr 
+ and a.lief_nr in (select k.lief_nr from zb_laeger k )
+ and trunc(sysdate+1) between a.gueltig_ab and a.gueltig_bis
+ and a.aktiv_status = 0
+ and a.sperr_stat = 0
+ and not exists 
+ (select * from zb_projektartikel_xd d
+  where d.art_nr = a.art_nr
+    and d.var    = a.var
+    and d.gebi_nr = a.ek_gebi_nr
+    and trunc(sysdate+1) between d.gueltig_ab and d.gueltig_bis )
+ and not exists (select distinct 1 
+                                from MA_NWW_HIER_VAR_GEB_LIEF_DT d , zb_vl e
+                                where a.art_nr = d.art_nr
+                                and a.var = d.var
+                                and a.ek_gebi_nr = d.gebi_nr
+                                and a.lief_nr = d.lief_nr
+                                and d.hier_lfd = e.hier_lfd
+                                and trunc(sysdate+1) between d.gueltig_ab and d.gueltig_bis
+                              and e.kz_aktiv = 1 
+                              and e.kz_mgl = 0
+                              and d.beschaf_kz = 7
+                                )
+ group by c.urb_eksg, a.art_nr, a.var, a.ek_gebi_nr, a.lief_nr, a.aktiv_status, a.sperr_stat
+ order by c.urb_eksg, substr(a.art_nr,1,7), trim(a.var), trim(a.ek_gebi_nr)
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*--------------2e) UFM Masterdata errors ---------------*
+*-------------------------------------------------------*
+*----- Article active for stores but no Assortment -----*
+*---> store orders can''t be imported, check article  ---*
+*********************************************************'
+||chr(12)
+||'PUAR | ART_NO | VAR | BUNDLE_NO | SUPPLIER_ALLOC | AKTIV_STATUS | BC
+--------------------------------------------------------------------'
+,6);
+
+
+--************************************************************************************************
+--*** UFM stock ***
+--************************************************************************************************
+-->14.2.200.1 1EGT178470
+
+/*
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (21,5,'
+SELECT   art_nr|| '';'' ||  
+         var|| '';'' || 
+         gebi_nr|| '';'' ||
+         art_bez|| '';'' ||
+         to_char(SUM (bestell_menge),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||   
+         to_char(SUM (liefer_menge),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||    
+         to_char(SUM (verteilte_menge),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' || 
+         to_char(SUM ("GI") ,''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||   
+         to_char(SUM (verteilte_menge) - SUM ("GI") ,''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||   
+         to_char(SUM (liefer_menge) - SUM ("GI"),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') 
+    FROM (SELECT zlb.art_nr, zlb.var, zlb.gebi_nr, ma.art_bez, zb.lager_lief_nr,zb.bestell_nr, zb.liefer_dat,
+                 zlb.bestell_menge, zlb.liefer_menge, zlb.verteilte_menge,
+                 (SELECT NVL(SUM (wa_menge),0)
+                    FROM zb_bkz_verteilung
+                   WHERE tid_lief = zb.tid AND art_nr = zlb.art_nr AND var = zlb.var AND gebi_nr = zlb.gebi_nr) "GI"
+            FROM zb_bestellung zb, zb_lief_bestellung zlb, ma_ww_dat ma
+           WHERE 1 = 1
+             AND zb.tid = zlb.tid
+             AND ma.art_nr = zlb.art_nr
+             AND zb.bestell_status = ''EXP''
+             AND zb.bestell_typ = ''STOC''
+             AND zb.lager_lief_nr = :PLATFORM
+             AND zlb.artikel_status = ''GRE''
+             AND TRUNC (SYSDATE) BETWEEN ma.gueltig_ab AND ma.gueltig_bis)
+GROUP BY art_nr, var, gebi_nr, art_bez
+ORDER BY art_nr, var, gebi_nr, art_bez'
+,'ARTICLE;VARIANT;BUNDLE;"ARTICLE DESCRIPTION";"ORDERED QTY";"GR QTY";"DISTRIBUTED QTY";"GI QTY";"PENDING GI";"UFM STOCK"',1); 
+*/
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (21,5,'
+SELECT   MIN (best.sortierung) || '';'' ||
+         best.art_nr || '';'' ||  
+         best.var || '';'' || 
+         best.gebi_nr || '';'' ||
+         MIN(best.subsys_art_nr) || '';'' ||
+         MIN (ma.art_bez) || '';'' ||
+         MIN (mv.sorten_text) || '';'' ||
+         MIN (mv.groessen_text) || '';'' ||
+         TO_CHAR(MIN (mg.gebi),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||
+         MIN (zp.projekt_xd_id) || '';'' ||
+         MIN (zp.projekt_name) || '';'' ||
+         TO_CHAR(SUM (best.bestell_menge),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||   
+         TO_CHAR(SUM (best.liefer_menge),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||    
+         TO_CHAR(SUM (best.verteilte_menge),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' || 
+         TO_CHAR(SUM (best.gi) ,''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||   
+         TO_CHAR(SUM (best.verteilte_menge) - SUM (best.gi) ,''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||   
+         TO_CHAR(SUM (best.liefer_menge) - SUM (best.gi),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||
+         TO_CHAR(SUM (best.liefer_menge) - SUM (best.gi) - (SUM (best.verteilte_menge) - SUM (best.gi)),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''')
+    FROM (SELECT    zpa.sortierung,
+                    zlb.art_nr, 
+                    zlb.var, 
+                    zlb.gebi_nr, 
+                    zlb.subsys_art_nr, 
+                    zb.lager_lief_nr,
+                    zb.bestell_nr, 
+                    zb.liefer_dat,
+                    zpa.projekt_xd_id,
+                    zlb.bestell_menge, 
+                    zlb.liefer_menge, 
+                    zlb.verteilte_menge,
+                    (SELECT   NVL(SUM (wa_menge),0)
+                       FROM   zb_bkz_verteilung
+                      WHERE   tid_lief = zb.tid AND art_nr = zlb.art_nr AND var = zlb.var AND gebi_nr = zlb.gebi_nr) gi
+            FROM zb_bestellung zb, zb_lief_bestellung zlb, zb_projektartikel_xd zpa
+           WHERE 1 = 1
+             AND zb.bestell_status = ''EXP''
+             AND zb.bestell_typ = ''STOC''
+             AND zb.lager_lief_nr = :PLATFORM
+             AND zlb.tid = zb.tid
+             AND zlb.artikel_status = ''GRE''
+             AND zpa.art_nr = zlb.art_nr
+             AND zpa.var = zlb.var
+             AND zpa.gebi_nr = zlb.gebi_nr
+             AND zpa.projektartikel_xd_id = zlb.projektartikel_xd_id
+             AND TRUNC(SYSDATE) BETWEEN zpa.gueltig_ab and zpa.gueltig_bis) best,
+         ma_ww_dat ma,
+         ma_var_dat mv,
+         ma_gebinde mg,
+         zb_projekte_xd zp
+   WHERE 1 = 1
+         AND ma.art_nr = best.art_nr
+         AND TRUNC (SYSDATE) BETWEEN ma.gueltig_ab AND ma.gueltig_bis
+         AND mv.art_nr = best.art_nr
+         AND mv.var = best.var
+         AND TRUNC (SYSDATE) BETWEEN mv.gueltig_ab AND mv.gueltig_bis
+         AND mg.art_nr = best.art_nr
+         AND mg.gebi_nr = best.gebi_nr
+         AND mg.kz_ek = 1
+         AND zp.projekt_xd_id = best.projekt_xd_id
+         AND TRUNC (SYSDATE) BETWEEN zp.zeitr_von AND zp.zeitr_bis
+GROUP BY best.art_nr, best.var, best.gebi_nr
+ORDER BY best.art_nr, best.var, best.gebi_nr'
+,'"S/G";"Art.-No.";"Var";"Bdle";"Subsys";"Description";"SortText";"SizeText";"CBB";"Assortment Id";"Assortment";"Order Qty";"GR Qty";"Dist. Qty";"GI QTY";"PENDING GI";"UFM STOCK";"Rem.Qty"',1); 
+
+-->14.2.200.1 1EGT178470
+
+--************************************************************************************************
+--*** GI not done at WH ***
+--************************************************************************************************
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (22,6,'
+SELECT s.bestell_dat|| '';'' || 
+       s.liefer_dat|| '';'' ||  
+       sa.art_nr|| '';'' || 
+       sa.var|| '';'' ||    
+       sa.gebi_nr|| '';'' ||    
+       ma.art_bez|| '';'' ||    
+       sa.subsys_art_nr|| '';'' ||  
+       bkz.bkz || '';'' ||  
+       to_char(NVL (akt_menge_1 + akt_menge_2 + akt_menge_3 + akt_menge_4,0),''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||   
+       to_char(o.bestell_nr,''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''') || '';'' ||    
+       to_char(sa.markt_bestell_nr_1,''TM9'',''NLS_NUMERIC_CHARACTERS = '''',.'''''')       
+  FROM zb_bestellung s, zb_bkz_verteilung sa, zb_bestellung o, zb_rt_bkz2_view bkz, ma_ww_dat ma
+ WHERE s.tid = sa.tid
+   AND o.tid = sa.tid_lief
+   AND bkz.hier_lfd = s.hier_lfd
+   AND ma.art_nr = sa.art_nr
+   AND TRUNC (SYSDATE) BETWEEN bkz.gueltig_ab AND bkz.gueltig_bis
+   AND TRUNC (SYSDATE) BETWEEN ma.gueltig_ab AND ma.gueltig_bis
+   AND s.bestell_typ IN (''STAS'', ''PRED'')
+   AND sa.status_export_mdls = ''EXP''
+   AND sa.akt_menge_1 > 0
+   AND sa.wa_menge IS NULL
+   AND s.lager_lief_nr = :PLATFORM
+   AND s.liefer_dat >= TRUNC (SYSDATE - :PAST_DAYS)'
+,'"ORDER DAY";"DELIVERY DAY";ARTICLE;VARIANT;BUNDLE;"ARTICLE DESCRIPTION";"SUBSYS ART NR";"STORE";"ASSIGNED QTY";"PURCHASE ORDER";"SALES ORDER"',1); 
+
+
+--************************************************************************************************
+--*** Sales price Maintenance ***
+--************************************************************************************************
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,SQL_STMT_1,EXPORT_HEADER,EXEC_ORDER) values (23,7,
+'SELECT DISTINCT art_nr || '';'' ||
+var || '';'' || 
+gebi_nr || '';'' ||  
+zb300k01.get_vk_gebi_nr(art_nr,var, gebi_nr,TRUNC(sysdate))  || '';'' ||  
+lager_lief_nr || '';'' ||  
+trim(av_nnek)
+FROM
+(SELECT price.art_nr,
+price.var,
+price.gebi_nr ,
+price.lager_lief_nr ,
+TO_CHAR( ( SUM (NVL (nsp,0)) OVER (PARTITION BY price.art_nr, price.var, price.gebi_nr, price.lager_lief_nr ) 
+/COUNT(price.hier_lfd) OVER (PARTITION BY price.art_nr, price.var, price.gebi_nr, price.lager_lief_nr) ),''999990D99'') av_nnek
+FROM (select distinct  art_nr,var,gebi_nr,lager_lief_nr,eksg_xd_id  from 
+zb_bestellung stoc,
+zb_lief_bestellung zlb
+WHERE 1                         = 1 
+AND stoc.tid                    = zlb.tid 
+AND stoc.liefer_dat             <= TRUNC (SYSDATE-1)
+AND stoc.bestell_typ            IN (''STOC'')
+AND zlb.artikel_status          IN (''EXP'',''GRE'')
+AND NVL (zlb.liefer_menge, zlb.bestell_menge) > 0
+)zb,
+(select ma.art_nr,ma.var,ma.ek_gebi_nr gebi_nr ,pc.eksg_xd_id ,ma.lief_nr lager_lief_nr ,ma.hier_lfd
+,nvl(pc.nsp,zb300K01.GET_KOLLI_VK_PREIS4UFM(ma.art_nr,ma.var,ma.ek_gebi_nr,ma.hier_lfd,trunc(sysdate) )) nsp 
+from(SELECT 
+zmnad.art_nr,zmnad.var,zmnad.ek_gebi_nr, zmnad.hier_lfd,zmnad.lief_nr
+FROM ZB_LAEGER zl,ZB_MA_NWW_AUFL_DAT zmnad
+WHERE exists (SELECT rt2.hier_lfd  FROM zb_rt_bkz2_view rt2, zb_vl zv, rt_vl2 rv 
+WHERE TRUNC( sysdate ) BETWEEN rt2.GUELTIG_AB AND rt2.GUELTIG_BIS 
+AND rt2.KZ_WWS != 899
+AND rt2.BKZ != c02k01.C02P02_GET_PAR_N(''ZB'', ''SIEBEL_STORE'',555 )
+AND NVL(rt2.kz_schliessung,0) = 0
+AND NVL(rt2.kz_bkz_art,0) = 0
+AND rt2.vl = rv.vl
+AND rv.hier_lfd = zv.hier_lfd
+AND zv.kz_aktiv = 1
+AND TRUNC( sysdate ) BETWEEN rv.GUELTIG_AB AND rv.GUELTIG_BIS
+and zmnad.hier_lfd  = rt2.hier_lfd
+)AND TRUNC(sysdate ) BETWEEN zmnad.GUELTIG_AB AND zmnad.GUELTIG_BIS 
+AND zmnad.LIEF_NR = zl.LIEF_NR
+AND AKTIV_STATUS = 0
+AND GUELTIG_KZ = 1
+AND zmnad.sperr_stat <= 2
+) ma  LEFT OUTER JOIN(
+select p.art_nr,p.var,p.gebi_nr,st.hier_lfd,p.lager_lief_nr,nsp,p.eksg_xd_id 
+from zb_price p , zb_price_details st
+where 1=1        
+and p.id = st.price_id 
+) pc
+on ma.art_nr = pc.art_nr
+AND ma.var = pc.var
+and ma.ek_gebi_nr =pc.gebi_nr
+and ma.hier_lfd  = pc.hier_lfd
+and ma.lief_nr =pc.lager_lief_nr
+) price,
+zb_eksg_xd e 
+WHERE 1                         = 1 
+AND zb.eksg_xd_id       = e.eksg_xd_id
+AND price.art_nr        = zb.art_nr
+AND price.var           = zb.var
+AND price.gebi_nr       = zb.gebi_nr
+AND price.lager_lief_nr = zb.lager_lief_nr
+AND e.eksg          =:PUAR
+) ',
+
+' UNION
+SELECT DISTINCT art_nr || '';'' ||  
+var || '';'' ||  
+gebi_nr || '';'' ||  
+zb300k01.get_vk_gebi_nr(art_nr,var, gebi_nr,TRUNC(sysdate))  || '';'' || 
+lager_lief_nr || '';'' ||  
+trim(av_nnek)
+FROM(SELECT price.art_nr,price.var,price.gebi_nr ,price.lager_lief_nr ,
+TO_CHAR( ( SUM (NVL (nsp,0)) OVER (PARTITION BY price.art_nr, price.var, price.gebi_nr, price.lager_lief_nr ) 
+/COUNT(price.hier_lfd) OVER (PARTITION BY price.art_nr, price.var, price.gebi_nr, price.lager_lief_nr) ),''999990D99'') av_nnek
+FROM (
+select distinct  art_nr,var,gebi_nr,lager_lief_nr,eksg_xd_id  from 
+zb_bestellung stoc,
+zb_bkz_verteilung zbv
+WHERE 1                         = 1 
+AND stoc.tid                    = zbv.tid_lief
+AND STOC.liefer_dat             = TRUNC (SYSDATE)
+AND NVL (wa_menge, akt_menge_1) > 0
+AND stoc.bestell_typ           IN (''BBSU'', ''RUSU'')
+AND zbv.status_export_mdls     IN (''EXP'')
+)zbv,
+( select ma.art_nr,ma.var,ma.ek_gebi_nr gebi_nr ,pc.eksg_xd_id ,ma.lief_nr lager_lief_nr ,ma.hier_lfd
+,nvl(pc.nsp,zb300K01.GET_KOLLI_VK_PREIS4UFM(ma.art_nr,ma.var,ma.ek_gebi_nr,ma.hier_lfd,trunc(sysdate) )) nsp 
+from(
+SELECT zmnad.art_nr,zmnad.var,zmnad.ek_gebi_nr, zmnad.hier_lfd,zmnad.lief_nr
+FROM ZB_LAEGER zl, ZB_MA_NWW_AUFL_DAT zmnad
+WHERE exists (SELECT rt2.hier_lfd  FROM zb_rt_bkz2_view rt2, zb_vl zv, rt_vl2 rv 
+WHERE TRUNC( sysdate ) BETWEEN rt2.GUELTIG_AB AND rt2.GUELTIG_BIS 
+AND rt2.KZ_WWS != 899
+AND rt2.BKZ != c02k01.C02P02_GET_PAR_N(''ZB'', ''SIEBEL_STORE'',555 )
+AND NVL(rt2.kz_schliessung,0) = 0
+AND NVL(rt2.kz_bkz_art,0) = 0
+AND rt2.vl = rv.vl
+AND rv.hier_lfd = zv.hier_lfd
+AND zv.kz_aktiv = 1
+AND TRUNC( sysdate ) BETWEEN rv.GUELTIG_AB AND rv.GUELTIG_BIS
+and zmnad.hier_lfd  = rt2.hier_lfd
+)AND TRUNC(sysdate ) BETWEEN zmnad.GUELTIG_AB AND zmnad.GUELTIG_BIS 
+AND zmnad.LIEF_NR = zl.LIEF_NR
+AND AKTIV_STATUS = 0
+AND GUELTIG_KZ = 1
+AND zmnad.sperr_stat <= 2
+) ma  LEFT OUTER JOIN(
+select p.art_nr,p.var,p.gebi_nr,st.hier_lfd,p.lager_lief_nr,nsp,p.eksg_xd_id 
+from zb_price p , zb_price_details st
+where 1=1        
+and p.id = st.price_id 
+) pc
+on ma.art_nr = pc.art_nr
+AND ma.var = pc.var
+and ma.ek_gebi_nr =pc.gebi_nr
+and ma.hier_lfd  = pc.hier_lfd
+and ma.lief_nr =pc.lager_lief_nr
+) price,
+zb_eksg_xd e 
+WHERE 1                         = 1 
+AND zbv.eksg_xd_id             = e.eksg_xd_id
+AND price.art_nr        = zbv.art_nr
+AND price.var           = zbv.var
+AND price.gebi_nr       = zbv.gebi_nr
+AND price.lager_lief_nr = zbv.lager_lief_nr
+AND e.eksg          = :PUAR
+)'
+  ,'"Art.-No.";"Var";"EK_Bdle";"VK_Bdle";"PLATFORM";"AV_NNEK"',1);
+
+  
+--************************************************************************************************
+--*** Orders to QC Tool ***
+--************************************************************************************************
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,sql_stmt_1,EXPORT_HEADER,EXEC_ORDER) values (24,8,'
+select lager_lief_nr||'',''||
+iln_nr||'',''||
+lief_nr||'',"''||
+match_name||''","''||
+liefer_dat||''",''||
+bestell_nr||'',''||
+art_nr||'',"''||
+art_bez||''",''||
+var||'',''||
+bbn||'',''||
+subsys_art_nr||'',"''||
+article_category_number||''",''||
+buying_bdl_ean||'',"''||
+selling_bdl_ean||''",''||
+best_menge||'',''||box||'',"''||flow_type||''"''
+from (select lager_lief_nr,iln_nr,lief_nr,match_name, liefer_dat, bestell_nr, 
+flow_type,art.art_nr,art_bez,art.var,bbn,subsys_art_nr,
+article_category_number,buying_bdl_ean,LISTAGG(i.ean,'' '') WITHIN GROUP (ORDER BY art.art_nr) AS selling_bdl_ean
+,best_menge,box 
+from  (
+select a.lager_lief_nr,
+f.iln_nr, 
+a.lief_nr,
+b.match_name, TO_char(a.liefer_dat,''dd.mm.yyyy'') liefer_dat , a.bestell_nr,decode(a.bestell_typ, ''STOC'',''CS'',''BBXD'') flow_type, c.art_nr,d.art_bez, c.var, c.gebi_nr bbn,c.subsys_art_nr,
+to_number(ltrim(to_char(d.um4_whg,''000''),'' '')||ltrim(to_char(d.um4_wg,''00''),'' '')||ltrim(to_char(d.um4_wug,''00''),'' ''))  as ARTICLE_CATEGORY_NUMBER, e.ean buying_bdl_ean,  c.bestell_menge best_menge, (c.bestell_menge/zb020k01.get_miab_menge (c.art_nr, c.var, c.gebi_nr, vl.hier_lfd, a.lager_lief_nr, trunc(a.liefer_dat))) box
+from zb_bestellung a, li_lieferant b, zb_lief_bestellung c, ma_ww_dat d, ma_ean_best_dat e, li_allg f,zb_vl vl 
+where TRUNC(a.liefer_dat) BETWEEN TRUNC(sysdate) AND TRUNC(sysdate)+3
+and a.lief_nr = b.lief_nr
+and a.tid = c.tid
+and nvl(c.bestell_menge,0) >0
+and c.art_nr = d.art_nr
+and trunc(sysdate) between d.gueltig_ab and d.gueltig_bis
+and c.art_nr = e.art_nr
+and c.var = e.var
+and c.gebi_nr = e.gebi_nr
+and a.lief_nr = e.lief_nr
+and a.bestell_status not in (''DEL'',''NEW'',''NOTIFIED'',''CLO'' )
+and a.bestell_typ = ''STOC''
+and trunc(sysdate) between e.gueltig_ab and e.gueltig_bis
+and a.lager_lief_nr = f.lief_nr
+and trunc(sysdate) between f.gueltig_ab and f.gueltig_bis
+and vl.kz_aktiv=1 and vl.sub_in_hier_lfd is null
+and a.lager_lief_nr = :PLATFORM 
+
+UNION '
+,' select a.lager_lief_nr,f.iln_nr, a.lief_nr,b.match_name,TO_char(a.liefer_dat,''dd.mm.yyyy'')liefer_dat , a.bestell_nr,decode(a.bestell_typ, ''STOC'',''CS'',''BBXD'') flow_type, c.art_nr,d.art_bez, c.var, c.gebi_nr bbn,g.subsys_art_nr,
+to_number(ltrim(to_char(d.um4_whg,''000''),'' '')||ltrim(to_char(d.um4_wg,''00''),'' '')||ltrim(to_char(d.um4_wug,''00''),'' '')) as ARTICLE_CATEGORY_NUMBER,  e.ean buying_bdl_ean, sum(g.akt_menge_1)best_menge, (SUM(g.akt_menge_1)/zb020k01.get_miab_menge (c.art_nr, c.var, c.gebi_nr, vl.hier_lfd, a.lager_lief_nr, TRUNC(a.liefer_dat))) box
+from zb_bestellung a, li_lieferant b, zb_lief_bestellung c, ma_ww_dat d, ma_ean_best_dat e, li_allg f, zb_bkz_verteilung g, zb_vl vl
+ where TRUNC(a.liefer_dat) BETWEEN TRUNC(sysdate) AND TRUNC(sysdate)+3
+and a.lief_nr = b.lief_nr
+and a.tid = c.tid
+and c.art_nr = d.art_nr
+and trunc(sysdate) between d.gueltig_ab and d.gueltig_bis
+and c.art_nr = e.art_nr
+and c.var = e.var
+and c.gebi_nr = e.gebi_nr
+and a.lief_nr = e.lief_nr
+and a.bestell_status not in (''DEL'',''NEW'',''NOTIFIED'',''CLO'' )
+and a.bestell_typ in (''BBSU'',''RUSU'')
+and trunc(sysdate) between e.gueltig_ab and e.gueltig_bis
+and a.lager_lief_nr = f.lief_nr
+and trunc(sysdate) between f.gueltig_ab and f.gueltig_bis
+and a.tid = g.tid_lief
+and c.tid = g.tid_lief
+and c.projektartikel_xd_id=g.projektartikel_xd_id
+and nvl(g.akt_menge_1, 0) > 0
+AND vl.kz_aktiv         =1
+AND vl.sub_in_hier_lfd IS NULL
+and a.lager_lief_nr = :PLATFORM 
+group by a.lager_lief_nr,f.iln_nr, a.lief_nr,b.match_name, a.liefer_dat, a.bestell_nr,decode(a.bestell_typ, ''STOC'',''CS'',''BBXD''), c.art_nr,d.art_bez, c.var, c.gebi_nr,g.subsys_art_nr,
+to_number(ltrim(to_char(d.um4_whg,''000''),'' '')||ltrim(to_char(d.um4_wg,''00''),'' '')||ltrim(to_char(d.um4_wug,''00''),'' '')), e.ean, vl.hier_lfd  
+)  art  LEFT OUTER JOIN ma_ean_kons_dat i 
+on 
+i.art_nr = art.art_nr
+and i.var = art.var
+and i.gebi_nr = art.bbn
+and trunc(sysdate) between i.gueltig_ab and i.gueltig_bis
+where 1=1 
+group by lager_lief_nr,iln_nr,lief_nr,match_name, liefer_dat, bestell_nr, 
+flow_type,art.art_nr,art_bez,art.var,bbn,subsys_art_nr,
+article_category_number,buying_bdl_ean,best_menge,box)'
+,'"LAGER_LIEF_NR","ILN_NR","LIEF_NR","MATCH_NAME","LIEFER_DAT","BESTELL_NR","ART_NR","ART_BEZ","VAR","BBN","SUBSYS_ART_NR","ARTICLE_CATEGORY_NUMBER","BUYING_BDL_EAN","SELLING_BDL_EAN","BEST_MENGE","BOX","FLOW_TYPE"',1);
+
+--********************************************************************************************************
+--*** Deviation List Report ***-- V1.1: 2019-11-11 SGE: BUC added and qty multiplying to pieces added ***
+--********************************************************************************************************
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (25,9,'SELECT BKZ ||'';''|| EKSG ||'';''|| WHG
+||'';''|| WG ||'';''|| WUG ||'';''||SG_NR ||'';''|| LAGER||'';''|| BEST_DAT ||'';''|| LIEF_DAT ||'';''|| ART_NR ||'';''|| VAR ||'';''||
+GEBI ||'';''||
+MIKG ||'';''|| ART_BEZ ||'';''|| VAR_BEZ||'';''|| TYP ||'';''|| MARKT ||'';''||EINKAUF ||'';''||DIFF ||'';''||
+IHEK ||'';''||MARKT_ST||'';''||EINKAUF_ST||'';''||DIFF_ST FROM  (SELECT BKZ,
+  EKSG,
+  WHG,
+  WG,
+  WUG,
+  SG_NR,
+  LAGER,
+  TO_CHAR(bestell_dat,''dd.mm.rrrr'') BEST_DAT,
+  TO_CHAR(liefer_dat,''dd.mm.rrrr'') LIEF_DAT,
+  ART_NR,
+  VAR,
+  gebi_nr GEBI,
+  MIKG,
+  ART_BEZ,
+  VAR_BEZ,
+  z_n TYP,
+  CASE
+    WHEN z_n = ''N''
+    THEN menge_einkauf
+    ELSE markt_menge
+  END MARKT,
+  menge_einkauf EINKAUF,
+  CASE
+    WHEN z_n = ''N''
+    THEN 0
+    ELSE menge_einkauf-markt_menge
+  END DIFF,
+  IHEK,
+  CASE
+    WHEN z_n = ''N''
+    THEN menge_einkauf*IHEK
+    ELSE markt_menge  *IHEK
+  END MARKT_ST,
+  menge_einkauf*IHEK EINKAUF_ST,
+  CASE
+    WHEN z_n = ''N''
+    THEN 0
+    ELSE (menge_einkauf-markt_menge)*IHEK
+  END DIFF_ST
+FROM
+  ( SELECT DISTINCT b.bkz,
+    d.urb_eksg eksg,
+    d.um4_whg whg,
+    d.um4_wg wg,
+    d.um4_wug wug,
+    d.mdm_sort_grupp_nr sg_nr,
+    a.lager_lief_nr lager,
+    DECODE(a.bestell_typ, ''RUST'',''Z'',''PRED'',''Z'',''SSSO'',''N'','''') Z_N,
+    a.bestell_dat,
+    a.erste_zweite_lief_kz cot,
+    a.liefer_dat,
+    c.art_nr,
+    d.art_bez,
+    c.var,
+    e.sorten_text
+    ||e.groessen_text var_bez,
+    c.gebi_nr,
+    c.subsys_art_nr mikg,
+    NVL(c.soll_menge_1, 0) markt_menge,
+    f.gebi IHEK,
+    SUM(c.akt_menge_1) menge_einkauf
+  FROM zb_bestellung a,
+    rt_bkz2 b,
+    zb_bkz_verteilung c,
+    ma_ww_dat d,
+    ma_var_dat e,
+    ma_gebinde f
+  WHERE a.bestell_typ IN (''STAS'',''BBST'',''PRED'',''RUST'',''SSSO'')
+  AND a.eksg_xd_id    IN
+    (SELECT eksg_xd_id FROM zb_eksg_xd WHERE eksg in (SELECT REGEXP_SUBSTR(:PUAR,''[^,]+'',1,LEVEL) FROM DUAL
+CONNECT BY REGEXP_SUBSTR(:PUAR,''[^,]+'',1,LEVEL) is not null)
+        )
+     -- originally taken as variable from the job schedule details parameter pannel
+  AND a.hier_lfd                  = b.hier_lfd
+     AND (a.hier_lfd,a.eksg_xd_id, a.liefer_dat) IN
+    ( SELECT DISTINCT hier_lfd, eksg_xd_id,
+      MIN(liefer_dat)
+    FROM zb_bestellung
+    WHERE TRUNC(bestell_dat) = TRUNC(sysdate)
+    AND bestell_typ         IN (''STAS'',''BBST'')
+    AND erste_zweite_lief_kz = :DelDay1_2_flag -- originally taken as variable from the job schedule details parameter pannel
+    AND eksg_xd_id          IN
+      (SELECT eksg_xd_id FROM zb_eksg_xd WHERE eksg in (SELECT REGEXP_SUBSTR(:PUAR,''[^,]+'',1,LEVEL) FROM DUAL
+CONNECT BY REGEXP_SUBSTR(:PUAR,''[^,]+'',1,LEVEL) is not null)
+        )
+       -- originally taken as variable from the job schedule details parameter pannel
+    GROUP BY hier_lfd ,eksg_xd_id
+    )
+  AND TRUNC(sysdate) BETWEEN b.gueltig_ab AND b.gueltig_bis
+  AND a.tid                                 = c.tid
+  AND NVL(c.soll_menge_1, 0)+ c.akt_menge_1 > 0
+  AND TRUNC(sysdate) BETWEEN d.gueltig_ab AND d.gueltig_bis
+  AND c.art_nr = d.art_nr
+  AND TRUNC(sysdate) BETWEEN e.gueltig_ab AND e.gueltig_bis
+  AND c.art_nr = e.art_nr
+  AND c.var    = e.var
+   AND c.art_nr  = f.art_nr
+  AND c.gebi_nr = f.gebi_nr
+  GROUP BY b.bkz,
+    d.urb_eksg,
+    d.um4_whg,
+    d.um4_wg,
+    d.um4_wug,
+    d.mdm_sort_grupp_nr,
+    a.lager_lief_nr,
+    DECODE(a.bestell_typ, ''RUST'',''Z'',''PRED'',''Z'',''SSSO'',''N'',''''),
+    a.bestell_dat,
+    a.erste_zweite_lief_kz,
+    a.liefer_dat,
+    c.art_nr,
+    d.art_bez,
+    c.var,
+    e.sorten_text||e.groessen_text,
+    c.gebi_nr,
+    c.subsys_art_nr,
+    NVL(c.soll_menge_1, 0),
+    f.gebi
+  )
+ORDER BY 2,1,3,4,5,6,8,10,11,12)','"BKZ";"EKSG";"WHG";"WG";"WUG";"SG_NR";"LAGER";"BEST_DAT";"LIEF_DAT";"ART_NR";"VAR";"GEBI";"MIKG";"ART_BEZ";"VAR_BEZ";"TYP";"MARKT";"EINKAUF";"DIFF";"IHEK";"MARKT_ST";"EINKAUF_ST";"DIFF_ST"',1);
+
+--************************************************************************************************
+--*** Assortments Assignment Figures ***
+--************************************************************************************************
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,sql_stmt_1,EXPORT_HEADER,EXEC_ORDER) values (26,10,
+'SELECT Assortment_id ||'';''|| Assortment_name ||'';''|| Article_count ||'';''|| Blocking_status 
+from (select distinct
+ proj.projekt_xd_id as Assortment_id
+ , proj.projekt_name as Assortment_name 
+ , count (distinct art_info.art_nr) as Article_count
+ , status.sperr_stat as Blocking_status
+ from zb_projektartikel_xd art_info, zb_projekte_xd proj, ma_hier_var_gebi_lief_dat status 
+where art_info.projekt_xd_id = proj.projekt_xd_id
+  and trunc (sysdate) between art_info.gueltig_ab and art_info.gueltig_bis
+  and trunc (sysdate) between status.gueltig_ab and status.gueltig_bis
+ and art_info.art_nr = status.art_nr
+ and art_info.var = status.var
+  and art_info.gebi_nr = status.gebi_nr
+  and proj.status = ''IWO''
+  and status.lief_nr in (select lief_nr from zb_laeger) 
+group by proj.projekt_xd_id, proj.projekt_name, status.sperr_stat 
+order by proj.projekt_xd_id, sperr_stat)',null,'Assortment_id;Assortment_name;Article_count;Blocking status',10);
+
+--************************************************************************************************
+--*** Missing platform response to be reviewed ***
+--************************************************************************************************
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,sql_stmt_1,EXPORT_HEADER,EXEC_ORDER) values (27,11,
+'select  dc|| '';'' || po_no|| '';'' ||dc_ord_day|| '';'' || dc_del_day|| '';'' || po_qty|| '';'' ||
+ dist_qty|| '';'' ||received_qty|| '';'' || status|| '';'' || sid|| '';'' || store_ord_no|| '';'' ||
+ store_ord_day|| '';'' || store_del_day|| '';'' || ord_type|| '';'' ||art_no|| '';'' || article_desc|| '';'' ||
+ var_no|| '';'' || bbn|| '';'' || so_ord_qty FROM  (select a.lager_lief_nr dc,
+c.bestell_nr po_no,
+to_char(aa.bestell_dat,''dd.mm.rrrr'') dc_ord_day,
+to_char(aa.liefer_dat,''dd.mm.rrrr'') dc_del_day,
+c.bestell_menge po_qty,
+c.verteilte_menge dist_qty,
+c.liefer_menge received_qty,
+c.artikel_status status,
+d.bkz sid,
+b.markt_bestell_nr_1 store_ord_no,
+to_char(a.bestell_dat,''dd.mm.rrrr'') store_ord_day,
+to_char(a.liefer_dat,''dd.mm.rrrr'') store_del_day,
+a.bestell_typ ord_type,
+b.art_nr art_no,
+e.art_bez article_desc,
+b.var var_no,
+b.gebi_nr bbn,
+b.akt_menge_1 so_ord_qty from zb_bestellung a,zb_bestellung aa, zb_bkz_verteilung b, zb_lief_bestellung c, rt_bkz2 d, ma_ww_dat e
+ where a.bestell_typ in (''PRED'',''STAS'',''SSS0'')
+and aa.bestell_typ = ''STOC''
+and b.tid = a.tid
+and b.status_export_mdls = ''EXP''
+and b.wa_menge is NULL
+and nvl(b.akt_menge_1,0) > 0
+and b.tid_lief = c.tid
+and c.artikel_status in (''EXP'',''GRE'')
+and b.tid_lief = aa.tid
+and aa.bestell_status = ''EXP''
+and a.eksg_xd_id in (select eksg_xd_id from zb_eksg_xd where eksg = :PUAR)
+and b.art_nr = c.art_nr
+and b.var = c.var
+and b.gebi_nr = c.gebi_nr
+and a.hier_lfd = d.hier_lfd
+and trunc(sysdate) between d.gueltig_ab and d.gueltig_bis
+and b.art_nr = e.art_nr
+and trunc(sysdate) between e.gueltig_ab and e.gueltig_bis
+and a.liefer_dat <= trunc(sysdate)
+order by 1,12,10,14,15,16)',null,'dc;po_no;dc_ord_day; dc_del_day; po_qty; dist_qty; received_qty;status;sid;store_ord_no;store_ord_day;store_del_day;ord_type;art_no;article_desc;var_no;bbn;so_ord_qty',11);
+
+--************************************************************************************************
+--*** UFM Errors  ***
+--************************************************************************************************
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (28,12,'SELECT 
+ MELDUNG || '' | '' ||
+ SQLFEHLER || '' | '' ||
+ MLD_DAT 
+ FROM ZB_T_MELDUNGEN WHERE (UPPER(SQLFEHLER) LIKE ''%TNS:CONNECTION CLOSED%''
+ OR UPPER(SQLFEHLER) LIKE ''%SHUTDOWN%''
+ OR UPPER(SQLFEHLER) LIKE ''%END-OF-FILE ON COMMUNICATION CHANNEL%''
+ OR UPPER(SQLFEHLER) LIKE ''%ORACLE NOT AVAILABLE%'')
+ AND trunc(sysdate) = trunc(mld_dat) 
+ and prio = ''E''
+ AND MLD_DAT > trunc(sysdate)+(4+1/6)/24 
+ ORDER BY MLD_DAT
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'***************************************************************
+*-------3) UFM was not available at---------------------------*
+***************************************************************'
+||chr(12)
+||'MELDUNG | SQLFEHLER | MLD_DAT
+-----------------------------'
+,12);
+
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (29,12,'select 
+ count(*)
+ from zb_t_meldungen
+ where trunc(sysdate) = trunc(mld_dat)
+ AND prio = ''E''
+ AND MLD_DAT > trunc(sysdate)+4/24
+ AND ((meldung like ''%Error in autostocorr_stocorr_bv()%'' )
+    OR (meldung like ''%UFM will not process this record:%Stock Correction value from interface%''))
+ order by t_meldung_id   
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*-------4) Stock Correction errors----------------------*
+*********************************************************'
+||chr(12)
+||'COUNT
+--------'
+,12);
+
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (30,12,'select 
+ T_MELDUNG_ID || '' | '' ||
+ MLD_DAT || '' | '' ||
+ MELDUNG || '' | '' ||
+ SQLFEHLER  
+ from zb_t_meldungen
+ where 
+ trunc(sysdate) = trunc(mld_dat)
+ AND prio = ''E''
+ AND MLD_DAT > trunc(sysdate)+4/24
+ AND (UPPER(SQLFEHLER) NOT LIKE ''%TNS:CONNECTION CLOSED%''
+ AND UPPER(SQLFEHLER) NOT LIKE ''%SHUTDOWN%''
+ AND UPPER(SQLFEHLER) NOT LIKE ''%ORACLE NOT AVAILABLE%''
+ AND UPPER(SQLFEHLER) NOT LIKE ''%END-OF-FILE ON COMMUNICATION CHANNEL%'')
+ AND MELDUNG NOT LIKE ''%ERROR: Liefzeit%''
+ AND MELDUNG NOT LIKE ''%No record found%zb_ma_nww_aufl_dat%''
+ order by MLD_DAT
+',chr(12)
+||chr(12)
+||chr(12)
+||chr(12)||'*********************************************************
+*-------5) New unhandled errors-------------------------*
+*********************************************************'
+||chr(12)
+||'T_MELDUNG_ID |  MLD_DAT | MELDUNG | SQLFEHLER
+---------------------------------------------'
+,12);
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,sql_stmt_1,EXPORT_HEADER,EXEC_ORDER) 
+values (31,13,'select  puar|| '';'' || projekt_xd_id|| '';'' ||project_descr|| '';'' || subsys_art_nr|| '';'' || art_nr|| '';'' ||
+ art_descr|| '';'' ||var|| '';'' || gebi_nr|| '';'' || flow_type|| '';'' || flow_type_desc|| '';'' || dc FROM 
+(SELECT DISTINCT eksg.eksg puar ,
+  a.projekt_xd_id projekt_xd_id ,
+  a.PROJEKT_NAME project_descr,
+  sub.subsys_art_nr subsys_art_nr,
+  d.art_nr art_nr ,
+  mw.art_bez art_descr,
+  d.var var ,
+  d.gebi_nr gebi_nr ,
+  a.kz_sortiment_typ flow_type ,
+  DECODE(a.kz_sortiment_typ, ''0'',''BBxD'', ''1'',''BBxD auto'', ''2'',''Stock'', ''3'',''DSD_via_buyers'', ''4'',''DSD'') flow_type_desc,
+  ma.lief_nr dc
+FROM zb_projekte_xd a,
+  zb_projektartikel_xd d,
+  zb_ma_nww_aufl_dat ma,
+  zb_eksg_xd eksg,
+  ma_ww_dat mw,
+  ma_subsys_zuord sub
+WHERE 1             = 1
+AND a.projekt_xd_id = d.projekt_xd_id
+AND TRUNC (sysdate) BETWEEN a.zeitr_von AND a.zeitr_bis
+AND TRUNC (sysdate) BETWEEN d.gueltig_ab AND d.gueltig_bis
+AND a.status   != ''CLO''
+AND a.eksg_xd_id=eksg.eksg_xd_id
+AND d.art_nr    = ma.art_nr
+AND d.var       = ma.var
+AND d.gebi_nr   = ma.ek_gebi_nr
+AND d.art_nr    =sub.art_nr
+AND d.var       =sub.var
+AND sub.gebi_nr =ma.vk_gebi_nr
+AND sub.wws_sl  =10
+AND eksg.eksg=:PUAR
+AND ma.lief_nr IN
+  (SELECT lief_nr FROM zb_laeger
+  )
+AND TRUNC (sysdate) BETWEEN ma.gueltig_ab AND ma.gueltig_bis
+AND ma.aktiv_status = 0
+AND ma.gueltig_kz   = 1
+AND ma.sperr_stat  <= 2
+AND d.art_nr        = mw.art_nr
+AND TRUNC(sysdate) BETWEEN mw.gueltig_ab AND mw.gueltig_bis
+ORDER BY 1,2,3,8)
+',null,'puar;projekt_xd_id;project_descr;subsys_art_nr;art_nr;art_descr;var;gebi_nr;flow_type;flow_type_desc;dc',13);
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,sql_stmt_1,EXPORT_HEADER,EXEC_ORDER) 
+values (32,14,'select puar ||'';''||lager_lief_nr||'';''||
+lief_nr||'';''||
+match_name||'';''||
+liefer_dat||'';''||
+bestell_nr||'';''||
+art_nr||'';''||
+var||'';''||
+bbn||'';''||
+SAP_NR ||'';''||
+art_bez||'';''||
+subsys_art_nr||'';''||
+best_menge||'';''||box||'';''||flow_type||'';''
+from (select puar,lager_lief_nr,lief_nr,match_name, liefer_dat, bestell_nr, 
+flow_type,art.art_nr,art_bez,art.var,bbn,SAP_NR,subsys_art_nr
+,best_menge,box  
+from  (
+select eksg.eksg puar,a.lager_lief_nr,
+a.lief_nr,
+b.match_name, TO_char(a.liefer_dat,''dd.mm.yyyy'') liefer_dat , a.bestell_nr,decode(a.bestell_typ, ''STOC'',''CS'',''BBXD'') flow_type, c.art_nr,d.art_bez,c.var, c.gebi_nr bbn,((c.art_nr*1000000)+(c.var*1000)+c.gebi_nr) SAP_NR, c.subsys_art_nr,
+c.bestell_menge best_menge, (c.bestell_menge/zb020k01.get_miab_menge (c.art_nr, c.var, c.gebi_nr, vl.hier_lfd, a.lager_lief_nr, trunc(a.liefer_dat))) box
+ from zb_bestellung a, li_lieferant b, zb_lief_bestellung c, ma_ww_dat d, ma_ean_best_dat e, li_allg f,zb_vl vl ,zb_eksg_xd eksg
+where TRUNC(a.liefer_dat) BETWEEN TRUNC(sysdate) AND TRUNC(sysdate)+3
+and a.lief_nr = b.lief_nr
+and a.tid = c.tid
+and a.eksg_xd_id=eksg.eksg_xd_id
+and nvl(c.bestell_menge,0) >0
+and c.art_nr = d.art_nr
+and trunc(sysdate) between d.gueltig_ab and d.gueltig_bis
+and c.art_nr = e.art_nr
+and c.var = e.var
+and c.gebi_nr = e.gebi_nr
+and a.lief_nr = e.lief_nr
+and a.bestell_status not in (''DEL'',''NEW'',''NOTIFIED'',''CLO'' )
+and a.bestell_typ = ''STOC''
+and trunc(sysdate) between e.gueltig_ab and e.gueltig_bis
+and a.lager_lief_nr = f.lief_nr
+and trunc(sysdate) between f.gueltig_ab and f.gueltig_bis
+and vl.kz_aktiv=1 and vl.sub_in_hier_lfd is null
+and a.lager_lief_nr = :PLATFORM 
+
+UNION '
+,' select eksg.eksg puar,a.lager_lief_nr,a.lief_nr,b.match_name,TO_char(a.liefer_dat,''dd.mm.yyyy'')liefer_dat , a.bestell_nr,decode(a.bestell_typ, ''STOC'',''CS'',''BBXD'') flow_type, c.art_nr,d.art_bez,c.var, c.gebi_nr bbn,((c.art_nr*1000000)+(c.var*1000)+c.gebi_nr) SAP_NR,g.subsys_art_nr,
+ sum(g.akt_menge_1)best_menge, (SUM(g.akt_menge_1)/zb020k01.get_miab_menge (c.art_nr, c.var, c.gebi_nr, vl.hier_lfd, a.lager_lief_nr, TRUNC(a.liefer_dat))) box
+from zb_bestellung a, li_lieferant b, zb_lief_bestellung c, ma_ww_dat d, ma_ean_best_dat e, li_allg f, zb_bkz_verteilung g, zb_vl vl,zb_eksg_xd eksg
+ where TRUNC(a.liefer_dat) BETWEEN TRUNC(sysdate) AND TRUNC(sysdate)+3
+and a.lief_nr = b.lief_nr
+and a.tid = c.tid
+and c.art_nr = d.art_nr
+and trunc(sysdate) between d.gueltig_ab and d.gueltig_bis
+and c.art_nr = e.art_nr
+and c.var = e.var
+and c.gebi_nr = e.gebi_nr
+and a.lief_nr = e.lief_nr
+and a.bestell_status not in (''DEL'',''NEW'',''NOTIFIED'',''CLO'' )
+and a.bestell_typ in (''BBSU'',''RUSU'')
+and trunc(sysdate) between e.gueltig_ab and e.gueltig_bis
+and a.lager_lief_nr = f.lief_nr
+and trunc(sysdate) between f.gueltig_ab and f.gueltig_bis
+and a.tid = g.tid_lief
+and c.tid = g.tid_lief
+and a.eksg_xd_id=eksg.eksg_xd_id
+and c.projektartikel_xd_id=g.projektartikel_xd_id
+and nvl(g.akt_menge_1, 0) > 0
+AND vl.kz_aktiv         =1
+AND vl.sub_in_hier_lfd IS NULL
+and a.lager_lief_nr = :PLATFORM 
+group by eksg.eksg,a.lager_lief_nr,a.lief_nr,b.match_name, a.liefer_dat, a.bestell_nr,decode(a.bestell_typ, ''STOC'',''CS'',''BBXD''), c.art_nr,d.art_bez, c.var, c.gebi_nr,((c.art_nr*1000000)+(c.var*1000)+c.gebi_nr),g.subsys_art_nr,
+ vl.hier_lfd  
+)  art  LEFT OUTER JOIN ma_ean_kons_dat i 
+on 
+i.art_nr = art.art_nr
+and i.var = art.var
+and i.gebi_nr = art.bbn
+and trunc(sysdate) between i.gueltig_ab and i.gueltig_bis
+where 1=1 
+group by puar,lager_lief_nr,lief_nr,match_name, liefer_dat, bestell_nr, 
+flow_type,art.art_nr,art_bez,art.var,bbn,SAP_NR,subsys_art_nr,
+best_menge,box
+order by puar,liefer_dat, lief_nr,bestell_nr)',
+'"PUAR";"LAGER_LIEF_NR";"LIEF_NR";"MATCH_NAME";"LIEFER_DAT";"BESTELL_NR";"ART_NR";"VAR";"BBN";"SAP_NR";"ART_BEZ";"SUBSYS_ART_NR";"BEST_MENGE";"BOX";"FLOW_TYPE"',1);
+
+ Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (33,15,
+ 
+'SELECT projekt_name||'';''||BESTELL_DAT||'';''||cot1||'';''||ART_NR||'';''||VAR||'';''||gebi_nr||'';''||art_bez||'';''||SID||'';''||QTY||'';''||BUC||'';''||piece_qty||'';''||liefer_dat 
+ FROM (select f.projekt_name, to_char(a.bestell_dat,''DD.MM.YYYY'') bestell_dat, f.cot1, c.art_nr, c.var, c.gebi_nr, d.art_bez,g.bkz sid,b.soll_menge qty,e.gebi buc,b.soll_menge*e.gebi piece_qty,to_char(b.liefer_dat,''DD.MM.YYYY'') liefer_dat from ZB_T_MARKT_BEST_TEMP_XD a,ZB_T_MARKT_BEST_TEMP_ART_XD b,
+zb_projektartikel_xd c, ma_ww_dat d, ma_gebinde e, zb_projekte_xd f,rt_bkz2 g 
+ where trunc(a.bestell_dat) = trunc(sysdate)-:DAYS
+ and a.markt_best_temp_xd_id = b.markt_best_temp_xd_id
+ and trunc(a.bestell_dat) >= trunc(b.erst_dat)
+ and a.eksg = :PUAR
+ and b.projektartikel_xd_id = c.projektartikel_xd_id
+ and trunc(sysdate) between c.gueltig_ab and c.gueltig_bis
+ and c.art_nr = d.art_nr
+ and trunc(sysdate) between d.gueltig_ab and d.gueltig_bis
+ and c.art_nr = e.art_nr
+ and c.gebi_nr = e.gebi_nr
+ and a.projekt_xd_id = f.projekt_xd_id
+ and a.hier_lfd = g.hier_lfd
+ and trunc(sysdate) between g.gueltig_ab and g.gueltig_bis
+ order by 3,1,2,8,5)'
+,'ASSORTMENT_NAME;BESTELL_DAT;COT;ART_NR;VAR;BBN;ART_DESCR;SID;QTY;BUC;PIECE_QTY;DEL_DAY',1);
+
+ Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,EXPORT_HEADER,EXEC_ORDER) values (34,16,
+'select art_no||'';''||art_desc||'';''||var||'';''||sbn||'';''||bbn||'';''||metro_no||'';''||sid||'';''||puar||'';''||order_day||'';''||del_day||'';''||dc||'';''||
+supplier||'';''||supplier_desc||'';''||po_no||'';''||so_no||'';''||qty||'';''||ufm_exp_typ  from (
+ select a.ART_NR art_no,b.art_bez art_desc,a.VAR,a.VK_GEBI_NR sbn,a.EK_GEBI_NR bbn,d.subsys_art_nr metro_no,a.BKZ sid,
+b.urb_eksg puar, a.BEST_DAT order_day, a.LIEF_DAT del_day,a.LOG_LIEF_NR dc,a.LIEF_NR supplier,c.match_name supplier_desc,
+a.BEST_NR po_no,a.BEST_NR_MARKT so_no, a.MENGE_1 qty,a.UFM_EXP_TYP
+ from zb_t_export_td a, ma_ww_dat b, li_lieferant c, ma_subsys_zuord d 
+ where a.daten_kenn = 105
+ and a.trans_out_kz = 2 
+ and a.art_nr = b.art_nr
+ and trunc(sysdate) between b.gueltig_ab and b.gueltig_bis
+ and trunc(a.trans_dat) = trunc(sysdate)
+ and a.lief_nr = c.lief_nr(+)
+ and b.urb_eksg = :PUAR
+ and a.art_nr = d.art_nr (+)
+ and a.var = d.var (+)
+ and a.vk_gebi_nr = d.gebi_nr (+)
+ union
+ select a.ART_NR art_no,b.art_bez art_desc,a.VAR,a.VK_GEBI_NR sbn,a.EK_GEBI_NR bbn,d.subsys_art_nr metro_no,a.BKZ sid,
+b.urb_eksg puar, nvl(a.BEST_DAT, a.trans_dat) order_day, a.LIEF_DAT del_day,a.LOG_LIEF_NR dc,a.LIEF_NR supplier,c.match_name supplier_desc,
+a.BEST_NR po_no,a.BEST_NR_MARKT so_no, a.best_menge qty,a.UFM_EXP_TYP
+ from zb_t_export_td a, ma_ww_dat b, li_lieferant c, ma_subsys_zuord d 
+ where a.daten_kenn = 153
+ and a.trans_out_kz = 2
+ and ufm_exp_typ = 6
+ and a.art_nr = b.art_nr
+ and trunc(sysdate) between b.gueltig_ab and b.gueltig_bis
+ and trunc(a.trans_dat) = trunc(sysdate)
+ and a.lief_nr = c.lief_nr(+)
+ and b.urb_eksg = :PUAR
+ and a.art_nr = d.art_nr
+ and a.var = d.var
+ and a.vk_gebi_nr = d.gebi_nr
+ union
+ select a.ART_NR art_no,b.art_bez art_desc,a.VAR,a.VK_GEBI_NR sbn,a.EK_GEBI_NR bbn,d.subsys_art_nr metro_no,a.BKZ sid,
+b.urb_eksg puar, nvl(a.BEST_DAT, a.trans_dat) order_day, a.LIEF_DAT del_day, a.LOG_LIEF_NR dc, a.LIEF_NR supplier, c.match_name supplier_desc,
+a.BEST_NR po_no, a.BEST_NR_MARKT so_no, a.best_menge qty, a.UFM_EXP_TYP
+ from zb_t_export_gms a, ma_ww_dat b, li_lieferant c, ma_subsys_zuord d 
+ where a.daten_kenn = 153
+ and a.trans_out_kz = 2
+ and ufm_exp_typ = 6
+ and a.art_nr = b.art_nr
+ and trunc(sysdate) between b.gueltig_ab and b.gueltig_bis
+ and trunc(a.trans_dat) = trunc(sysdate)
+ and a.lief_nr = c.lief_nr(+)
+ and b.urb_eksg = :PUAR
+ and a.art_nr = d.art_nr
+ and a.var = d.var
+ and a.vk_gebi_nr = d.gebi_nr
+order by 11,7,10,1,3,4,5)','ART_NO;ART_DESC;VAR;SBN;BBN;METRO_NO;SID;PUAR;ORDER_DAY;DEL_DAY;DC;SUPPLIER;SUPPLIER_DESC;PO_NO;SO_NO;QTY;UFM_EXP_TYP',1);
+
+Insert into ZB_T_JOB_DEFINITION_SQL (JOB_DEFINITION_SQL_ID,JOB_DEFINITION_ID,SQL_STMT,sql_stmt_1,EXPORT_HEADER,EXEC_ORDER,OPERATION) 
+values (35,17,'update zb_projekte_xd set cot1=:COT,PORT1=:PORT WHERE PROJEKT_XD_ID=:PROJEKT ',null,'update done successfully' ,1,'UPD');
+
+-- Added for UFM-925
+INSERT INTO zb_t_job_definition_sql (job_definition_sql_id,job_definition_id,sql_stmt,export_header,exec_order) 
+VALUES (36,18,q'[SELECT bestell_dat||';'||sid||';'||supplier||';'||ord_nr||';'||flow_type||';'||planned_deldate||';'||planned_deldate_wh||';'||
+       subsys||';'||art_descr||';'||ord_qty||';'||mdls_art_no||';'||qty_bb
+  FROM (
+ SELECT x.*,ROUND((x.ord_qty/DECODE(x.moq,0,1,x.moq)),2) qty_bb
+   FROM  
+   (SELECT 
+      TO_CHAR(mb.bestell_dat, 'DD.MM.YYYY') bestell_dat,pa.art_nr,pa.var,pa.gebi_nr,ad.art_bez art_descr,
+      rb.bkz sid,mba.soll_menge ord_qty,TO_CHAR(mba.liefer_dat, 'DD.MM.YYYY') planned_deldate,
+      TO_CHAR(mba.liefer_dat - 1, 'DD.MM.YYYY') planned_deldate_wh,mba.log_lief_nr flow_type,
+      zb020k01.get_miab_menge(pa.art_nr, pa.var, pa.gebi_nr, v.hier_lfd, mba.log_lief_nr,TRUNC(SYSDATE)) moq,
+      (SELECT m.subsys_art_nr FROM ma_subsys_zuord m WHERE m.art_nr = pa.art_nr
+          AND m.var = pa.var AND m.gebi_nr = NVL(zb300k01.get_vk_gebi_nr(pa.art_nr, pa.var, pa.gebi_nr, TRUNC(SYSDATE)), pa.gebi_nr)
+          AND ROWNUM < 2
+      ) subsys,
+      NVL((SELECT lb.lief_nr||';'|| l.match_name
+            FROM 
+            (SELECT /*+ index(oa, ZB_LFB_IDX14) */ o.lief_nr,
+                    ROW_NUMBER()OVER(ORDER BY CASE WHEN o.lager_lief_nr = o.lief_nr THEN 2 ELSE 1 END, 
+                        DECODE(oa.artikel_status, 'GRE', 1, 'EXP', 2, 'CLO', 3, 4), oa.letz_aend_dat DESC) rnum
+               FROM zb_lief_bestellung oa, zb_bestellung o
+              WHERE pa.art_nr = oa.art_nr AND pa.var = oa.var AND pa.gebi_nr = oa.gebi_nr AND oa.tid = o.tid
+                AND EXISTS (SELECT 1 FROM ma_hier_var_gebi_lief_dat m
+                             WHERE TRUNC(SYSDATE) BETWEEN m.gueltig_ab AND m.gueltig_bis
+                               AND m.art_nr = oa.art_nr AND m.var = oa.var AND m.gebi_nr = oa.gebi_nr AND m.lief_nr = o.lief_nr)
+                 ) lb, li_lieferant l
+           WHERE lb.rnum = 1 AND lb.lief_nr = l.lief_nr),';') supplier,
+      (SELECT sa.markt_bestell_nr_1 
+         FROM zb_bestellung s,zb_bkz_verteilung sa
+        WHERE p.projekt_xd_id = s.projekt_xd_id 
+          AND p.eksg_xd_id = s.eksg_xd_id
+          AND pv.projekt_vl_xd_id = s.projekt_vl_xd_id 
+          AND mb.bestell_dat = s.bestell_dat
+          AND mba.liefer_dat = s.liefer_dat 
+          AND mb.hier_lfd = s.hier_lfd
+          AND mba.log_lief_nr = s.lager_lief_nr 
+          AND mb.best_ende_zeit = s.erste_zweite_lief_kz
+          AND s.tid = sa.tid AND pa.art_nr = sa.art_nr
+          AND pa.var = sa.var AND pa.gebi_nr = sa.gebi_nr
+          AND ROWNUM < 2) ord_nr,
+      pa.art_nr||TO_CHAR(pa.var, 'FM000')||TO_CHAR(pa.gebi_nr, 'FM000') mdls_art_no
+    FROM zb_t_markt_best_temp_xd     mb,
+         zb_t_markt_best_temp_art_xd mba,
+         zb_projektartikel_xd        pa,
+         zb_projekte_xd              p,
+         zb_projekte_vl_xd           pv,
+         ma_ww_dat                   ad,
+         ma_gebinde                  g,
+         zb_rt_bkz2_view             rb,
+         zb_vl                       v
+   WHERE TRUNC(mb.bestell_dat) = TRUNC(SYSDATE) - :DAYS 
+     AND mb.eksg = DECODE(:PUAR,0,mb.eksg,:PUAR)
+     AND mb.projekt_xd_id = DECODE(:PROJEKT,0,mb.projekt_xd_id,:PROJEKT)
+     AND mb.markt_best_temp_xd_id = mba.markt_best_temp_xd_id
+     AND mba.soll_menge > 0
+     AND mba.projektartikel_xd_id = pa.projektartikel_xd_id
+     AND TRUNC(SYSDATE) BETWEEN TRUNC(pa.gueltig_ab) AND TRUNC(pa.gueltig_bis)
+     AND pa.projekt_xd_id = p.projekt_xd_id
+     AND mb.projekt_xd_id = p.projekt_xd_id
+     AND p.projekt_xd_id = pv.projekt_xd_id
+     AND pa.art_nr = ad.art_nr
+     AND TRUNC(SYSDATE) BETWEEN TRUNC(ad.gueltig_ab) AND TRUNC(ad.gueltig_bis)
+     AND pa.art_nr = g.art_nr
+     AND pa.gebi_nr = g.gebi_nr
+     AND mb.hier_lfd = rb.hier_lfd
+     AND TRUNC(SYSDATE) BETWEEN TRUNC(rb.gueltig_ab) AND TRUNC(rb.gueltig_bis)
+     AND pv.vl_id = v.vl_id
+     AND v.kz_aktiv = 1
+     AND v.sub_in_hier_lfd IS NULL
+   ORDER BY mb.bestell_dat,mba.liefer_dat,pa.art_nr,pa.var,pa.gebi_nr)x
+   )]',
+'BESTELL_DAT;SID;SUPPL_NO;SUPPL_NAME;ORD_NR;FLOW_TYPE;PLANNED_DELDATE;PLANNED_DELDATE_WH;SUBSYS_ART_NO;ART_DESCR;ORD_QTY;MDLS_ART_NO;QTY_BB',1);
+
+-- Added for UFM-1055
+INSERT INTO zb_t_job_definition_sql (job_definition_sql_id,job_definition_id,sql_stmt,export_header,exec_order) 
+VALUES (37,19,q'[SELECT art_no||';'||art_desc||';'|| var||';'||sbn||';'||bbn||';'||metro_no||';'||sid||';'||puar||';'||order_day||';'||
+       del_day||';'||dc||';'||supplier||';'||supplier_desc||';'||po_no||';'||so_no||';'||qty||';'||moq||';'||qty_boxes||';'||ufm_exp_typ
+ FROM (
+      SELECT c.art_nr art_no,c.art_bez art_desc,c.var,c.vk_gebi_nr sbn,c.ek_gebi_nr bbn,e.subsys_art_nr metro_no,
+             c.sid,c.puar,TO_CHAR(c.order_day, 'DD.MM.YYYY') order_day,TO_CHAR(c.del_day, 'DD.MM.YYYY') del_day,c.log_lief_nr dc,
+             c.lief_nr supplier,d.match_name supplier_desc,c.best_nr po_no,c.best_nr_markt so_no,c.qty,c.moq,
+			 ROUND((c.qty/DECODE(c.moq,0,1,c.moq)),2) qty_boxes,c.ufm_exp_typ
+        FROM (
+             SELECT /*+ index(a, HB3_IND01) */ a.art_nr,b.art_bez,a.var,a.vk_gebi_nr,a.ek_gebi_nr,a.bkz sid,b.urb_eksg puar,
+                    NVL(a.best_dat, a.trans_dat) order_day,a.lief_dat del_day,a.log_lief_nr,a.lief_nr,a.best_nr,
+                    a.best_nr_markt,a.menge_1 qty,a.ufm_exp_typ, 
+                    zb020k01.get_miab_menge(a.art_nr, a.var, a.ek_gebi_nr, a.hier_lfd_vl, a.log_lief_nr,TRUNC(SYSDATE)) moq
+               FROM zb_t_export_td a, ma_ww_dat b
+              WHERE ( a.daten_kenn = 105 OR ( a.daten_kenn = 153 AND ufm_exp_typ = 6 ) )
+                AND a.trans_out_kz = 2
+                AND a.art_nr = b.art_nr
+                AND TRUNC(SYSDATE) BETWEEN TRUNC(b.gueltig_ab) AND TRUNC(b.gueltig_bis)
+                AND TRUNC(a.trans_dat) = TRUNC(SYSDATE)
+                AND b.urb_eksg = :PUAR
+             UNION
+             SELECT /*+ index(a, HC4_IND01) */ a.art_nr,b.art_bez,a.var,a.vk_gebi_nr,a.ek_gebi_nr,a.bkz sid,b.urb_eksg puar,
+                    NVL(a.best_dat, a.trans_dat) order_day,a.lief_dat del_day,a.log_lief_nr,a.lief_nr,a.best_nr,
+                    a.best_nr_markt,a.best_menge qty,a.ufm_exp_typ,
+                    zb020k01.get_miab_menge(a.art_nr, a.var, a.ek_gebi_nr, a.hier_lfd_vl, a.log_lief_nr,TRUNC(SYSDATE)) moq
+               FROM zb_t_export_gms a,ma_ww_dat b
+              WHERE a.daten_kenn = 153
+                AND a.trans_out_kz = 2
+                AND ufm_exp_typ = 6
+                AND a.art_nr = b.art_nr
+                AND TRUNC(SYSDATE) BETWEEN TRUNC(b.gueltig_ab) AND TRUNC(b.gueltig_bis)
+                AND TRUNC(a.trans_dat) = TRUNC(SYSDATE)
+                AND b.urb_eksg = :PUAR
+             ) c, li_lieferant d,ma_subsys_zuord e
+       WHERE c.lief_nr = d.lief_nr (+)
+         AND c.art_nr = e.art_nr (+)
+         AND c.var = e.var (+)
+         AND c.vk_gebi_nr = e.gebi_nr (+)
+      ORDER BY c.log_lief_nr,c.sid,c.del_day,c.art_nr,c.var,c.vk_gebi_nr,c.ek_gebi_nr
+   )]',
+'ART_NO;ART_DESC;VAR;SBN;BBN;METRO_NO;SID;PUAR;ORDER_DAY;DEL_DAY;DC;SUPPLIER;SUPPLIER_DESC;PO_NO;SO_NO;QTY;MOQ;QTY_BOXES;UFM_EXP_TYP',1);
+
+-- Added for UFM-1056
+INSERT INTO zb_t_job_definition_sql (job_definition_sql_id,job_definition_id,sql_stmt,export_header,exec_order) 
+VALUES (38,20,q'[SELECT projekt_name||';'||bestell_dat||';'||cot1||';'||sg_no||';'||art_nr||';'||var||';'||gebi_nr||';'||art_bez||';'||
+       sid||';'||qty||';'||buc||';'||piece_qty||';'||moq||';'||qty_boxes||';'||liefer_dat||';'||dc_no
+  FROM (
+       SELECT rslt.*, ROUND((rslt.qty / DECODE(rslt.moq, 0, 1, rslt.moq)), 2) qty_boxes
+         FROM (
+              SELECT DISTINCT f.projekt_name,TO_CHAR(a.bestell_dat, 'DD.MM.YYYY') bestell_dat,f.cot1,NVL(sg_nummer, 0) sg_no, c.art_nr,c.var,c.gebi_nr,
+                     d.art_bez,g.bkz sid,b.soll_menge qty,e.gebi buc,b.soll_menge * e.gebi piece_qty,
+                     zb020k01.get_miab_menge (c.art_nr, c.var, c.gebi_nr, i.hier_lfd, b.log_lief_nr, TRUNC(SYSDATE)) moq,
+                     TO_CHAR(b.liefer_dat, 'DD.MM.YYYY') liefer_dat,b.log_lief_nr dc_no
+                FROM zb_t_markt_best_temp_xd     a,
+                     zb_t_markt_best_temp_art_xd b,
+                     zb_projektartikel_xd        c,
+                     ma_ww_dat                   d,
+                     ma_gebinde                  e,
+                     zb_projekte_xd              f,
+                     rt_bkz2                     g,
+                     zb_projekte_vl_xd           h,
+                     zb_vl                       i,
+                     zb_artikel_view             j
+               WHERE TRUNC(a.bestell_dat) = TRUNC(sysdate) - :DAYS
+                 AND a.markt_best_temp_xd_id = b.markt_best_temp_xd_id
+                 AND TRUNC(a.bestell_dat) >= TRUNC(b.erst_dat)
+                 AND a.eksg = :PUAR
+                 AND b.projektartikel_xd_id = c.projektartikel_xd_id
+                 AND TRUNC(sysdate) BETWEEN TRUNC(c.gueltig_ab) AND TRUNC(c.gueltig_bis)
+                 AND c.art_nr = d.art_nr
+                 AND TRUNC(sysdate) BETWEEN TRUNC(d.gueltig_ab) AND TRUNC(d.gueltig_bis)
+                 AND c.art_nr = e.art_nr
+                 AND c.gebi_nr = e.gebi_nr
+                 AND a.projekt_xd_id = f.projekt_xd_id
+                 AND a.hier_lfd = g.hier_lfd
+                 AND TRUNC(sysdate) BETWEEN TRUNC(g.gueltig_ab) AND TRUNC(g.gueltig_bis)
+                 AND f.projekt_xd_id = h.projekt_xd_id
+                 AND h.vl_id = i.vl_id
+                 AND i.kz_aktiv = 1
+                 AND i.sub_in_hier_lfd IS NULL
+                 AND c.art_nr = j.art_nr
+                 AND c.var = j.var
+                 AND c.gebi_nr = j.gebi_nr
+                 AND TRUNC(SYSDATE) BETWEEN j.maj_gueltig_ab AND j.maj_gueltig_bis
+                 AND TRUNC(SYSDATE) BETWEEN j.mam_gueltig_ab AND j.mam_gueltig_bis
+                 AND TRUNC(SYSDATE) BETWEEN j.max_gueltig_ab AND j.max_gueltig_bis
+              ) rslt
+        ORDER BY cot1, projekt_name, bestell_dat, sid, var
+       )]',
+'ASSORTMENT_NAME;BESTELL_DAT;COT;SG_NO;ART_NR;VAR;BBN;ART_DESCR;SID;QTY;BUC;PIECE_QTY;MOQ;QTY_BOXES;DEL_DAY;DC_NO',1);
+
+INSERT INTO zb_t_job_definition_sql (job_definition_sql_id,job_definition_id,sql_stmt,export_header,exec_order) 
+VALUES (39,21,q'[SELECT art_nr||';'||var||';'||gebi_nr||';'||subsys||';'||art_descr||';'||assortment||';'||ufm_stock||';'||
+       mdls_stock||';'||diff_ufm_mdls||';'||bbd_stock||';'||diff_ufm_bbd||';'||diff_mdls_bbd
+  FROM ( SELECT s.art_nr,s.var,s.gebi_nr,
+   (SELECT m.subsys_art_nr
+      FROM ma_subsys_zuord m
+     WHERE m.art_nr = s.art_nr
+       AND m.var = s.var
+       AND m.gebi_nr = NVL(zb300k01.get_vk_gebi_nr(s.art_nr, s.var, s.gebi_nr, TRUNC(SYSDATE)), s.gebi_nr)
+       AND ROWNUM < 2
+   ) subsys,
+   ma.art_bez art_descr,
+   (SELECT p.projekt_name
+      FROM zb_projektartikel_xd pa,zb_projekte_xd p
+     WHERE s.art_nr = pa.art_nr
+       AND s.var = pa.var
+       AND s.gebi_nr = pa.gebi_nr
+       AND pa.projekt_xd_id = p.projekt_xd_id
+       AND TRUNC(SYSDATE) BETWEEN pa.gueltig_ab AND pa.gueltig_bis
+       AND TRUNC(SYSDATE) BETWEEN p.zeitr_von AND p.zeitr_bis
+   ) assortment,
+   s.ufm_stock,
+   s.mdls_stock,
+   s.ufm_stock - s.mdls_stock diff_ufm_mdls,
+   s.bbd_stock,
+   s.ufm_stock - s.bbd_stock  diff_ufm_bbd,
+   s.mdls_stock - s.bbd_stock diff_mdls_bbd
+FROM
+   (SELECT COALESCE(a.art_nr, c.art_nr) art_nr,COALESCE(a.var, c.var) var,COALESCE(a.gebi_nr, c.gebi_nr) gebi_nr,
+           NVL(a.ufm_stock, 0) ufm_stock,NVL(c.mdls_stock, 0) mdls_stock,NVL(c.bbd_stock, 0) bbd_stock
+      FROM (SELECT art_nr,var,gebi_nr,lm - wa ufm_stock
+              FROM(SELECT DISTINCT x.art_nr,x.var,x.gebi_nr,x.lm,SUM(NVL(v.wa_menge, 0))OVER(PARTITION BY v.art_nr, v.var, v.gebi_nr) wa
+                     FROM(SELECT zb.tid,zlb.art_nr,zlb.var,zlb.gebi_nr,SUM(zlb.liefer_menge)OVER(PARTITION BY zlb.art_nr, zlb.var, zlb.gebi_nr) lm
+                            FROM zb_bestellung zb,zb_lief_bestellung zlb
+                           WHERE zb.tid = zlb.tid
+                             AND zb.bestell_status = 'EXP'
+                             AND zb.bestell_typ = 'STOC'
+                             AND zb.lager_lief_nr = :PLATFORM
+                             AND zlb.artikel_status = 'GRE'
+                     ) x,zb_bkz_verteilung v
+                  WHERE x.tid = v.tid_lief (+)
+                    AND x.art_nr = v.art_nr (+)
+                    AND x.var = v.var (+)
+                    AND x.gebi_nr = v.gebi_nr (+)
+               )
+            WHERE lm - wa <> 0) a
+         FULL OUTER JOIN (
+            SELECT COALESCE(m.art_nr, b.art_nr) art_nr, COALESCE(m.var, b.var) var,COALESCE(m.gebi_nr, b.gebi_nr) gebi_nr,
+                   NVL(m.mdls_stock, 0) mdls_stock, NVL(b.bbd_stock, 0) bbd_stock
+              FROM (SELECT art_nr,var,gebi_nr,CASE WHEN sign = '-' THEN - 1 * menge ELSE menge END mdls_stock
+                      FROM ]'||(select owner from dba_tables where table_name = 'ZB_BBD_AUTOAVG_EXCHANGE')||q'[.zb_t_mdls_stock
+                     WHERE lager_lief_nr = :PLATFORM
+                       AND NVL(menge, 0) <> 0) m
+               FULL OUTER JOIN (
+                  SELECT art_nr, var, gebi_nr, ROUND(SUM(bbd_qty_box), 2) bbd_stock
+                    FROM ]'||(select owner from dba_tables where table_name = 'ZB_BBD_AUTOAVG_EXCHANGE')||q'[.zb_bbd_autoavg_exchange
+                   WHERE dcnr = :PLATFORM
+                   GROUP BY art_nr,var,gebi_nr
+               ) b ON m.art_nr = b.art_nr AND m.var = b.var AND m.gebi_nr = b.gebi_nr
+         ) c ON a.art_nr = c.art_nr AND a.var = c.var AND a.gebi_nr = c.gebi_nr
+   ) s, ma_ww_dat ma
+WHERE s.art_nr = ma.art_nr
+  AND trunc(sysdate) BETWEEN ma.gueltig_ab AND ma.gueltig_bis
+ORDER BY s.art_nr,s.var,s.gebi_nr)]',
+'ART_NR;VAR;GEBI_NR;SUBSYS;ART_DESCR;ASSORTMENT;UFM_STOCK;MDLS_STOCK;DIFF_UFM_MDLS;BBD_STOCK;DIFF_UFM_BBD;DIFF_MDLS_BBD',1);
+
+
+
+COMMIT;
+
+IF l_jobs_exists = 0 THEN   --- no jobs exist yet => doing full insert for all tables
+  IF ( ('~pi_einspiel_ebene' = 'EW') or ('~pi_einspiel_ebene' = 'PT') or ('~pi_einspiel_ebene' = 'PP') ) THEN
+
+    IF ~pi_wws = 8 THEN   /* DE MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',151,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',2711,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',151,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',2711,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',151,NULL,NULL);
+    
+            l_uhrzeit := '14:30:00';
+            l_job_plan_id := ZB700k01.create_job(2,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_151.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',151,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',2711,NULL,NULL);
+
+            l_uhrzeit := '07:10:00';
+            l_job_plan_id := ZB700k01.create_job(4,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',151,NULL,NULL);
+
+    ELSIF ~pi_wws = 22 THEN   /* RU Real */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',113,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',5701,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',113,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',5701,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',113,NULL,NULL);
+
+            l_uhrzeit := '10:00:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            --l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',113,NULL,NULL);
+            
+    ELSIF ~pi_wws = 28 THEN   /* RU MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',113,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',4711,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',113,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',4711,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',113,NULL,NULL);
+    
+            l_uhrzeit := '12:15:00';
+            l_job_plan_id := ZB700k01.create_job(1,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_118.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',118,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',4711,NULL,NULL);
+
+            l_uhrzeit := '12:15:00';
+            l_job_plan_id := ZB700k01.create_job(1,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_119.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',119,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',4711,NULL,NULL);
+
+            l_uhrzeit := '12:15:00';
+            l_job_plan_id := ZB700k01.create_job(2,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_113.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',113,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',4711,NULL,NULL);
+
+            l_uhrzeit := '12:15:00';
+            l_job_plan_id := ZB700k01.create_job(2,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_116.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',116,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',4711,NULL,NULL);
+            
+            l_uhrzeit := '10:00:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            --l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',113,NULL,NULL);
+
+            l_uhrzeit := '10:00:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            --l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',116,NULL,NULL);
+
+            l_uhrzeit := '10:00:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            --l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',118,NULL,NULL);
+
+            l_uhrzeit := '10:00:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            --l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',119,NULL,NULL);
+            
+    ELSIF ~pi_wws = 32 THEN   /* PL Real */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',5087,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',5087,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',115,NULL,NULL);
+
+            l_uhrzeit := '09:15:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 38 THEN   /* PL MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',5089,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',5089,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',115,NULL,NULL);
+
+            l_uhrzeit := '09:15:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 48 THEN   /* HU MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6662,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6662,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',116,NULL,NULL);
+
+            l_uhrzeit := '12:00:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 58 THEN   /* PT MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6661,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6661,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',116,NULL,NULL);
+
+            l_uhrzeit := '12:00:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 108 THEN   /* ES MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6657,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6657,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',115,NULL,NULL);
+    
+            l_uhrzeit := '12:00:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 112 THEN   /* TR Real */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',5571,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',5571,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',116,NULL,NULL);
+    
+            l_uhrzeit := '12:00:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 118 THEN   /* TR MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',5570,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',5570,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',116,NULL,NULL);
+
+            l_uhrzeit := '12:00:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 152 THEN   /* RO Real */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6654,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6654,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',115,NULL,NULL);
+
+            l_uhrzeit := '10:15:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 155 THEN   /* RO REAL II UFM Customizing */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6651,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6651,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',115,NULL,NULL);
+
+            l_uhrzeit := '10:15:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 158 THEN   /* RO MCC */    
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6655,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6655,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',116,NULL,NULL);
+            
+            l_uhrzeit := '08:30:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 198 THEN   /* KZ MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',118,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',8034,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',118,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',8034,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',118,NULL,NULL);
+
+            l_uhrzeit := '20:00:00';
+            l_job_plan_id := ZB700k01.create_job(2,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_118.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',118,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',8034,NULL,NULL);
+
+            l_uhrzeit := '09:30:00';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+        END IF;
+        
+  ELSIF '~pi_einspiel_ebene' = 'PROD' THEN      
+  
+    l_mail_cc := NULL;
+    
+    IF ~pi_wws = 8 THEN   /* DE MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',151,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',2711,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',151,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',2711,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',151,NULL,NULL);
+
+            l_uhrzeit := '14:30:00';
+            l_mail_to := 'metrosystemsde-ufmdemccchecks@metrosystems.net';          
+            l_job_plan_id := ZB700k01.create_job(2,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_151.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',151,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',2711,NULL,NULL);
+
+            l_uhrzeit := '07:10:00';
+            l_mail_to := 'metrosystemsde-ufmstore-bestelldatende@metrosystems.net';         
+            l_job_plan_id := ZB700k01.create_job(4,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',151,NULL,NULL);
+            
+
+    ELSIF ~pi_wws = 22 THEN   /* RU Real */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',113,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',5701,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',113,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',5701,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',113,NULL,NULL);
+
+            l_uhrzeit := '10:00:00';
+            l_mail_to := 'metrosystemsde-ufmrurealchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+
+    ELSIF ~pi_wws = 28 THEN   /* RU MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',113,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',4711,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',113,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',4711,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',113,NULL,NULL);
+
+            l_uhrzeit := '12:15:00';
+            l_mail_to := 'metrosystemsde-ufmanalyisru118@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(1,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_118.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',118,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',4711,NULL,NULL);
+
+            l_uhrzeit := '12:15:00';
+            l_mail_to := 'metrosystemsde-ufmanalyisru118@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(1,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_119.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',119,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',4711,NULL,NULL);
+
+            l_uhrzeit := '12:15:00';
+            l_mail_to := 'metrosystemsde-ufmanalyisru@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(2,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_113.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',113,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',4711,NULL,NULL);
+
+            l_uhrzeit := '12:15:00';
+            l_mail_to := 'metrosystemsde-ufmanalyisru@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(2,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_116.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',116,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',4711,NULL,NULL);
+            
+            l_uhrzeit := '10:00:00';
+            l_mail_to := 'metrosystemsde-ufmrumccchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 32 THEN   /* PL Real */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',5087,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',5087,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',115,NULL,NULL);
+
+            l_uhrzeit := '09:15:00';
+            l_mail_to := 'metrosystemsde-ufmplrealchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 38 THEN   /* PL MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',5089,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',5089,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',115,NULL,NULL);
+
+            l_uhrzeit := '09:15:00';
+            l_mail_to := 'metrosystemsde-ufmplmccchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 48 THEN   /* HU MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6662,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6662,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',116,NULL,NULL);
+
+            l_uhrzeit := '12:00:00';
+            l_mail_to := 'metrosystemsde-ufmhumccchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 58 THEN   /* PT MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6661,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6661,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',116,NULL,NULL);
+
+            l_uhrzeit := '12:00:00';
+            l_mail_to := 'metrosystemsde-ufmptmccchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 108 THEN   /* ES MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6657,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6657,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',115,NULL,NULL);
+
+            l_uhrzeit := '12:00:00';
+            l_mail_to := 'metrosystemsde-ufmtrrealchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 112 THEN   /* TR Real */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',5571,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',5571,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',116,NULL,NULL);
+
+            l_uhrzeit := '12:00:00';
+            l_mail_to := 'metrosystemsde-ufmtrrealchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 118 THEN   /* TR MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',5570,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',5570,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',116,NULL,NULL);
+
+            l_uhrzeit := '12:00:00';
+            l_mail_to := 'metrosystemsde-ufmtrmccchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 152 THEN   /* RO Real */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6654,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6654,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',115,NULL,NULL);
+
+            l_uhrzeit := '10:15:00';
+            l_mail_to := 'metrosystemsde-ufmrorealchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 155 THEN   /* RO REAL II UFM Customizing */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6651,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',115,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6651,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',115,NULL,NULL);
+
+            l_uhrzeit := '10:15:00';
+            l_mail_to := 'metrosystemsde-ufmrorealchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 158 THEN   /* RO MCC */    
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',6655,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',116,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',6655,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',116,NULL,NULL);
+
+            l_uhrzeit := '08:30:00';
+            l_mail_to := 'metrosystemsde-ufmromccchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 168 THEN   /* UA MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',118,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',7530,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',118,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',7530,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',118,NULL,NULL);
+
+            l_uhrzeit := '09:30:00';
+            l_mail_to := 'metrosystemsde-ufmuamccchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+    ELSIF ~pi_wws = 198 THEN   /* KZ MCC */
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (1,1,'PUAR','N',118,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (2,1,'HIER_LFD','N',8034,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (3,2,'PUAR','N',118,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (4,2,'HIER_LFD','N',8034,NULL,NULL);
+            Insert into ZB_T_JOB_DEFINITION_PARAMS (JOB_DEFINITION_PARAMS_ID,JOB_DEFINITION_ID,PARAM_NAME,PARAM_TYPE,PARAM_VALUE_N,PARAM_VALUE_C,PARAM_VALUE_D) values (5,4,'PUAR','N',118,NULL,NULL);
+
+            l_uhrzeit := '20:00:00';
+            l_mail_to := 'metrosystemsde-ufmkzmccchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(2,l_uhrzeit,1,1,1,1,1,1,1,l_mail_to,l_mail_cc,1,'UFM_ordered_boxes_CSV_118.csv',to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'PUAR','N',118,NULL,NULL);
+            l_job_plan_params_id := ZB700k01.create_job_param(l_job_plan_id,'HIER_LFD','N',8034,NULL,NULL);
+
+            l_uhrzeit := '09:30:00';
+            l_mail_to := 'metrosystemsde-ufmkzmccchecks@metrosystems.net';
+            l_job_plan_id := ZB700k01.create_job(3,l_uhrzeit,1,1,1,1,1,0,0,l_mail_to,l_mail_cc,0,null,to_date(l_datum || ' ' || l_uhrzeit,'DD.MM.YYYY HH24:MI:SS') );
+        END IF;
+  
+    END IF;         
+END IF;
+
+
+
+DBMS_OUTPUT.PUT_LINE(' Define the missing job definition params');
+add_job_definition_params(1,1,'PUAR'    ,'N',0,NULL,NULL);
+add_job_definition_params(2,1,'HIER_LFD','N',0,NULL,NULL);
+add_job_definition_params(3,2,'PUAR'    ,'N',0,NULL,NULL);
+add_job_definition_params(4,2,'HIER_LFD','N',0,NULL,NULL);
+add_job_definition_params(5,4,'PUAR'    ,'N',0,NULL,NULL);
+add_job_definition_params(6,5,'PLATFORM','N',0,NULL,NULL);
+add_job_definition_params(7,6,'PLATFORM','N',0,NULL,NULL);
+add_job_definition_params(8,6,'PAST_DAYS','N',1,NULL,NULL);
+add_job_definition_params(9,7,'PUAR'    ,'N',0,NULL,NULL);
+add_job_definition_params(10,8,'PLATFORM','N', 0, NULL,NULL);
+add_job_definition_params(11,9,'PUAR','N', 0, NULL,NULL);
+add_job_definition_params(12,9,'DelDay1_2_flag','N', 1, NULL,NULL);
+add_job_definition_params(13,11,'PUAR','N', 0, NULL,NULL);
+add_job_definition_params(14,13,'PUAR','N', 0, NULL,NULL);
+add_job_definition_params(15,14,'PUAR','N', 0, NULL,NULL);
+add_job_definition_params(16,15,'PUAR','N', 0, NULL,NULL);
+add_job_definition_params(17,15,'DAYS','N', 0, NULL,NULL);
+add_job_definition_params(18,16,'PUAR','N', 0, NULL,NULL);
+add_job_definition_params(19,17,'COT','C', 0, NULL,NULL);
+add_job_definition_params(20,17,'PORT','C', 0, NULL,NULL);
+add_job_definition_params(21,17,'PROJEKT','C', 0, NULL,NULL);
+add_job_definition_params(22,18,'DAYS','N',0,NULL,NULL); -- Added for UFM-925
+add_job_definition_params(23,18,'PUAR','N',0,NULL,NULL); -- Added for UFM-925
+add_job_definition_params(24,18,'PROJEKT','N',0,NULL,NULL); -- Added for UFM-925
+add_job_definition_params(25,19,'PUAR','N',0,NULL,NULL); -- Added for UFM-1055
+add_job_definition_params(26,20,'DAYS','N',0,NULL,NULL); -- Added for UFM-1056
+add_job_definition_params(27,20,'PUAR','N',0,NULL,NULL); -- Added for UFM-1056
+
+
+UPDATE zb_t_job_plan_params
+SET param_type     ='C',
+  param_value_c    =param_value_n,
+  param_value_n    =0
+WHERE job_plan_id IN
+  (SELECT job_plan_id FROM zb_t_job_plan WHERE job_definition_id = 9
+  )
+AND PARAM_NAME='PUAR'
+AND param_type     ='N';
+
+UPDATE zb_t_job_definition_params
+SET param_type        ='C'
+WHERE param_name      ='PUAR'
+AND job_definition_id = 9
+AND param_type        ='N';
+
+
+commit;
+EXCEPTION 
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('ERROR during installation of jobs!  '||sqlerrm);
+        --ROLLBACK;
+END;
+/
+
+set define &
+
+PROMPT 'Job definition completed'                                                           
+

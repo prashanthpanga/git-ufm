@@ -1,0 +1,65 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_WHITELIST_SUPPLIER.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_WHITELIST_SUPPLIER
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 06.04.2020  22.1.002   Kalyan           create ZB_WHITELIST_SUPPLIER
+
+DECLARE
+    seq_exists BOOLEAN ;
+    table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+	 seq_exists := FALSE;
+		 
+		FOR i IN (SELECT 1 FROM user_sequences WHERE sequence_name = 'ZB_WHITELIST_SUPP_SEQ' )   LOOP
+			seq_exists := TRUE;
+		END LOOP;
+		
+		IF seq_exists=FALSE THEN
+							EXECUTE IMMEDIATE '
+							  CREATE SEQUENCE ZB_WHITELIST_SUPP_SEQ
+							  INCREMENT BY 1
+							  START WITH 1
+							  MINVALUE 1
+							  MAXVALUE 999999999999999999999999999
+							  NOCYCLE
+							  NOORDER
+							  CACHE 20
+							';
+		
+		END IF;
+
+
+    table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_WHITELIST_SUPPLIER' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+		CREATE TABLE ZB_WHITELIST_SUPPLIER 
+	(	ID	NUMBER(19)	DEFAULT ZB_WHITELIST_SUPP_SEQ.NEXTVAL,
+		LIEF_NR			NUMBER(5,0),
+		EKSG			NUMBER(3,0),
+		SUPP_NAME		VARCHAR2(255),	
+		ERST_PERS_NR	VARCHAR2(12),	
+		ERST_DAT		DATE,
+		AEND_PERS_NR	VARCHAR2(12),
+		LETZ_AEND_DAT	DATE,
+		CONSTRAINT 		UK_WHITELIST_SUPP PRIMARY KEY (LIEF_NR, EKSG)  
+)
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+  END;
+
+/

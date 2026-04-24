@@ -1,0 +1,47 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_temp_ufm_art_dc.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  zb_temp_ufm_art_dc
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 10.05.2016  16.2.000   BSR             1EGT211384-new parameter for shifting OPL on Saturday 
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_TEMP_UFM_ART_DC' AND column_name = 'ERSTE_ZWEITE_LIEF_KZ') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_TEMP_UFM_ART_DC ADD ERSTE_ZWEITE_LIEF_KZ NUMBER(1)';
+		 END IF;
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_TEMP_UFM_ART_DC' AND column_name = 'LIEFER_DAT') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_TEMP_UFM_ART_DC ADD LIEFER_DAT DATE';
+    END IF;
+
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_TEMP_UFM_ART_DC' AND column_name = 'BESTELL_TYP') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_TEMP_UFM_ART_DC ADD BESTELL_TYP VARCHAR2(4 CHAR)';
+    END IF;
+	
+END;
+/
+

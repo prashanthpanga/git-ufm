@@ -1,0 +1,44 @@
+<html>
+<wicket:head>
+	<script type="text/javascript">
+		
+	</script>
+</wicket:head>
+<body>
+	<wicket:extend>
+		<form wicket:id="YellowForm">
+		
+			<div wicket:id="wmc" >
+				<table class="menutable">
+					<tr>
+						<th><span><wicket:message key="searchartno"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModalArtNo"><span wicket:id="artNo"></span></a></td>
+						
+						<th><span><wicket:message key="lsubsysArtNr"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModalSubsys"><span wicket:id="subsys"></span></a></td>
+							
+						<th><span><wicket:message key="dsdSupNo"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModelSNo"><span wicket:id="SNo"></span></a></td>
+						
+						<th><span><wicket:message key="omDc"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModelDC"><span wicket:id="DC"></span></a></td>
+						
+						<th><span><wicket:message key="omStId"></wicket:message></span></th>	
+						<td class="minwidth1_5em" style="max-width: 10.5em; overflow: hidden;"><a style="width:10px;" wicket:id="showModelSId"><span wicket:id="storeId"></span></a></td> 
+											
+						<th><span><wicket:message key="artInfo.orderDay"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModalOrderDay"><span wicket:id="orderDay"></span></a></td>
+									
+						<th><span><wicket:message key="lDeliveryDay"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModalDelDayFrom"><span wicket:id="delDayFrom"></span></a></td>
+																
+						<!-- <td class="minwidth1_5em bordernone"><a href="#" wicket:id="additionalFilter">
+						<img src="./img/icons/filter_data.png" width="20" height="17"/></a></td> -->
+						
+					</tr>
+				</table>
+			</div>
+		</form>
+	</wicket:extend>
+</body>
+</html>

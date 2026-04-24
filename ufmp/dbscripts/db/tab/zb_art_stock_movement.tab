@@ -1,0 +1,127 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script zb_art_stock_movement.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_ART_STOCK_MOVEMENT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 07.07.2015  15.1.2000   BSR          	1EGT209132 - New Stock info screen per article
+
+DECLARE
+    table_exists BOOLEAN ;
+BEGIN
+     table_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_ART_STOCK_MOVEMENT' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+						EXECUTE IMMEDIATE '
+						CREATE TABLE ZB_ART_STOCK_MOVEMENT(
+							  ID  NUMBER
+							, ZASM_OPERATION                   CHAR(9)               
+							, ZASM_ORACLE_USER                 VARCHAR2(30)          
+							, ZASM_DATETIME                    DATE                  
+							, ZASM_APPLN                      VARCHAR2(35)
+
+							--article info 
+							, ART_NR   NUMBER(7,0) 
+							,VAR   NUMBER(3,0) 
+							,GEBI_NR   NUMBER(3,0)
+							,PROJEKTARTIKEL_XD_ID   NUMBER(19,0) 
+							,SUBSYS_ART_NR   NUMBER(19,0)
+							,PROJEKT_XD_ID   NUMBER(19,0)
+							,EKSG_XD_ID   NUMBER(19,0) 
+							,ERST_PERS_NR   VARCHAR2(36) 
+							,ERST_DAT   DATE 
+							,AEND_PERS_NR   VARCHAR2(36) 
+							,LETZ_AEND_DAT   DATE 
+
+							-- Order info 
+							,ORDER_TID NUMBER(19,0) 
+							,BESTELL_NR  NUMBER(19,0) 
+							,BESTELL_TYP   VARCHAR2(12)
+							,BESTELL_DAT   DATE
+							,LIEFER_DAT   DATE
+							,LIEF_NR   NUMBER(5,0)
+							,LAGER_LIEF_NR   NUMBER(5,0)
+							,HIER_LFD   NUMBER(7,0)
+
+							,BESTELL_MENGE   NUMBER(11,2)
+							,EK_PREIS_EUR   NUMBER(20,4)
+							,LIEFER_MENGE   NUMBER(11,2)
+							,VERTEILTE_MENGE   NUMBER(11,2)
+							,ARTIKEL_STATUS   VARCHAR2(30)   
+							-- Distribution info 
+							,DIST_TID   NUMBER(19,0) 
+							,SOLL_MENGE_1   NUMBER(11,2)
+							,AKT_MENGE_1   NUMBER(11,2)
+							,MARKT_BESTELL_POS_1            NUMBER(19,0)
+							,MARKT_BESTELL_NR_1             NUMBER(19,0)
+							,STATUS                         VARCHAR2(30)
+							,STATUS_EXPORT_STORE            VARCHAR2(30)
+							,STATUS_EXPORT_MDLS             VARCHAR2(30)
+							,WA_MENGE                       NUMBER(11,2)
+							,WA_BOX                         NUMBER(11,2)
+							,WE_MENGE                       NUMBER(11,2)
+							,WE_BOX                         NUMBER(11,2)    
+							) 	';
+	
+		execute immediate  'create or replace public synonym zb_art_stock_movement for zb_art_stock_movement' ;                            							
+     else 
+     execute immediate  'create or replace public synonym zb_art_stock_movement for zb_art_stock_movement' ;                            
+    
+    END IF;
+END;
+/
+
+DECLARE
+    col_exists BOOLEAN ;
+BEGIN
+     col_exists := FALSE;
+     
+     for i in ( select 1 from user_tab_columns where 1=1
+                and table_name='ZB_ART_STOCK_MOVEMENT' 
+                and  column_name='MDLS_QTY'
+                and data_type='NUMBER'
+                and char_length=0 
+                
+                ) loop
+                
+                col_exists := true;
+                
+                end loop;
+    if (  col_exists =FALSE ) THEN
+    execute immediate ' alter table zb_art_stock_movement add ( mdls_qty      NUMBER(11,2)  )';
+    end if;              
+END;
+/     
+
+
+DECLARE
+    col_exists BOOLEAN ;
+BEGIN
+     col_exists := FALSE;
+     
+     for i in ( select 1 from user_tab_columns where 1=1
+                and table_name='ZB_ART_STOCK_MOVEMENT' 
+                and  column_name='MDLS_BOX_QTY'
+                and data_type='NUMBER'
+                and char_length=0 
+                
+                ) loop
+                
+                col_exists := true;
+                
+                end loop;
+    if (  col_exists =FALSE ) THEN
+    execute immediate ' alter table zb_art_stock_movement add ( mdls_box_qty  NUMBER(11,2)  )';
+    end if;              
+END;
+/     
+

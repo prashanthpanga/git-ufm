@@ -1,0 +1,39 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_UPLOAD_ERROR_LOG.tab - ZB_UPLOAD_ERROR_LOG table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 15.03.2016  16.1.200       Venkat         1EGT211102-Enhancement_of_UFM_File_Upload_Stock_Process
+
+DECLARE
+    column_exists BOOLEAN := FALSE;
+BEGIN
+    FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_UPLOAD_ERROR_LOG' AND column_name = 'PROCESS_TYPE') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_ERROR_LOG ADD PROCESS_TYPE NUMBER(2)';
+		
+	column_exists := false;	
+	FOR i IN (SELECT 1 FROM user_tab_columns WHERE table_name = 'ZB_UPLOAD_ERROR_LOG' AND column_name = 'LAGER_LIEF_NR') 
+    LOOP
+        column_exists := TRUE;
+    END LOOP;
+    
+    IF NOT column_exists THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ZB_UPLOAD_ERROR_LOG ADD LAGER_LIEF_NR  NUMBER(5)';
+    END IF;
+	
+	  END IF;
+
+END;
+/
+

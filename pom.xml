@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>de.mgi.mms</groupId>
+    <artifactId>components</artifactId>
+    <version>15</version>
+  </parent>
+  <groupId>de.mgi.mms.ufm2</groupId>
+  <artifactId>ufm2</artifactId>
+  <packaging>pom</packaging>
+  <version>26.1.001.003-SNAPSHOT</version>
+  <name>UFM2 Component Group</name>
+  
+  
+  
+  <build>
+  	<plugins>
+  	<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-eclipse-plugin</artifactId>
+				<version>2.5.1</version>
+				<configuration>
+					<addVersionToProjectName>false</addVersionToProjectName>
+				</configuration>
+			</plugin>
+   </plugins>			
+  </build>
+  
+  <modules>
+  	<!--<module>comet.fw</module>
+  	<module>comet.oaw</module>
+  	<module>ufm2.build</module>
+    <module>ufm2.persistence</module>
+    <module>ufm2.business</module> 
+	<module>ufm2.presentation</module>
+	-->	
+	<module>ufm2.build</module>
+    <module>ufm2.reporting</module>
+	<module>ufm2.ear</module>
+  </modules>
+  
+  <properties>
+        <gengoal>generatex-sources</gengoal>
+        
+        <!-- IE8  -->
+        <richfaces.version>3.3.3.FINAL</richfaces.version>
+        
+        <!-- IE6/FF -->
+        <!--  
+        <richfaces.version>3.3.0.GA</richfaces.version>
+        -->
+		<tomahawk.version>1.1.8</tomahawk.version>
+		<myfaces.version>1.2.5</myfaces.version>
+  </properties>
+
+  <repositories>
+    <repository>
+      <id>eclipse-releases</id>
+      <name>Eclipse Releases</name>
+      <url>https://repo.eclipse.org/content/repositories/releases/</url>
+    </repository>
+  </repositories>
+
+
+ 
+  
+  <profiles>
+    <profile>
+      <id>generate</id>
+      <properties>
+        <gengoal>process-resources</gengoal>
+      </properties>
+    </profile>
+  </profiles>
+
+  <scm>
+    <connection>scm:svn:https://home.subversion.metrosystems.net:8089/svn/mms/tags/ufm2-19.3.000.005</connection>
+    <developerConnection>scm:svn:https://home.subversion.metrosystems.net:8089/svn/mms/tags/ufm2-19.3.000.005</developerConnection>
+    <url>https://home.subversion.metrosystems.net:8089/svn/mms/tags/ufm2-19.3.000.005</url>
+  </scm>
+</project>

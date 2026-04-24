@@ -1,0 +1,38 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_PRICE_GROUP_ID_SEQ.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating sequnce  ZB_PRICE_GROUP_ID_SEQ
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 07.07.2015  15.1.2000   BSR          	1EGT209132 - New Stock info screen per article
+
+DECLARE
+    seq_exists BOOLEAN ;
+BEGIN
+     seq_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_sequences WHERE sequence_name = 'ZB_PRICE_GROUP_ID_SEQ' )   LOOP
+        seq_exists := TRUE;
+    END LOOP;
+    
+    IF seq_exists=FALSE THEN
+						EXECUTE IMMEDIATE '
+						  CREATE SEQUENCE ZB_PRICE_GROUP_ID_SEQ
+						  INCREMENT BY 1
+						  START WITH 1
+						  MINVALUE 1
+						  MAXVALUE 999999999999999999999999999
+						  NOCYCLE
+						  NOORDER
+						  CACHE 20
+						';
+	
+    END IF;
+END;
+/
+

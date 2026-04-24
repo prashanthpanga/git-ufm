@@ -1,0 +1,53 @@
+<html>
+<head>
+</head>
+
+<wicket:panel>
+  <div class="tabPanelBody">
+		<form wicket:id="DelDayDCTabForm">			
+			<div wicket:id="mainwmc">	
+			  <p align="left">&nbsp;</p>			
+		    <table class="ufmTable" width="70%" id="DeldayDctable">		
+		        
+			    <thead>
+			      <tr>
+			      	<th rowspan="3"><a href="" wicket:id="OrderDCNumberLink" class="tableheaderlink"> <span><wicket:message key="orderDcNumber"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="OrderDCNameLink" class="tableheaderlink"> <span><wicket:message key="orderDCName"/></span> </a></th>	
+			       	<th rowspan="3"><a href="" wicket:id="DeldayDCNumberLink" class="tableheaderlink"> <span><wicket:message key="deliveryDayDCNumber"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="DeldayDCNameLink" class="tableheaderlink"> <span><wicket:message key="deliveryDayDCName"/></span> </a></th>	
+			       	<th rowspan="3"><a href="" wicket:id="comsuppNumberLink" class="tableheaderlink"> <span><wicket:message key="commericalSupplierNumber"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="comsuppNameLink" class="tableheaderlink"> <span><wicket:message key="commericalSupplierName"/></span> </a></th>		       				     		       				     		       				     		       				     	
+			       	<th rowspan="3"><a href="" wicket:id="DCDeleteLink" class="tableheaderlink"> <span><wicket:message key="delete"/></span> </a></th>
+			     	</tr>
+			    </thead>			   
+					<tfoot>
+						<tr>
+				  		<td colspan="12"> <div wicket:id="pager"> </div></td>
+				  	</tr>    
+			    </tfoot>			    
+			    
+					<tbody wicket:id="DelDayDCReportsTable">
+					     <tr wicket:id="wmc">
+					       <td><span wicket:id="orddayDcNumber"/></td>
+					       <td><span wicket:id="orddayDccName"/></td>
+					       <td><span wicket:id="deldayDcNumber"/></td>
+					       <td><span wicket:id="deldayDccName"/></td>
+					       <td><span wicket:id="comsuppNumber"/></td>
+					       <td><span wicket:id="comsuppName"/></td>
+			    
+					       <td> <a href="#" wicket:id="DelButton"><img src="./img/icons/rec_delete.png" /></a></td>					       
+					     </tr>		 
+					</tbody>
+		   	</table>
+
+		   	<table class="ufmTable" width="70%">
+		   	  <tr>
+		   	    <td align="RIGHT"> <a href="#" wicket:id="AddDC"><img type="image"  src="./img/icons/edit_add.png" /> </a></td>  		   	     
+		   	  </tr>
+		   	</table>		   			   		          		   							  
+		   	</div>
+			<div wicket:id="modal"></div>
+		</form>
+	</div>
+	</wicket:panel>
+</html>

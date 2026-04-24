@@ -1,0 +1,98 @@
+create or replace
+PACKAGE zb100k01
+IS
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+
+
+  c_status        varchar2(30) default 'EXP';
+  c_bestellType   varchar2(30) default 'STOC';
+
+  TYPE t_mdls_rec IS RECORD (
+    lief            VARCHAR2 (5),
+    dc              VARCHAR2 (5),
+    art             VARCHAR2 (7),
+    var             VARCHAR2 (3),
+    gebi            VARCHAR2 (3),
+    bestell         VARCHAR2 (10),
+    SIGN            VARCHAR2 (1),
+    menge           VARCHAR2 (11),
+    corr_menge      VARCHAR2 (11),
+    corr_typ        VARCHAR2 (1),
+    markt_bestell   VARCHAR2 (12),
+    markt           VARCHAR2 (7),
+    flag            VARCHAR2 (1),
+    box           VARCHAR2 (11),
+    DELIVERY_INDICATOR varchar2(1),
+    supplier      VARCHAR2(5),
+    price         VARCHAR2(20),
+    delivery_date VARCHAR2(100),
+    line_length       VARCHAR2(2000) );
+   --
+   -- Export data to MMS-TD
+   --
+   FUNCTION export_to_td( pi_daten_kenn          IN NUMBER
+                        , pi_sub_kenn            IN NUMBER
+                        , pi_trans_dat           IN DATE      DEFAULT NULL
+                        ) RETURN VARCHAR2
+   ;
+   --
+   -- Import data from MMW-TD
+   --
+   FUNCTION import_from_td( pi_daten_kenn          IN NUMBER
+                          , pi_sub_kenn            IN NUMBER
+                          , pi_c02_name            IN VARCHAR2                          
+                          , pi_trans_dat           IN DATE      DEFAULT NULL
+                          ) RETURN VARCHAR2
+   ;
+   --
+   -- Create Export-Statement
+   --
+   PROCEDURE create_select( pi_db_link           IN     VARCHAR2
+                          , pi_trans_dat         IN     DATE
+                          , pi_trans_nr          IN     NUMBER
+                          , pi_daten_kenn        IN     NUMBER
+                          , pi_sub_kenn          IN     NUMBER
+                          , pi_hier_lfd          IN     NUMBER
+                          , po_dyn_select        IN OUT LONG
+                          , po_rc                IN OUT VARCHAR2
+                          )
+   ;
+   --
+   -- Create Import-Statement
+   --
+   PROCEDURE create_insert( pi_db_link           IN     VARCHAR2
+                          , pi_trans_dat         IN     DATE
+                          , pi_trans_nr          IN     VARCHAR2
+                          , pi_daten_kenn        IN     NUMBER
+                          , pi_sub_kenn          IN     NUMBER
+                          , pi_hier_lfd          IN     NUMBER
+                          , pi_bkz_workload      IN     VARCHAR2                          
+                          , po_dyn_insert        IN OUT LONG
+                          , po_rc                IN OUT VARCHAR2
+                          )
+   ;
+
+   --
+   -- Import data from MDLS
+   --
+   FUNCTION import_from_mdls(  pi_filename IN VARCHAR2
+                             , pi_datum            IN DATE DEFAULT SYSDATE
+                            ) RETURN VARCHAR2
+   ;
+   --
+   --
+   -- Export data to GMS
+   --
+   FUNCTION export_to_gms RETURN VARCHAR2
+   ;
+   --
+   FUNCTION os_resend ( pi_stichtag        DATE   DEFAULT SYSDATE
+                   , pi_store_hier_lfd             NUMBER DEFAULT NULL
+                   ) RETURN VARCHAR2
+	 ;
+	 --
+	PROCEDURE checkUFMStock; 
+    PROCEDURE updateDelDay(p_bestell_nr     NUMBER,p_lief_dat Date,p_dc number);
+END; -- ZB100K01
+/

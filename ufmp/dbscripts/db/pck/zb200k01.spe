@@ -1,0 +1,94 @@
+CREATE OR REPLACE PACKAGE ZB200K01
+  IS
+--
+TYPE ftList IS TABLE OF DATE INDEX BY BINARY_INTEGER;
+
+   FUNCTION artikel_orderschema
+     ( pi_ART_NR        IN  zb_best_schema_artikel_xd.art_nr%TYPE,  -- Artikelnummer
+        pi_VAR_NR       IN  zb_best_schema_artikel_xd.var%TYPE,     -- Variantnummer
+        pi_GEBI         IN  zb_best_schema_artikel_xd.gebi_nr%TYPE, -- Gebindenummer
+        pi_EKSG_ID      IN  zb_best_schema_grp_XD.eksg_xd_id%TYPE,  -- id von ZB_EKSG_XD
+        pi_VL_ID        IN  zb_best_schema_grp_vl_xd.vl_id %TYPE,   -- id von ZB_VL
+        pd_GUELTIG_AB   IN  ZB_PROJEKTARTIKEL_XD.gueltig_ab%TYPE,   -- zu pruefende gueltig ab
+        pd_GUELTIG_BIS  IN  ZB_PROJEKTARTIKEL_XD.gueltig_bis%TYPE,  -- zu pruefende gueltig bis
+        pi_parameter_id IN  ZB_T_TEMP_PARAMETER.parameter_id%TYPE,  -- id von Parametertabelle fuer Logeintraege
+        po_errm IN OUT VARCHAR2                                     -- Fehlermeldung
+        )
+   RETURN  NUMBER;
+
+   FUNCTION  best_sch_fuer_kopie(
+      pi_quell_id     IN       zb_projekte_XD.projekt_XD_id%TYPE,   -- Quell Projekt Id
+      pd_proj_start   IN       zb_projekte_XD.zeitr_von%TYPE,       -- Projektstart Kopie
+      pd_proj_ende    IN       zb_projekte_XD.zeitr_bis%TYPE    ,   -- Projektende Kopie
+      pi_eksg_xd_id   IN       zb_projekte_xd.eksg_xd_id%TYPE,      -- id aus zb_eksg
+      pi_parameter_id IN ZB_T_TEMP_PARAMETER.parameter_id%TYPE,     -- id von Parametertabelle fuer Logeintraege
+      po_errm         OUT      VARCHAR2                             -- Fehlermeldung
+   )
+   RETURN NUMBER;
+
+   FUNCTION feiertag(
+            pi_ART_NR       IN zb_best_schema_artikel_xd.art_nr%TYPE,       -- Artikelnummer
+            pi_VAR_NR       IN zb_best_schema_artikel_xd.var%TYPE,          -- Variantnummer
+            pi_GEBI         IN zb_best_schema_artikel_xd.gebi_nr%TYPE,      -- Gebindenummer
+            pi_VL_ID        IN zb_best_schema_grp_vl_xd.vl_id %TYPE,        -- id von ZB_VL
+            pi_parameter_id IN ZB_T_TEMP_PARAMETER.parameter_id%TYPE,       -- id von Parametertabelle fuer Logeintraege
+            pd_start        IN DATE,
+            pd_ende         IN DATE,
+            po_errm         OUT VARCHAR2)
+   RETURN NUMBER;
+
+   PROCEDURE schreibe_temp_param(
+       pi_tabellen_id   IN  zb_t_temp_parameter.tabellen_id%TYPE,
+       pi_int_param_1   IN  zb_t_temp_parameter.int_param_1%TYPE,
+       pi_int_param_2   IN  zb_t_temp_parameter.int_param_2%TYPE,
+       pi_int_param_3   IN  zb_t_temp_parameter.int_param_3%TYPE,
+       pi_int_param_4   IN  zb_t_temp_parameter.int_param_4%TYPE,
+       pd_dat_param_1   IN  zb_t_temp_parameter.dat_param_2%TYPE,
+       pd_dat_param_2   IN  zb_t_temp_parameter.dat_param_2%TYPE,
+       pd_var_param_1   IN  zb_t_temp_parameter.varchar_param_1%TYPE);
+
+   FUNCTION artikel_feiertag
+     (  pi_ART_NR       IN  zb_best_schema_artikel_xd.art_nr%TYPE,  -- Artikelnummer
+        pi_VAR_NR       IN  zb_best_schema_artikel_xd.var%TYPE,     -- Variantnummer
+        pi_GEBI         IN  zb_best_schema_artikel_xd.gebi_nr%TYPE, -- Gebindenummer
+        pi_EKSG_ID      IN  zb_best_schema_grp_XD.eksg_xd_id%TYPE,  -- EKSG
+        pi_VL_ID        IN  zb_best_schema_grp_vl_xd.vl_id %TYPE,   -- id von ZB_VL
+        pd_GUELTIG_AB   IN  ZB_PROJEKTARTIKEL_XD.gueltig_ab%TYPE,   -- Beginn Pruefungszeitraum
+        pd_GUELTIG_BIS  IN  ZB_PROJEKTARTIKEL_XD.gueltig_bis%TYPE,  -- Ende Pruefungszeitraum
+        pi_parameter_id IN  ZB_T_TEMP_PARAMETER.parameter_id%TYPE,  -- id von Parametertabelle fuer Logeintraege
+        po_errm         IN  OUT VARCHAR2
+        )
+   RETURN  NUMBER;
+
+
+
+   FUNCTION projekt_feiertag(
+          pi_projekt_id     IN  zb_projekte_xd.projekt_xd_id%TYPE,          -- id des Projekts
+          pi_parameter_id   IN  ZB_T_TEMP_PARAMETER.parameter_id%TYPE,      -- id von Parametertabelle fuer Logeintraege
+          po_errm           IN  OUT VARCHAR2                                -- Fehlermeldung
+        )
+   RETURN  NUMBER;
+
+    ------------------------------------------------------------------------------------
+   FUNCTION feiertag_liste(
+           pv_ftliste   IN OUT  ftList,     -- List von Feiertagen
+           pd_start     IN      DATE,       -- Beginn Suchzeitraum
+           pd_ende      IN      DATE,       -- Ende Suchzeitraum
+           po_errm      OUT     VARCHAR2)   -- Fehlermeldung
+   RETURN NUMBER;
+   ------------------------------------------------------------------------------------
+
+   PROCEDURE checkOrderLiefertage(
+          best_schema_bez   IN  zb_best_schema_xd.best_schema_bez%TYPE,
+          a_ftList          IN  ftList,
+          order_tag         IN  DATE,
+          pi_parameter_id   IN  ZB_T_TEMP_PARAMETER.parameter_id%TYPE     -- id von Parametertabelle fuer Logeintraege
+         );
+   ------------------------------------------------------------------------------------
+   FUNCTION verschiebe_liefertag(
+           pd_liefer_tag    IN OUT  DATE,
+           pi_verschiebung  IN      NUMBER,
+           po_errm          OUT     VARCHAR2)
+   RETURN NUMBER;
+END; -- Package spec
+/

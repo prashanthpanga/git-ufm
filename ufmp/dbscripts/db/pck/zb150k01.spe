@@ -1,0 +1,545 @@
+CREATE OR REPLACE
+PACKAGE zb150k01
+IS
+/* ==============================================================================================================================
+Module: ZB150K01             
+---------------------------------------------------------------------------------------------------------------------------------
+Date        Version         Author      Change Source           Description  
+            (Rel.Index)                 (demand/defect/IM 
+                                        Number)
+---------------------------------------------------------------------------------------------------------------------------------
+05.01.2015  15.1.000        B.Oprea     1EGT187032              Implementation of re-ordering process in UFM (Nachbesteller)
+17.12.2014  14.2.400.3      B.Oprea                             Reverting changes for 1EGT155780
+08.12.2014  14.2.400.1      G.Ionete    IM21289672              PROBLEM TICKET - On TR_MCC didn?t transfer in MDLS all prices updated:
+                            BSR                                 - modify zb150k01.bod:
+                                                                        create type exp_ord_tab, 
+                                                                        fetch coursor c_tmp_exp BULK COLLECT                                                                
+10.12.2014  14.2.200.2      GI, BSR     IM21287079              Export to TD for MDLS is long running:
+                                                                - modify  zb150k01.get_dyn_cursor_for_orders to improve performance
+                                                                (SQL-s for STAS records)      
+10.09.2014  14.2.200.1      PSN         IM21194421              PROBLEM TICKET - UFM - Change of the export process 
+                            G.Ionete                            Export to MDLS and export to store should run in parallel:
+                                                                - modify zb150k01.bod, create procedure unblock_store_exp: 
+                                                                set store status to vorbereitet (1) after MDLS status beendet (3)
+22.10.2014  14.2.400.1      B.Oprea     1EGT155780              UFM Process exclude not operative stores (such as MMS DC, Siebel etc)
+                                                                    Replaced rt_bkz2 with zb_rt_bkz2_view
+10.11.2015  15.2.000        Prem								  Betty changes
+--* 	Changes for 212000 
+--* 	Temp commit for 212000 
+*/
+   k_debug                        BOOLEAN := FALSE;
+
+    ---20120420:BSR
+    c_STAS varchar2(10) default  'STAS';
+	c_STOC varchar2(10) default  'STOC';
+    c_PRED varchar2(10) default  'PRED';
+    c_BBST varchar2(10) default  'BBST';
+    c_NEW varchar2(10) default   'NEW';
+    c_INITIAL varchar2(15) default 'INITIAL';
+    c_pack_typ varchar2(10) default 'OFF';
+    C_OBU_SO_NO        NUMBER DEFAULT 1000;
+    L_153_EMPTIES varchar2(2) := C02K01.C02P01_GET_PAR_C ('ZB','EXP_153_EMPTIES','N');
+
+    TYPE T_BEST_NR_LIST IS TABLE OF VARCHAR2(19) INDEX BY VARCHAR2(19);
+
+    TYPE T_GENERIC_CURSOR IS REF CURSOR;
+
+    TYPE T_STORE_ORDER_NR         IS RECORD
+   (
+       store_order_nr          NUMBER(13)   DEFAULT 0
+    ,  store_order_pos         NUMBER(5,0)  DEFAULT 1
+    );
+
+    TYPE T_STORE_ORDER_NR_POS         IS RECORD
+   (
+      markt_bestell_pos_1        NUMBER(5,0)    DEFAULT 1
+    , markt_bestell_pos_2        NUMBER(5,0)    DEFAULT 1
+    , markt_bestell_pos_3        NUMBER(5,0)    DEFAULT 1
+    , markt_bestell_pos_4        NUMBER(5,0)    DEFAULT 1
+    , markt_bestell_nr_1         NUMBER(13)     DEFAULT 0
+    , markt_bestell_nr_2         NUMBER(13)     DEFAULT 0
+    , markt_bestell_nr_3         NUMBER(13)     DEFAULT 0
+    , markt_bestell_nr_4         NUMBER(13)     DEFAULT 0
+    );
+
+    TYPE T_DYN_CURSOR IS RECORD
+    (    EXP_153_BBXD_RESEND     NUMBER   DEFAULT 1,
+         EXP_153_BBXD            NUMBER   DEFAULT 2,
+         EXP_153_DSD_RESEND      NUMBER   DEFAULT 3,
+         EXP_153_DSD             NUMBER   DEFAULT 4,
+         EXP_153_DSD_EMP_RESEND  NUMBER   DEFAULT 5,
+         EXP_153_DSD_EMP         NUMBER   DEFAULT 6,
+         EXP_153_BBXD_EMP_RESEND NUMBER   DEFAULT 7,
+         EXP_153_BBXD_EMP        NUMBER   DEFAULT 8,
+         EXP_153_RUSH            NUMBER   DEFAULT 11,
+         EXP_105_BBXD            NUMBER   DEFAULT 12,
+         EXP_105_RUSH            NUMBER   DEFAULT 13,
+         EXP_105_BBXD_PREDISTR   NUMBER   DEFAULT 14,
+         EXP_105_FLEX_PREDISTR   NUMBER   DEFAULT 15,
+         EXP_153_FLEX_PREDISTR   NUMBER   DEFAULT 17,
+         EXP_153_RUSH_EMP        NUMBER   DEFAULT 19,
+         EXP_153_PRED_EMP        NUMBER   DEFAULT 20,
+         EXP_153_RUSH_FARMERS    NUMBER   DEFAULT 21,
+         EXP_153_BBXD_FARMERS    NUMBER   DEFAULT 22,
+         EXP_153_PRED_FARMERS    NUMBER   DEFAULT 23,
+        ---20120403:BSR:US272
+         EXP_105_STAS            NUMBER   DEFAULT 24,
+         EXP_153_STAS            NUMBER   DEFAULT 25,
+         EXP_153_STAS_FARMERS    NUMBER   DEFAULT 26,
+         EXP_153_STAS_EMP        NUMBER   DEFAULT 27,
+         EXP_105_SSSO            NUMBER   DEFAULT 28,
+         EXP_153_SSSO            NUMBER   DEFAULT 28,
+         EXP_153_BBXD_DSD        NUMBER   DEFAULT 29
+
+
+    );
+
+   function get_bundle(pi_art NUMBER, pi_gebi NUMBER) RETURN NUMBER;
+   FUNCTION export_152_orderscheme( pi_best_schema_xd_id           NUMBER
+                               , pi_valid_from                  DATE    DEFAULT NULL
+                               , pi_valid_to                    DATE    DEFAULT NULL
+                               , pi_changing_type               NUMBER  DEFAULT NULL
+                               , pi_parameter_vl_id             NUMBER  DEFAULT -1
+                               , pi_parameter_wo_id             NUMBER  DEFAULT -1
+                               , pi_only_this_store_hier_lfd    NUMBER  DEFAULT -1
+                               ) RETURN VARCHAR2
+   ;
+
+   FUNCTION export_152_orderscheme_new( pi_best_schema_xd_id           NUMBER
+                               , pi_valid_from                  DATE    DEFAULT NULL
+                               , pi_valid_to                    DATE    DEFAULT NULL
+                               , pi_changing_type               NUMBER  DEFAULT NULL
+                               , pi_only_this_store_hier_lfd    NUMBER  DEFAULT -1
+                               , pi_handling_commit             VARCHAR2 DEFAULT 'NO'
+                               ) RETURN VARCHAR2
+   ;
+
+   --
+   FUNCTION export_153_bbxd_process ( pi_project_xd_id       NUMBER
+                            , pi_best_dat               DATE   DEFAULT NULL
+                            , pi_lief_dat               DATE   DEFAULT NULL
+                            , pi_vl_hier_lfd            NUMBER DEFAULT NULL
+                            , pi_cycle                  NUMBER DEFAULT NULL
+                            , pi_store_hier_lfd         NUMBER DEFAULT NULL
+                            , pi_eksg                   NUMBER DEFAULT NULL
+                            , pi_lief_nr                NUMBER DEFAULT NULL
+                            , pi_lager_lief_nr          NUMBER DEFAULT NULL
+                            , pi_exp_typ                NUMBER DEFAULT NULL
+                            , pi_storeGr_Id            VARCHAR2 DEFAULT NULL
+                            ) RETURN VARCHAR2
+                            ;
+   --
+   FUNCTION export_153_bbxd_process ( pi_project_xd_id      IN NUMBER
+                            , pi_best_dat           IN DATE     DEFAULT NULL
+                            , pi_lief_dat           IN DATE     DEFAULT NULL
+                            , pi_vl_hier_lfd        IN NUMBER   DEFAULT NULL
+                            , pi_cycle              IN NUMBER   DEFAULT NULL
+                            , pi_store_hier_lfd     IN NUMBER   DEFAULT NULL
+                            , pi_eksg               IN NUMBER DEFAULT NULL
+                            , pi_lief_nr            IN NUMBER DEFAULT NULL
+                            , pi_lager_lief_nr      IN NUMBER DEFAULT NULL
+                            , pi_exp_typ            IN NUMBER DEFAULT NULL
+                            , pi_export_all         IN BOOLEAN
+                            , pi_storeGr_Id            VARCHAR2 DEFAULT NULL
+                            ) RETURN VARCHAR2;
+
+   --
+   FUNCTION export_105_bbxd_process ( pi_project_xd_id       NUMBER
+                            , pi_best_dat               DATE   DEFAULT NULL
+                            , pi_lief_dat               DATE   DEFAULT NULL
+                            , pi_vl_hier_lfd            NUMBER DEFAULT NULL
+                            , pi_cycle                  NUMBER DEFAULT NULL
+                            , pi_eksg                   NUMBER DEFAULT NULL
+                            , pi_lief_nr                NUMBER DEFAULT NULL
+                            , pi_lager_lief_nr          NUMBER DEFAULT NULL
+                            , pi_exp_typ                NUMBER DEFAULT NULL
+                            , pi_storeGr_Id             VARCHAR2 DEFAULT NULL
+                            ) RETURN VARCHAR2
+                            ;
+   --
+--   FUNCTION export_105_bbxd_empties( pi_project_xd_id       NUMBER
+--                            , pi_best_dat               DATE   DEFAULT NULL
+--                            , pi_lief_dat               DATE   DEFAULT NULL
+--                            , pi_vl_hier_lfd            NUMBER DEFAULT NULL
+--                            , pi_cycle                  NUMBER DEFAULT NULL
+--                            ) RETURN VARCHAR2
+--                            ;
+   --
+   FUNCTION export_105_price_upd (pi_job_number            NUMBER DEFAULT null
+                            ) RETURN varchar2
+                            ;
+   --
+   FUNCTION export_105_preorder( pi_bestell_nr  NUMBER 
+                            , pi_mode        VARCHAR2 DEFAULT 'NEW'
+                            , flag NUMBER DEFAULT -1)
+                            RETURN VARCHAR2
+                            ;
+   FUNCTION export_105_order_changes (pi_bestell_nr NUMBER,flag Number default -1)
+                            RETURN VARCHAR2
+                            ;
+   FUNCTION export_105_rush_pred (pi_bestell_type varchar2,pi_trans_dat IN DATE DEFAULT TRUNC(SYSDATE))
+                            RETURN VARCHAR2
+                            ;
+   --
+   FUNCTION import_store_orders_from_td (pi_c02_name VARCHAR2) RETURN VARCHAR2
+                            ;
+
+FUNCTION getDeliverday(pi_OrderDay date
+                    ,pi_hier_lfd number
+                      ,pi_wo_xd_id NUMBER
+                      )
+                      RETURN NUMBER;
+
+
+
+    FUNCTION GET_DELIVERY_DAY_DC( PI_DELIVERY_STORE IN DATE DEFAULT sysdate )
+                                                         RETURN DATE ;
+
+
+    --
+   FUNCTION export_105_predistribution (
+                              pi_project_xd_id      NUMBER
+                            , pi_best_dat           DATE    DEFAULT NULL
+                            , pi_lief_dat           DATE    DEFAULT NULL
+                            , pi_vl_hier_lfd        NUMBER  DEFAULT NULL
+                            , pi_cycle              NUMBER  DEFAULT NULL
+                            , pi_eksg               NUMBER DEFAULT NULL
+                            , pi_lief_nr            NUMBER DEFAULT NULL
+                            , pi_lager_lief_nr      NUMBER DEFAULT NULL
+                            , pi_exp_typ            NUMBER DEFAULT NULL
+                            ) RETURN VARCHAR2;
+
+--    FUNCTION export_105_predistribution_emp (
+--                              pi_project_xd_id      NUMBER
+--                            , pi_best_dat           DATE    DEFAULT NULL
+--                            , pi_lief_dat           DATE    DEFAULT NULL
+--                            , pi_vl_hier_lfd        NUMBER  DEFAULT NULL
+--                            , pi_cycle              NUMBER  DEFAULT NULL
+--                            ) RETURN VARCHAR2;
+
+  PROCEDURE set_exp_order_status ( pi_tid       NUMBER,  pi_mld_typ   VARCHAR2);
+
+  PROCEDURE getNextMarktBestNr (
+                         pio_store_order_nr         IN OUT  T_STORE_ORDER_NR
+                        , pi_bestell_dat            IN      DATE
+                        , pi_lief_dat               IN      DATE
+                        , pi_hier_lfd_vl            IN      NUMBER
+                        , pi_bkz_hierlfd            IN      NUMBER
+                        , pi_split                  IN      NUMBER
+                        , pi_lager_lief_nr          IN      NUMBER
+                        , pi_eksg                   IN      NUMBER
+                        , pi_type                   IN      VARCHAR2
+                        , pi_store             IN       NUMBER DEFAULT null
+                        , pi_projekt     IN NUMBER DEFAULT NULL);
+
+  --FUNCTION getNextMarktBestPos (pi_martkBestNr NUMBER, pi_best_dat DATE, pi_liefer_dat DATE) RETURN NUMBER;
+
+   FUNCTION getNextMarktBestPosEmp (martkBestNr NUMBER) RETURN NUMBER  ;
+
+  FUNCTION getNextSerialNumber(
+                        l_serial_nr         IN OUT  NUMBER,
+                        pi_vl_hier_lfd      IN      NUMBER,
+                        l_trans_dat         IN      DATE,
+                        l_trans_nr          IN      NUMBER) RETURN VARCHAR2;
+
+  PROCEDURE get_dyn_cursor_for_orders(pi_cur               IN OUT T_GENERIC_CURSOR
+                    , choice                INTEGER
+                    , pi_store_hier_lfd     zb_bestellung.hier_lfd%TYPE
+                    , pi_cycle              zb_bestellung.erste_zweite_lief_kz%TYPE
+                    , pi_project_xd_id      zb_projekte_xd.projekt_xd_id%TYPE DEFAULT NULL
+                    , pi_best_dat           DATE DEFAULT NULL
+                    , pi_lief_dat           DATE DEFAULT NULL
+                    , pi_eksg               NUMBER DEFAULT NULL
+                    , pi_lief_bestell_nr    NUMBER DEFAULT NULL  -- DSD
+                    , pi_lief_nr            NUMBER DEFAULT NULL
+                    , pi_lager_lief_nr      NUMBER DEFAULT NULL
+                    , pi_type               VARCHAR2 DEFAULT NULL
+                    ,pi_storeGr_Id           VARCHAR2 DEFAULT NULL
+    );
+
+  FUNCTION export_153_dsd ( pi_lief_bestell_nr      NUMBER
+                            , pi_best_dat           DATE
+                            , pi_lief_dat           DATE
+                            , pi_vl_lfd             NUMBER
+                            , pi_store_hier_lfd     NUMBER
+                            , pi_eksg               NUMBER
+                            , pi_resend             NUMBER DEFAULT 0
+                            ) RETURN VARCHAR2;
+  FUNCTION get_NNEK_REKE(   pi_art_nr            IN     NUMBER,
+                            pi_var               IN     NUMBER,
+                            pi_ek_gebi_nr        IN     NUMBER,
+                            pi_vk_gebi_nr        IN     NUMBER,
+                            pi_lief_nr           IN     NUMBER,
+                            pi_hier_lfd          IN     NUMBER,
+                            pi_gueltig_ab        IN     DATE,
+                            pi_werb_id           IN     NUMBER,
+                            po_reke_eur          OUT    NUMBER,
+                            po_nnek_v_wkz_eur    OUT    NUMBER,
+                            pio_error_stack      IN OUT VARCHAR2,
+                            po_error_msg         OUT    VARCHAR2) RETURN BOOLEAN;
+
+
+  FUNCTION getLiefZeit(
+        pi_best_dat IN DATE,
+        pi_lief_dat IN DATE,
+        pi_art_nr IN  NUMBER, pi_var IN NUMBER,
+        pi_gebi_nr IN NUMBER, pi_store_hier_lfd IN NUMBER,  pi_vl IN NUMBER, pi_vl_hier_lfd IN NUMBER) RETURN NUMBER;
+
+
+  FUNCTION imp_store_order_emp_from_td RETURN VARCHAR2;
+
+  FUNCTION  isNewSupplierAssignment RETURN BOOLEAN;
+
+  FUNCTION checkStatus( status VARCHAR2) RETURN BOOLEAN ;
+
+  PROCEDURE getNonStorePrepOrExpOrderNos(pi_best_dat             IN      DATE,
+                                         pi_lief_dat             IN      DATE,
+                                         pi_projekt_xd_id        IN      NUMBER,
+                                         pi_hier_lfd_markt       IN      NUMBER,
+                                         pio_noExportBestNrList  IN OUT  T_BEST_NR_LIST);
+
+  PROCEDURE marktBestPosCheck(store_hier_lfd        IN NUMBER,
+                            art_nr                  IN NUMBER,
+                            lager_lief_nr           IN NUMBER,
+                            pos                     IN NUMBER,
+                            markt_bestell_nr        IN NUMBER,
+                            markt_bestell_pos       IN NUMBER);
+
+  FUNCTION isNumberInArray(   pi_number                IN NUMBER,
+                            pio_noExportBestNrList      IN   T_BEST_NR_LIST) RETURN BOOLEAN  ;
+
+
+  FUNCTION cleanupExport(pi_best_dat IN DATE) RETURN VARCHAR2;
+
+  FUNCTION cleanupMOQ RETURN VARCHAR2;
+
+  FUNCTION calcEmptyFactor(quantity IN NUMBER, factor IN NUMBER) RETURN NUMBER;
+
+  FUNCTION export_153_dsd_empties ( pi_lief_bestell_nr           NUMBER
+                            , pi_best_dat           DATE
+                            , pi_lief_dat           DATE
+                            , pi_vl_lfd             NUMBER
+                            , pi_store_hier_lfd     NUMBER
+                            , pi_eksg               NUMBER
+                            , pi_resend             NUMBER DEFAULT 0
+                            ) RETURN VARCHAR2;
+
+
+    FUNCTION export_153_bbxd_empties ( pi_project_xd_id      IN NUMBER
+                            , pi_best_dat           IN DATE     DEFAULT NULL
+                            , pi_lief_dat           IN DATE     DEFAULT NULL
+                            , pi_vl_hier_lfd        IN NUMBER   DEFAULT NULL
+                            , pi_cycle              IN NUMBER   DEFAULT NULL
+                            , pi_store_hier_lfd     IN NUMBER   DEFAULT NULL
+                            , pi_eksg               IN NUMBER DEFAULT NULL
+                            , pi_lief_nr            IN NUMBER DEFAULT NULL
+                            , pi_lager_lief_nr      IN NUMBER DEFAULT NULL
+                            , pi_exp_typ            IN NUMBER DEFAULT NULL
+                            , pi_export_all         IN BOOLEAN
+                            , pi_storeGr_Id            VARCHAR2 DEFAULT NULL
+                            ) RETURN VARCHAR2;
+
+    --FUNCTION export_105_preorder_empties( pi_preorder_xd_id  NUMBER) RETURN VARCHAR2;
+
+    FUNCTION export_152_orderscheme_resend ( pi_stichtag        DATE   DEFAULT SYSDATE
+                                , pi_store_hier_lfd             NUMBER
+                                ) RETURN VARCHAR2;
+
+--    FUNCTION getRefNrForDSD(pi_best_dat IN DATE
+--            , pi_lief_dat           IN DATE
+--            , pi_store_hier_lfd     IN NUMBER
+--            , pi_eksg               IN NUMBER
+--            , pi_projektartikel_id  IN NUMBER
+--            , pio_markt_referenz_nr IN OUT T_STORE_ORDER_NR) RETURN VARCHAR2 ;
+
+    PROCEDURE processEKVKQuantity(pi_mld_typ    IN VARCHAR2
+                , pi_hier_lfd_vl    IN NUMBER
+                , pi_art_nr         IN NUMBER
+                , pi_var            IN NUMBER
+                , pi_ek_gebi_nr     IN NUMBER
+                , pi_ek_menge       IN NUMBER
+                , pi_lager_lief_nr  IN NUMBER
+                , pio_vk_gebi_nr    IN OUT NUMBER
+                , pio_vk_menge      IN OUT NUMBER
+                , pi_best_dat       IN DATE
+                , po_rc             OUT VARCHAR2) ;
+
+    FUNCTION getBkzVon (pi_vl_hier_lfd         NUMBER) RETURN NUMBER  ;
+
+    FUNCTION getNextVorgangsNr RETURN NUMBER ;
+
+    --- 12062013  PSN     IM20718794 : seperation of data preparation for MDLS and Store exports
+    --- 05082013  PSN     IM20777882 : export job should prepare data only for the given order day
+    PROCEDURE export_control_105(pi_best_dat in date);
+    PROCEDURE export_control_153(pi_best_dat in date);
+
+   Function getSubsysNr(pi_art_nr IN NUMBER,
+                pi_var          IN NUMBER,
+                pi_ek_gebi_nr   IN NUMBER,
+                pi_dat          IN DATE ,
+                pi_hier_lfd     IN NUMBER) RETURN NUMBER;
+
+    FUNCTION export_unexported_projects RETURN VARCHAR2;
+
+    FUNCTION automatic_bc_update RETURN NUMBER;
+
+    FUNCTION export_152_orderscheme_gms( pi_best_schema_xd_id          NUMBER
+                            , pi_valid_from                 DATE    DEFAULT NULL
+                            , pi_valid_to                   DATE    DEFAULT NULL
+                            , pi_changing_type              NUMBER  DEFAULT NULL
+                            , pi_parameter_vl_id            NUMBER  DEFAULT -1
+                            , pi_parameter_wo_id            NUMBER  DEFAULT -1
+                            , pi_only_this_store_hier_lfd   NUMBER  DEFAULT -1
+                            ) RETURN VARCHAR2;
+
+--------------------------------------------------------------------------------
+  ---20120308:BSR
+
+FUNCTION getNextMarktBestPos_ufmplus (pi_martkBestNr NUMBER default 0, 
+  				       pi_best_dat DATE, 
+				       pi_liefer_dat DATE,
+                      			pi_split  NUMBER
+                                      ) RETURN NUMBER;
+
+---20120404:BSR:us272
+-------------------------------------------------------------------------------
+FUNCTION export_105_stas_process ( pi_project_xd_id  NUMBER
+                            , pi_best_dat        DATE    DEFAULT NULL
+                            , pi_lief_dat           DATE   DEFAULT NULL
+                            , pi_vl_hier_lfd        NUMBER DEFAULT NULL
+                            , pi_cycle              NUMBER DEFAULT NULL
+                            , pi_eksg               NUMBER DEFAULT NULL
+                            , pi_lief_nr            NUMBER DEFAULT NULL
+                            , pi_lager_lief_nr      NUMBER DEFAULT NULL
+                            , pi_exp_typ            NUMBER DEFAULT NULL
+                            ) RETURN VARCHAR2;
+
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+   FUNCTION export_153_stas_process ( pi_project_xd_id       NUMBER
+                            , pi_best_dat               DATE   DEFAULT NULL
+                            , pi_lief_dat               DATE   DEFAULT NULL
+                            , pi_vl_hier_lfd            NUMBER DEFAULT NULL
+                            , pi_cycle                  NUMBER DEFAULT NULL
+                            , pi_store_hier_lfd         NUMBER DEFAULT NULL
+                            , pi_eksg                   NUMBER DEFAULT NULL
+                            , pi_lief_nr                NUMBER DEFAULT NULL
+                            , pi_lager_lief_nr          NUMBER DEFAULT NULL
+                            , pi_exp_typ                NUMBER DEFAULT NULL
+                            ) RETURN VARCHAR2
+                            ;
+
+--------------------------------------------------------------------------------
+   TYPE store_typ IS RECORD
+   ( hier_lfd       zb_rt_bkz2_view.HIER_LFD%TYPE
+   , vl             zb_rt_bkz2_view.vl%TYPE
+   , bkz            zb_rt_bkz2_view.bkz%TYPE
+   , hier_lfd_vl    rt_vl2.hier_lfd%type
+   );
+   
+    TYPE store_tab IS TABLE OF store_typ        INDEX BY BINARY_INTEGER;  
+   
+     r_onlyStore                 store_tab; 
+     r_store_exception           store_tab; 
+     r_without_store_exception   store_tab;  
+     
+    TYPE SOTRE_ORDER_TYP IS RECORD
+    (
+        bestell_dat           zb_bestellung.bestell_dat%TYPE,
+        liefer_dat            zb_bestellung.liefer_dat%TYPE, 
+        hier_lfd              zb_bestellung.hier_lfd%TYPE, 
+        markt_bestell_nr      zb_bkz_verteilung.markt_bestell_nr_1%TYPE
+    );   
+    
+    TYPE SOTRE_ORDER_TAB IS TABLE OF SOTRE_ORDER_TYP INDEX BY BINARY_INTEGER; 
+	FUNCTION export_105_SSSO ( pi_project_xd_id  NUMBER
+                            , pi_best_dat        DATE    DEFAULT NULL
+                            , pi_lief_dat           DATE   DEFAULT NULL
+                            , pi_vl_hier_lfd        NUMBER DEFAULT NULL
+                            , pi_cycle              NUMBER DEFAULT NULL
+                            , pi_eksg               NUMBER DEFAULT NULL
+                            , pi_lief_nr            NUMBER DEFAULT NULL
+                            , pi_lager_lief_nr      NUMBER DEFAULT NULL
+                            , pi_exp_typ            NUMBER DEFAULT NULL
+                            ) RETURN VARCHAR2;
+    
+   FUNCTION export_105_file (pi_eksg IN NUMBER, pi_days IN NUMBER DEFAULT 0)
+   RETURN VARCHAR2;
+   
+   
+FUNCTION get_zb_nnek(       pi_art_nr            IN      NUMBER
+                            ,pi_var               IN     NUMBER
+                            ,pi_ek_gebi_nr        IN     NUMBER
+                            ,pi_vk_gebi_nr        IN     NUMBER
+                           , pi_lief_nr           IN     NUMBER
+                           ,pi_gueltig_ab         IN  DATE
+                    ) RETURN NUMBER;
+   PROCEDURE deallow_unexp_stk (pi_best_dat IN DATE);
+
+
+
+
+function get_vk_gebi_nr4dsd (pi_art_nr            in      number
+                            ,pi_var               in      number
+                            ,pi_ek_gebi_nr        in      number
+                            ,pi_lief_nr           in      number
+                            ,pi_best_dat   in      date
+                    ) return number;
+
+PROCEDURE set_bubp_nnek_reke4storemmsdc(pi_art_nr         in zb_t_export_td.art_nr%TYPE,
+                                        pi_var            in zb_t_export_td.var%TYPE,
+                                        pi_ek_gebi_nr     in zb_t_export_td.ek_gebi_nr%TYPE,
+                                        pi_best_dat       in zb_t_export_td.best_dat%TYPE,
+                                        pi_lief_nr        in zb_t_export_td.lief_nr%TYPE,
+                                        pi_log_lief_nr    in zb_t_export_td.log_lief_nr%TYPE,
+                                        pi_stgrp          in zb_t_export_td.stgrp%TYPE,
+                                        pi_hier_lfd    in zb_t_export_td.hier_lfd_vl%TYPE,
+                                        pi_menge_1        in zb_t_export_td.menge_1%TYPE,
+                                        pi_mld_typ        in varchar2,
+                                        po_reke           out zb_t_export_td.reke%TYPE,
+                                        po_nnek           out zb_t_export_td.nnek%type,
+                                        pi_lief_dat       in zb_t_export_td.lief_dat%type default trunc(sysdate+1));
+
+FUNCTION get_bubp4stk_exp(
+      pi_best_dat DATE,
+      pi_lief_dat DATE,
+      pi_art_nr      NUMBER,
+      pi_var         NUMBER,
+      pi_lief_nr     NUMBER,
+      pi_lag_lief_nr NUMBER)
+    RETURN NUMBER;
+
+function get_displayhandling4pt(pi_trans_dat in date default trunc(sysdate),
+                                 pi_art_nr  in number,
+                                 pi_var     in number,
+                                 pi_gebi_nr in number,
+                                 pi_pack_typ in varchar2,
+                                 pi_menge     in number)
+ return number;
+ 
+procedure deallow_unexp_stk_ibc (pi_best_dat IN DATE, pi_lief_dat in date, pi_projektart_xd_id in number, pi_dc in number);
+
+FUNCTION getNextMarktBestPos_ufmp_split (pi_martkBestNr NUMBER default 0,
+                                            pi_best_dat DATE, 
+                                            pi_liefer_dat DATE,
+                                            pi_split  NUMBER,
+                                            pi_prev_pos_no number default 0,
+                                            pi_best_typ varchar2 default null
+                                            ) RETURN NUMBER;
+
+
+   FUNCTION is_obu_store(pi_hier_lfd IN number)
+      RETURN BOOLEAN;
+
+   function getBoxSize(pi_trans_dat in date default trunc(sysdate),
+                                 pi_art_nr  in number, 
+                                 pi_var     in number,
+                                 pi_gebi_nr in number,
+                                 pi_hier_lfd in number,
+								 pi_lief_nr in number, 
+                                 pi_menge     in number,
+                                 pi_type    in varchar2 default null)
+     return number;
+
+end zb150k01;
+/

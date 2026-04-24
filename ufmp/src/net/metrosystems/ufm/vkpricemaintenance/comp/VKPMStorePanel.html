@@ -1,0 +1,107 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>		
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+	<wicket:panel>
+		<form wicket:id="vkpmStoreForm" style="width: 109%;">
+			<table class="ufmTable">
+				<tr>
+					<td><b><span wicket:id="articleInfo"> </span></b></td>
+				</tr>
+			</table>
+			<div wicket:id="mainwmc">
+				<table class="alignleft width98per valigncenter ufmTable"
+					id="pageList">
+
+					<thead class="backgroundblue">
+						<tr>
+							<th><a href="" wicket:id="sidLnk" class="tableheaderlink">
+									<span><wicket:message key="sidLnk" /></span>
+							</a></th>
+							<th><a href="" wicket:id="sNameLnk" class="tableheaderlink">
+									<span><wicket:message key="sNameLnk" /></span>
+							</a></th>
+							<th><a href="" wicket:id="avbpLnk" class="tableheaderlink">
+									<span><wicket:message key="avbpLnk" /></span>
+							</a></th>
+							<th><a href="" wicket:id="logcostLnk"
+								class="tableheaderlink"> <span><wicket:message
+											key="logcostLnk" /></span></a></th>
+							<th><a href="" wicket:id="weightedratioLnk" class="tableheaderlink">
+									<span><wicket:message key="weightedratioLnk" /></span>
+							</a></th>
+							<th><a href="" wicket:id="avnnekLnk" class="tableheaderlink">
+									<span><wicket:message key="avnnekLnk" /></span>
+							</a></th>				
+							<th><a href="" wicket:id="nnbpLnk" class="tableheaderlink">
+									<span><wicket:message key="nnbpLnk" /></span>
+							</a></th>
+							<th><a href="" wicket:id="marginLnk" class="tableheaderlink">
+									<span><wicket:message key="marginLnk" /></span>
+							</a></th>
+							<th><a href="" wicket:id="todaynspLnk"
+								class="tableheaderlink"> <span><wicket:message
+											key="todaynspLnk" /></span></a></th>
+							<th><a href="" wicket:id="currnspLnk"
+								class="tableheaderlink"> <span><wicket:message
+											key="currnspLnk" /></span></a></th>
+
+							<th><a href="" wicket:id="nspLnk" class="tableheaderlink">
+									<span><wicket:message key="nspLnk" /></span>
+							</a></th>
+							<th ><a href="" wicket:id="storeValidToLnk" class="tableheaderlink">
+								<span><wicket:message key="validToLnk" /></span></a></th>
+						</tr>
+					</thead>
+					<tbody wicket:id="artList">
+						<tr wicket:id="wmc">
+							<td class="width5em rightAligned"><span wicket:id="sid"
+								class="digitspan " /></td>
+							<td class="width5em leftAligned"><span wicket:id="sname"
+								class="digitspan " style="text-align:left" /></td>	
+							<td class="width5em rightAligned"><span wicket:id="avbpnr"
+								class="digitspan " /></td>
+							<td class="width5em rightAligned"><span
+								wicket:id="logcostnr" class="digitspan " /></td>
+							<td class="width5em rightAligned"><span
+								wicket:id="weightedratio" class="digitspan " /></td>
+							<td class="width5em rightAligned"><span
+								wicket:id="avnnek" class="digitspan " /></td>		
+							<td class="width5em rightAligned"><span wicket:id="nnbpnr"
+								class="digitspan " /></td>
+							<td class="width5em rightAligned"><span><input
+									type="text" wicket:id="marginnr"
+									class="inputdefault digitspan width5em " autofocus /></span></td>
+									<td class="width5em rightAligned"><span wicket:id="todaynsp"
+								class="digitspan " /></td>
+							<td class="width5em rightAligned"><span wicket:id="currnsp"
+								class="digitspan " /></td>
+							<td class="width5em rightAligned"><span> <input
+									type="text" wicket:id="nsp"
+									class="inputdefault digitspan width5em " /></span></td>
+						   <td class="width35em"><input type="text" wicket:id="storeValidTillDatetxt" /> </td>			
+									
+						</tr>
+					</tbody>
+					<tfoot>
+						<td colspan="12"><div wicket:id="pager"></div></td>
+					</tfoot>
+				</table>
+
+				<table class="alignleft width98per valigncenter ufmTable">
+
+					<tr>
+						<td class="width49per rightAligned"><a href="#"
+							wicket:id="ok"><img src="./img/icons/button_ok.png"></a></td>
+						<td><a href="#" wicket:id="cancel"><img
+								src="./img/icons/button_cancel.png" /></a></td>
+					</tr>
+
+				</table>
+			</div>
+		</form>
+	</wicket:panel>
+</body>
+</html>

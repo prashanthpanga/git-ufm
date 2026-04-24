@@ -1,0 +1,40 @@
+<html>
+<wicket:head>
+	<script type="text/javascript">
+		
+	</script>
+</wicket:head>
+<body>
+	<wicket:extend>
+		<form wicket:id="YellowForm">
+
+			<div wicket:id="wmc">
+				<table class="menutable">
+					<tr>
+						<th><span><wicket:message key="new"></wicket:message></span></th>
+						<td class="minwidth1_5em"> <a wicket:id="showModelNew"><input type="checkbox" wicket:id="new" /></a></td>
+
+						<th><span><wicket:message key="open"></wicket:message></span></th>
+						<td class="minwidth1_5em"> <a wicket:id="showModalOpen"><input type="checkbox" wicket:id="open" /></a></td>
+
+						<th><span><wicket:message key="inWork"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModalInWork"><input type="checkbox" wicket:id="inWork" /></a></td>
+
+						<th><span><wicket:message key="inPrep"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModalInPrep"><input type="checkbox" wicket:id="inPrep" /></a></td>
+
+						<th><span><wicket:message key="closed"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModalClosed"><input type="checkbox" wicket:id="closed" /></a></td>
+
+						<td class="minwidth1_5em bordernone"><a href="#" wicket:id="additionalFilter"> 
+						<img src="./img/icons/filter_data.png" width="20" height="17" /></a></td>
+
+					</tr>
+				</table>
+			</div>
+
+
+		</form>
+	</wicket:extend>
+</body>
+</html>

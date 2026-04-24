@@ -1,0 +1,28 @@
+<wicket:panel>
+<form wicket:id="mainForm">
+	<div wicket:id="mainwmc">
+    <table class="ufmTable width99per" id="configTable" > 
+      <thead class="backgroundblue">
+	     <tr>
+	       <th><a href="" wicket:id="tableTemplatePanel_templateIntLnk" class="tableheaderlink"><span><wicket:message key="tableTemplatePanel_templateIntLnk"/></span></a></th>
+	       <th><a href="" wicket:id="tableTemplatePanel_templateStringLnk" class="tableheaderlink"><span><wicket:message key="tableTemplatePanel_templateStringLnk"/></span></a></th>
+	       <th><a href="" wicket:id="tableTemplatePanel_templateBooleanLnk" class="tableheaderlink"><span><wicket:message key="tableTemplatePanel_templateBooleanLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="tableTemplatePanel_templateDateLnk" class="tableheaderlink"><span><wicket:message key="tableTemplatePanel_templateDateLnk"/></span></a></th>
+	     </tr>
+	    </thead>
+		<tbody wicket:id="tableList">	       
+			<tr wicket:id="wmc">   
+				<td><span wicket:id="templateIntField"/></td>
+				<td><input wicket:id="templateStringField" class="width50pxImp" type="text"/></td>  
+				<td><input wicket:id="templateBooleanField" value="monday" type="checkbox" name=cbTemplateBoolean/></td>
+				<td><input wicket:id="templateDateField" class="width50pxImp" type="text"/></td>
+			</tr>
+		</tbody>
+		<tfoot>
+			<td colspan="15"><div wicket:id="pager"></div></td>      
+		</tfoot>
+    </table>
+ 
+  </div>
+</form>
+</wicket:panel>

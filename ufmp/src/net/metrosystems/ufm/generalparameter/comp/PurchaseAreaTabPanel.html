@@ -1,0 +1,357 @@
+<html>
+<head>
+</head>
+	<wicket:panel>
+	<div class="tabPanelBody">
+		<form wicket:id="PruchageAreaTabForm">			
+			<div wicket:id="mainwmc" id="mainwmc">
+				<p align="left">&nbsp;</p>
+		    <table class="ufmTable" width="100%" id="puartable">   		    
+	<!-- 	      <script type="text/javascript">
+            $(function() {
+              $("#puartable>tbody>tr").click(function() {
+                $(".selected").removeClass("selected");
+                $(this).addClass("selected");
+                 $(this).focus();
+              });
+            })
+            $(function() {
+                      $("#puartable>tbody>tr").hover(function() {
+                          $(this).addClass("highlight");
+                          
+                      }, function() {
+                          $(this).removeClass("highlight");
+                      });
+                  })
+          </script>  
+		  -->    
+			    <thead>
+			      <tr>
+			      	<th rowspan="3"><a href="" wicket:id="PUARLink" class="tableheaderlink"> <span><wicket:message key="puar"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="BUBPToCBLink" class="tableheaderlink"> <span><wicket:message key="bubpToCB"/></span> </a></th>
+					<th rowspan="3"><a href="" wicket:id="BUBPPermLink" class="tableheaderlink"> <span><wicket:message key="bubpPerm"/></span> </a></th>
+			       	<th rowspan="3"> <a href="" wicket:id="SPToMDLink" class="tableheaderlink"> <span><wicket:message key="spToMD"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="NFPValidForDCLink" class="tableheaderlink"> <span><wicket:message key="nfpValidPerDC"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="ExcluDEStoreLink" class="tableheaderlink"> <span><wicket:message key="exclusiveDCOrStore"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="HoldMDLSExpLink" class="tableheaderlink"> <span><wicket:message key="holdMDLSExp"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="OrderSchemaLink" class="tableheaderlink"> <span><wicket:message key="orderSchema"/></span> </a></th>
+			       	
+			       	<!-- Removed from 12.2.00, as there is no need to maintain this parameter for Stock Ordering 
+			       	<th><a href="" wicket:id="StockOrderPerlTimeLink" class="tableheaderlink"> <span><wicket:message key="stockOrderPerlTime"/></span> </a></th>
+			       	 -->
+			       	
+			       	<th rowspan="3"><a href="" wicket:id="CopyPeriodSupplierLink" class="tableheaderlink"> <span><wicket:message key="copyPeriodSuppAss"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="QuantityValuesLink" class="tableheaderlink"> <span><wicket:message key="quantityValues"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="considerOnlyGreLink" class="tableheaderlink"><span> <wicket:message key="considerOnlyGre"/> </span></a></th>
+			        <th rowspan="3"><a href="" wicket:id="distributionKeyLnk" class="tableheaderlink"><span> <wicket:message key="distributionKey"/> </span></a></th> 	
+			       	<th rowspan="3"><a href="" wicket:id="considerType4DisplayLink" class="tableheaderlink"><span> <wicket:message key="considerType4Display"/> </span></a></th>
+			       	<th rowspan="3"><a href="" wicket:id="mdlsPriceLnk" class="tableheaderlink"><span> <wicket:message key="mdlsPrice"/> </span></a></th>			   
+			       	<th rowspan="3"><a href="" wicket:id="EmailLink" class="tableheaderlink"><span> <wicket:message key="eMailLov"/> </span></a></th>
+
+							<div wicket:id="articleExchangeSearchTypWmc">
+								<th colspan="4"><a href=""
+									wicket:id="articleExchangeSearchTypLink"
+									class="tableheaderlink"><span><wicket:message
+												key="artikelExchangeSearchTyp" /></span></a></th>
+							</div>
+
+							<div wicket:id="autoArticleExchangeSearchTypWmc">
+								<th colspan="3"><a href=""
+									wicket:id="autoArticleExchangeSearchTypLink"
+									class="tableheaderlink"><span><wicket:message
+												key="autoArtikelExchangeSearchTyp" /></span></a></th>
+							</div>
+
+							<div wicket:id="customizedBuyingPriceWmc">
+								<th colspan="3"><a href=""
+									wicket:id="customizedBuyingPriceLink" class="tableheaderlink"><span><wicket:message
+												key="customizedBuyingPrice" /></span></a></th>
+							</div>
+
+							<div wicket:id="screenDefaultWmc">
+			        
+			       	<th colspan="3"><a href="" wicket:id="screenDefaultLink" class="tableheaderlink"><span><wicket:message key="screendefaults"/></span></a></th>  
+	 
+			       	</div>
+			       	<div wicket:id="AutoExportDefaultWmc">
+			       	<th colspan="3"><a href="" wicket:id="AutoExportLink" class="tableheaderlink"><span><wicket:message key="AutoExportDefaults"/></span></a></th>  
+	 
+			       
+			       	</div>
+                    
+                    <th rowspan="3"><a href=""
+								wicket:id="storeSplitDistributionLink" class="tableheaderlink"><span>
+										<wicket:message key="storeSplitDistribution" />
+								</span></a></th>
+
+							<div wicket:id="storeToursFairShareDefaultWmc">
+								<th colspan="4"><a href="" wicket:id="storeTourLink"
+									class="tableheaderlink"><span><wicket:message
+												key="storeTourFairShare" /></span></a></th>
+							</div>
+							
+							 <div wicket:id="mandCode4StoreWmc">
+								<th colspan="3"><a href=""
+									wicket:id="mandCode4StoreWmcLink" class="tableheaderlink"><span><wicket:message
+												key="mandatoryCodeForStore" /></span></a></th>
+							</div> 
+										       		
+			       	
+			       	    <th rowspan="3"><a href="" wicket:id="SqsRelBtLink" class="tableheaderlink"> <span><wicket:message key="sqsReleaseButton"/></span> </a></th>
+			       	    
+			       	    <th rowspan="3"><a href="" wicket:id="CFALink" class="tableheaderlink"> <span><wicket:message key="CfaSG"/></span> </a></th>
+			       	    <th rowspan="3"><a href="" wicket:id="DSDSUPPWhitelistLink" class="tableheaderlink"> <span><wicket:message key="DSDSUPPWhitelist"/></span> </a></th>
+			       	    <th rowspan="3"><a href="" wicket:id="updatePriceLink" class="tableheaderlink"> <span><wicket:message key="updatePriceButton"/></span> </a></th>
+			       	    <th rowspan="3"><a href="" wicket:id="sqsBoxCapLink" class="tableheaderlink"> <span><wicket:message key="sqsBoxCapButton"/></span> </a></th>
+			       	    <th rowspan="3"><a href="" wicket:id="sortFullTextLink" class="tableheaderlink"> <span><wicket:message key="sortFullTextButton"/></span> </a></th>
+			       		<th rowspan="3"><a href="" wicket:id="shrinkagepriceLink" class="tableheaderlink"> <span><wicket:message key="shrinkagepriceButton"/></span> </a></th>
+			       	    <th rowspan="3"><a href="" wicket:id="shrinkagestocLink" class="tableheaderlink"> <span><wicket:message key="shrinkagestocButton"/></span> </a></th>
+			       	<th rowspan="3"><a href="" wicket:id="PUARDelButtonLink" class="tableheaderlink"> <span><wicket:message key="puarDelete"/></span> </a></th>       
+			     	</tr>
+			     	<div wicket:id="screenWmc">
+			        
+			     	<tr>
+			     	<th  align="left"><a href="" wicket:id="descCheckLink" class="tableheaderlink"> <span><wicket:message key="desc"/></span> </a></th>
+			     	<th  align="left"><a href="" wicket:id="sgCheckLink" class="tableheaderlink"> <span><wicket:message key="s/g"/></span> </a></th>
+			     	<th  align="left"><a href="" wicket:id="artnoCheckLink" class="tableheaderlink"> <span><wicket:message key="art-No"/></span> </a></th>
+			     	<th  align="left"><a href="" wicket:id="noCheckLink" class="tableheaderlink"> <span><wicket:message key="no"/></span> </a></th>
+			     	<th  align="left"><a href="" wicket:id="autosgCheckLink" class="tableheaderlink"> <span><wicket:message key="s/g"/></span> </a></th>
+			     	<th  align="left"><a href="" wicket:id="autoartnoCheckLink" class="tableheaderlink"> <span><wicket:message key="art-No"/></span> </a></th>
+			     	<th  align="left"><a href="" wicket:id="autonoCheckLink" class="tableheaderlink"> <span><wicket:message key="no"/></span> </a></th>
+			     	<th  align="left"><a href="" wicket:id="BUBPCheckLink" class="tableheaderlink"> <span><wicket:message key="BUBP"/></span> </a></th>
+			       	<th align="center" ><a href="" wicket:id="NBPCheckLink" class="tableheaderlink"> <span><wicket:message key="NBP"/></span> </a></th>
+			       	<th  align="right" ><a href="" wicket:id="NNBPCheckLink" class="tableheaderlink"> <span><wicket:message key="NNBP"/></span> </a></th>
+			     	<th  align="left"><a href="" wicket:id="EmailCheckLink" class="tableheaderlink"> <span><wicket:message key="email"/></span> </a></th>
+			       	<th align="center" ><a href="" wicket:id="FaxCheckLink" class="tableheaderlink"> <span><wicket:message key="fax"/></span> </a></th>
+			       	<th  align="right" ><a href="" wicket:id="PdfCheckLink" class="tableheaderlink"> <span><wicket:message key="pdf"/></span> </a></th>			     	
+			     	<th align="left"  ><a href="" wicket:id="EmailDropLink" class="tableheaderlink"> <span><wicket:message key="email"/></span> </a></th>
+			       	<th  align="center" ><a href="" wicket:id="FaxDropLink" class="tableheaderlink"> <span><wicket:message key="fax"/></span> </a></th>
+			       	<th  align="right" ><a href="" wicket:id="PdfDropLink" class="tableheaderlink"> <span><wicket:message key="pdf"/></span> </a></th>
+			       	<th align="left"><a href="" wicket:id="storeTour1Link"
+									class="tableheaderlink"> <span><wicket:message
+												key="storeTour1" /></span>
+								</a></th>
+								<th align="left"><a href="" wicket:id="storeTour2Link"
+									class="tableheaderlink"> <span><wicket:message
+												key="storeTour2" /></span>
+								</a></th>
+								<th align="left"><a href="" wicket:id="storeTour3Link"
+									class="tableheaderlink"> <span><wicket:message
+												key="storeTour3" /></span>
+								</a></th>
+								<th align="left"><a href="" wicket:id="storeTour4Link"
+									class="tableheaderlink"> <span><wicket:message
+												key="storeTour4" /></span>
+								</a></th>
+								
+					<div>
+				  <th  align="left"><a href="" wicket:id="ASSCDCheckLink" class="tableheaderlink"> <span><wicket:message key="Ass-Cd"/></span> </a></th>
+			      <th align="left" ><a href="" wicket:id="ACLCheckLink" class="tableheaderlink"> <span><wicket:message key="ACL"/></span> </a></th> 			  
+				  <th align="left"><a href=""  title ="assortment codes must contain alphabets or numericals or combination of both seperated by ," wicket:id="MandAsstCode4StoreLink" class="tableheaderlink"> <span><wicket:message key="MandAsstCode4StoreLink"/></span> </a></th>
+				  </div>
+			     	</tr>
+			     	</div>
+			    </thead>			   
+			    <tfoot>
+				  	<tr>
+				  	  <td colspan="49"> <div wicket:id="PUARPAGER"> </div></td>  
+				  	</tr>  
+			    </tfoot>			    
+					<tbody wicket:id="PUARTable" >
+					     <tr wicket:id="wmc" >
+					       <td><span wicket:id="PUAR"/></td>					       
+					       <td><input wicket:id="BUBPToCB" value="BUBPToCB" type="checkbox" name=cbBUBPToCB></td>
+ 						   <td><input wicket:id="BUBPPerm" value="BUBPPerm" type="checkbox" name=cbBUBPPerm></td>
+					       <td><input wicket:id="SPToMD" value="SPToMD" type="checkbox" name=cbSPToMD></td>
+					       <td><input wicket:id="NFPValidForDC" value="NFPValidForDC" type="checkbox" name=cbNFPValidForDC></td>
+					       <td><input wicket:id="ExcluDEStore" value="ExcluDEStore" type="checkbox" name=cbExcluDEStore></td>
+					       <td><input wicket:id="HoldMDLSExp" value="HoldMDLSExp" type="checkbox" name=cbHoldMDLSExp></td>	
+					       <td><input wicket:id="OrderSchema" value="OrderSchema" type="checkbox" name=cbOrderSchema></td>		
+					       			       					      					       
+					       <!--  
+					         <td><span wicket:id="StockOrderPerlTime" style="color:blue; font-weight:bold" /></td>	
+					         <td><span wicket:id="CopyPeriodSupplier" style="color:blue; font-weight:bold" /></td>
+					         <td><span wicket:id="QuantityValues" style="color:blue; font-weight:bold" /></td> 
+					       -->
+					       
+					       
+					       <!--  Removed from 12.2.00, as there is no need to maintain this parameter for Stock Ordering
+					       <td> <input wicket:id="StockOrderPerlTime" class="inputdefault width40px" /> </td>
+					       -->
+					       
+					       <td> <input wicket:id="CopyPeriodSupplier" class="inputdefault width40px jscheck" /> </td>
+					       <td> <input wicket:id="QuantityValues" class="inputdefault width40px" /> </td>
+					       <td><input wicket:id="ConsiderOnlyGre" value="ConsiderOnlyGre" type="checkbox" name=cbConsiderOnlyGre></td>
+					       <td><input wicket:id="DistributionKey" value="DistributionKey" type="checkbox" name=cbDistributionKey></td>				       
+					       <td><input wicket:id="considerType4Display" value="considerType4Display" type="checkbox" name=cbconsiderType4Display></td>
+					       <td><input wicket:id="mdlsPrice" value="mdlsPrice" type="checkbox" name=mdlsPrice></td>					       
+					       <td>
+           					 <span style="font-size: 10pt;"></span> 
+           					 <textarea wicket:id="EmailLOV" style="WIDTH: 294px; HEIGHT: 15px" rows="2" cols="25" name="taEmailLov"> </textarea>
+          					</td>
+
+							<div wicket:id="artikelexchangegroup">
+								<td><input wicket:id="desc" type="radio"></td>
+								<td><input wicket:id="sg" type="radio"></td>
+								<td><input wicket:id="artno" type="radio"></td>
+								<td><input wicket:id="no" type="radio"></td>
+							</div>
+
+							<div wicket:id="autoArtikelexchangegroup">
+								<td><input wicket:id="autosg" type="radio"></td>
+								<td><input wicket:id="autoartno" type="radio"></td>
+								<td><input wicket:id="autono" type="radio"></td>
+							</div>
+
+							<div wicket:id="pricegroup">
+								<td><input wicket:id="bubp" type="radio"></td>
+								<td><input wicket:id="nbp" type="radio"></td>
+								<td><input wicket:id="nnbp" type="radio"></td>
+							</div>
+
+							<div wicket:id="screenWmc">
+          					
+          					 <td><input wicket:id="EmailCheck" value="Email" type="checkbox" name=EmailCheck></td>		
+					          <td><input wicket:id="FaxCheck" value="fax" type="checkbox" name=FaxCheck></td>		
+					         <td><input wicket:id="PdfCheck" value="pdf" type="checkbox" name=pdfCheck></td>		
+					        	</div>
+					        	<div wicket:id="AutoExportWmc">
+					        	<td><input wicket:id="emailDrop" value="Email" type="checkbox" name=EmailDrop> 	
+								</td>		
+					         <td><input wicket:id="FaxDrop" value="fax" type="checkbox" name=FaxDrop>       
+					          </td>		
+					         <td><input wicket:id="PdfDrop" value="pdf" type="checkbox" name=pdfDrop></td>		
+					        	</div>	  
+					        	
+                         <td><input wicket:id="splitAllow" value="splitAllow"
+								type="checkbox" name=splitAllow></td>
+							<div wicket:id="storeToursfairShareWmc">
+								<td><input wicket:id="storeTour1" value="storet1"
+									type="checkbox" name=storeTour1></td>
+								<td><input wicket:id="storeTour2" value="storet2"
+									type="checkbox" name=storeTour2></td>
+								<td><input wicket:id="storeTour3" value="storet3"
+									type="checkbox" name=storeTour3></td>
+								<td><input wicket:id="storeTour4" value="storet4"
+									type="checkbox" name=storeTour4></td>
+							</div>						
+							 <div wicket:id="mand4Store">
+								<td><input wicket:id="asstCd" type="radio"></td>
+								<td><input wicket:id="artCls" type="radio"></td>								
+							</div> 	
+							<!-- <td><input wicket:id="MandStoreValue" class="inputdefault width80px"  /> </td> -->			   	
+					        <td> <input wicket:id="MandCode4Store" class="inputdefault width80px" /> </td>	
+					        <td><input wicket:id="sqsRelBt" value="ReleaseButton" type="checkbox" name=sqsRelBt></td>
+					         <td><input wicket:id="cfasg" value="CFA to S/G" type="checkbox" name=Cfatosg></td>
+					         <td><input wicket:id="dsdSupplirWhitelist" value="DSD Supplier Whitelist" type="checkbox" name=dsdSuppWhitelist></td>	
+					         <td><input wicket:id="priceUpdateBt" value="priceUpdateButton" type="checkbox" name=priceUpdateBt></td>
+					         <td><input wicket:id="sqsBoxCapBt" value="sqsBoxCapButton" type="checkbox" name=sqsBoxCapBt></td>
+					         <td> <input wicket:id="sortFullTextBt" class="inputdefault width80px" /> </td>			         
+					         <td> <input wicket:id="shrinkagePriceTypeBt" class="inputdefault width80px" /> </td>			         
+					         <td> <input wicket:id="shrinkageStockTypeBt" class="inputdefault width80px" /> </td>   
+					       <td align="CENTER"> 
+					         <a href="#" wicket:id="PUARDelButton"><img src="./img/icons/rec_delete.png" /></a> 
+					       </td>
+					     </tr>		 
+					</tbody>
+					
+				
+		   	</table>		   			   	
+		   	<table class="ufmTable" width="100%">		   	  	   			   		
+		   	  <tr> 
+		   	     <!--<td ALIGN="LEFT"> 
+		   	      <span><wicket:message key="puarInitList"/></span> 		   	      
+		   	      <select wicket:id="INITPUARVALS" width="30%" style="WIDTH: 80px">
+                <option>151</option>
+                <option>167</option>
+              </select> 
+             </td> -->
+				    <!--  <td ALIGN="RIGHT"> <input wicket:id="AddPAUAR" value="Add Purchase Area" type="button" name="btnAddPUAR"> </td> -->				    
+				    <td ALIGN="RIGHT"><a wicket:id="AddPAUAR" href="#"> <img  src="./img/icons/edit_add.png" /></a></td>				    
+				  </tr>
+				</table>		   	
+		   	
+		   	<p align="left">&nbsp;</p>
+		   	
+		   	<div wicket:id="chaildwmc">		   	
+			   	<table class="ufmTable" width="100%" id="cutofftimestable">			   	
+			  
+				    <thead>
+				      <tr >
+				      	<th><a href="" wicket:id="SLLink" class="tableheaderlink"> <span><wicket:message key="salesLine"/></span> </a></th>
+				       	<th><a href="" wicket:id="StoreLink" class="tableheaderlink"> <span><wicket:message key="store"/></span> </a></th>
+				       	<th><a href="" wicket:id="CutOffTime1Link" class="tableheaderlink"> <span><wicket:message key="cutOffTime1"/></span> </a></th>
+				       	<th><a href="" wicket:id="CutOffTime2Link" class="tableheaderlink"> <span><wicket:message key="cutOffTime2"/></span> </a></th>
+				       	<th><a href="" wicket:id="OrderTime1Link" class="tableheaderlink"> <span><wicket:message key="orderTime1"/></span> </a></th>
+				       	<th><a href="" wicket:id="OrderTime2Link" class="tableheaderlink"> <span><wicket:message key="orderTime2"/></span> </a></th>
+				       	<th><a href="" wicket:id="SelfServiceLink" class="tableheaderlink"> <span><wicket:message key="selfService"/></span> </a></th>			       	
+				       	<th><a href="" wicket:id="stockdeallocation1Link" class="tableheaderlink"> <span><wicket:message key="stockdeallocation1"/></span> </a></th>
+				       	<th><a href="" wicket:id="stockdeallocation2Link" class="tableheaderlink"> <span><wicket:message key="stockdeallocation2"/></span> </a></th>			       	
+				       	<th><a href="" wicket:id="port1Lnk" class="tableheaderlink"> <span><wicket:message key="port1"/></span> </a></th>
+				       	<th><a href="" wicket:id="port2Lnk" class="tableheaderlink"> <span><wicket:message key="port2"/></span> </a></th>			       	
+				       	
+				       	<th><a href="" wicket:id="CutOffDelButtonLink" class="tableheaderlink"> <span><wicket:message key="cutOffTimeDelete"/></span> </a></th>       
+				     	</tr>
+				    </thead>			   
+				    <tfoot>
+					  <tr>
+					  	<td colspan="12"> <div wicket:id="CUTOFFPAGER"> </div></td>  
+					  </tr>  
+				    </tfoot>	
+						<tbody wicket:id="CUTOFFTable">
+						     <tr wicket:id="wmc">
+						       <td><span wicket:id="SL"/></td>
+						       
+						       <!--  
+						          <td><span wicket:id="Store"/></td>	
+						          <td><span wicket:id="CutOffTime1" style="color:blue; font-weight:bold" /></td>
+						          <td><span wicket:id="CutOffTime2" style="color:blue; font-weight:bold" /></td> 
+						       -->
+
+								<td><input wicket:id="Store" class="inputdefault width40px" /></td>
+								<td><input wicket:id="CutOffTime1" class="inputdefault width40px" /></td>
+								<td><input wicket:id="CutOffTime2" class="inputdefault width40px" /></td>
+								<td><input wicket:id="OrderTime1" class="inputdefault width40px" /></td>
+								<td><input wicket:id="OrderTime2" class="inputdefault width40px" /></td>
+								<td><input wicket:id="selectStore" type="checkbox"></td>
+								<td><input wicket:id="Stockdeallocation1" class="inputdefault width40px" /></td>
+								<td><input wicket:id="Stockdeallocation2" class="inputdefault width40px" /></td>
+								<td><input wicket:id="port1" class="inputdefault width40px" /> </td>
+								<td><input wicket:id="port2" class="inputdefault width40px" /></td>
+<td> 
+						         <!--  <input wicket:id="CutOffDelButton" value="Del" type="button" name="btnDelCutOffTime"> -->
+						         <!--  <input wicket:id="CutOffDelButton" type="image"  src="../../img/icons/rec_delete.png" /> -->
+						         <a href="#" wicket:id="CutOffDelButton"><img src="./img/icons/rec_delete.png" /></a> 
+						       </td>
+						     </tr>		 
+						</tbody>
+						
+								    
+			   	</table>
+		   	  		   	 	  
+	        <table class="ufmTable" width="100%">  	        
+	          <tr>		           
+		           <!--  <td ALIGN="LEFT"> 
+	                <span><wicket:message key="saleslineInitList"/></span>               
+		              <select wicket:id="INITSLVALS" style="WIDTH: 80px">
+		                <option>151</option>
+		                <option>167</option>
+		              </select> 
+	                &nbsp;&nbsp;
+                  <span><wicket:message key="storeForSLInitList"/></span>               
+                  <select wicket:id="INITSTOREVALS" width="30%" style="WIDTH: 80px">
+                    <option>151</option>
+                    <option>167</option>
+                  </select> 
+               </td> -->
+                           
+              <td ALIGN="RIGHT"><a href="#" wicket:id="AddCuttOffTime"><img src="./img/icons/edit_add.png" /></a></td>
+            </tr>	        
+	        </table>         
+        </div>       		   			   			   			   		   																
+			</div>
+			<div wicket:id="modal"></div>
+		</form>
+	</div>
+	</wicket:panel>
+</html>

@@ -1,0 +1,57 @@
+package net.metrosystems.base.web.component
+import org.apache.wicket.markup.html.panel.Panel
+
+import org.apache.wicket.Page;
+import org.apache.wicket.ajax.AbstractDefaultAjaxBehavior; import org.apache.wicket.ajax.AjaxRequestTarget
+import org.apache.wicket.ajax.markup.html.AjaxLink
+import org.apache.wicket.ajax.markup.html.form.AjaxSubmitButton
+import org.apache.wicket.extensions.ajax.markup.html.modal.ModalWindow;
+import org.apache.wicket.feedback.ContainerFeedbackMessageFilter; import org.apache.wicket.markup.html.WebPage; import org.apache.wicket.markup.html.basic.Label; import org.apache.wicket.markup.html.form.CheckBox; import org.apache.wicket.markup.html.form.Form;
+import org.apache.wicket.ajax.markup.html.form.AjaxButton;
+import org.apache.wicket.markup.html.form.Form
+import org.apache.wicket.markup.html.panel.FeedbackPanel;
+import org.apache.wicket.markup.repeater.Item
+import org.apache.wicket.markup.repeater.data.DataView;
+import org.apache.wicket.markup.repeater.data.ListDataProvider;
+
+import org.odlabs.wiquery.core.javascript.JsScope; import org.odlabs.wiquery.core.javascript.JsStatement; import org.odlabs.wiquery.core.options.ListItemOptions; import org.odlabs.wiquery.ui.core.JsScopeUiEvent; import org.odlabs.wiquery.ui.dialog.Dialog; import org.odlabs.wiquery.ui.dialog.DialogButton;
+import scala.collection.mutable.HashMap;
+import scala.collection.JavaConversions._; import net.metrosystems.base.web.model.VarModel;
+
+@serializable
+class ColSelectDialog[T](id: String, modalDlg: Dialog, headerMap: HashMap[String, AjaxLink[_]]) extends Panel(id) {
+  modalDlg.setOutputMarkupId(true)  
+  this setOutputMarkupId (true)
+
+  val form = new Form("form")
+  form.setMarkupId("form");
+
+  val ldv = new ListDataProvider(headerMap.keys.toList.sort((a: String, b: String) => a < b));
+  val colSelectDV = new DataView[String]("colselectdv", ldv) {
+    def populateItem(item: Item[String]) {
+      val caption = item.getModelObject
+      val link = headerMap.get(caption).get
+      item.add(new Label("caption", caption));
+      item.add(new CheckBox("bool", VarModel(link.isVisible, (b) => link.setVisible(b.asInstanceOf[Boolean]))));
+    }
+  }
+  form add colSelectDV
+  var i = 0
+  form add (new AjaxButton("submit") {
+    def onSubmit(target: AjaxRequestTarget, form: Form[_]) {
+//      println("value of links: ")
+//      modalDlg.close(target);
+      target.addComponent(form)
+      println("No of runs: " + i)
+      i += 1
+      modalDlg.close(target);
+      target.addComponent(modalDlg)
+      target.addComponent(modalDlg.getParent.getParent)
+      
+    }
+  })
+  this add form;
+
+  modalDlg add this
+
+}

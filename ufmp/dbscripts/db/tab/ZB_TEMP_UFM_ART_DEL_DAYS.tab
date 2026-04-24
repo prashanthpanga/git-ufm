@@ -1,0 +1,49 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_TEMP_UFM_ART_DEL_DAYS.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_TEMP_UFM_ART_DEL_DAYS
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 022.02.2019  19.1.004   PREM             1EGT224632 - create ZB_TEMP_UFM_ART_DEL_DAYS
+
+DECLARE
+    table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_TEMP_UFM_ART_DEL_DAYS' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+    IF table_exists=FALSE THEN
+    EXECUTE IMMEDIATE 'CREATE GLOBAL TEMPORARY TABLE ZB_TEMP_UFM_ART_DEL_DAYS 
+						(
+							ART_NR                    NUMBER(7),  
+							VAR                       NUMBER(3) , 
+							GEBI_NR                   NUMBER(3) ,
+							LAGER_LIEF_NR             NUMBER(5),  
+							PROJEKT_VL_XD_ID          NUMBER(19), 
+							PROJEKTARTIKEL_XD_ID      NUMBER(19), 
+							PROJEKT_XD_ID             NUMBER(19), 
+							KZ_SORTIMENT_TYP          NUMBER(1),  
+							IS_SPLIT_ALLOWED          NUMBER(1),  
+							EKSG_XD_ID                NUMBER(19), 
+							BEFORE_NVL_DEL_1          DATE ,      
+							BEFORE_NVL_DEL_2          DATE ,      
+							DEL_1                     DATE ,      
+							DEL_2                     DATE
+						)
+						ON COMMIT DELETE ROWS
+						   ';
+  
+  END IF;
+  
+END;
+/
+

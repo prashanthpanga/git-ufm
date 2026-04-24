@@ -1,0 +1,481 @@
+SET VERIFY    OFF
+SET FEEDBACK  OFF
+SET TRIMSPOOL ON
+SET LINESIZE 500
+set define @
+
+PROMPT
+PROMPT ==========================================================================
+PROMPT SQL_Script
+PROMPT
+PROMPT Name     : ZB_C17_C20.DAT
+PROMPT                                                  
+PROMPT Funktion : SQL_Skript zum Fuellen der Tabellen           
+PROMPT
+PROMPT               *  c20_applications 
+PROMPT               *  c20_functions 
+PROMPT               *  c20_level_sources
+PROMPT               *  c20_level_sources_desc
+PROMPT               *  c17_domains
+PROMPT
+PROMPT            fuer UFM
+PROMPT
+PROMPT
+PROMPT ==========================================================================
+PROMPT
+/*
+ * -----------------------------------------------------------------------------
+ * Voraussetzungen :
+ *                   Definition des Parameters PI_WWS_TYP
+ * -----------------------------------------------------------------------------
+ * Bemerkungen :
+ *
+ * -----------------------------------------------------------------------------
+ * Datum        Autor               Änderung                             
+ *
+ * 12.09.07     U.Scheffer          Ersterstellung        
+ * 25.09.07     U.Scheffer          Überarbeitung, re-run-fähig            
+ * 30.10.07     U.Scheffer          Anwendung nur installieren wenn noch nicht da
+ * 30.05.08     U.Scheffer          neue Rollen CM, Store,neue Schutzebenen VL und BKZ für UFM
+ * 24.09.08     U.Scheffer          neue Rolle CB+CM (single SL)
+ * 16.10.08     Scheffer            Einbau exception handling
+ * 17.04.09     Scheffer	          Überarbeitung re-runfähigkeit
+ * 15.02.10     Scheffer            neue Store-Rolle 9, neue Schutzebene WHG
+ * 30.03.10     M.Heck              1EGT104809 Adjustment UFM user administration
+ * 24.04.10     D.Caumanns          corrections 1EGT104809 Adjustment UFM user administration
+ * =============================================================================
+ * 
+ * Installations-Schritte :
+ *
+ * =============================================================================
+ */
+
+
+set serveroutput on size 1000000
+ 
+   
+prompt Einfügen Einträge für Applikation ZB
+    
+BEGIN
+
+BEGIN
+
+INSERT INTO c20_applications
+(APPLICATION_ID,NAME,DESCRIPTION,ONE_CLIENT)
+VALUES
+('ZB','UFM','Ultra Fresh Management','Y');
+
+EXCEPTION
+ WHEN dup_val_on_index THEN NULL;
+
+END;
+
+
+BEGIN
+INSERT INTO c20_functions
+(ALN_APPLICATION_ID,FUNCTION_ID,NAME,DESCRIPTION,TECHNICAL,FORM_PRIVILEGE)
+VALUES
+('ZB',3,'READ','Reading User','N','Y');
+
+EXCEPTION
+ WHEN dup_val_on_index THEN NULL;
+
+END;
+BEGIN
+
+INSERT INTO c20_functions
+(ALN_APPLICATION_ID,FUNCTION_ID,NAME,DESCRIPTION,TECHNICAL,FORM_PRIVILEGE)
+VALUES
+('ZB',4,'ADMIN','Administrator','N','Y');
+
+EXCEPTION
+ WHEN dup_val_on_index THEN NULL;
+
+END;
+
+BEGIN
+INSERT INTO c20_functions
+(ALN_APPLICATION_ID,FUNCTION_ID,NAME,DESCRIPTION,TECHNICAL,FORM_PRIVILEGE)
+VALUES
+('ZB',6,'BKZ','Store order','N','Y');
+
+EXCEPTION
+ WHEN dup_val_on_index THEN NULL;
+
+END;
+
+BEGIN
+INSERT INTO c20_functions
+(ALN_APPLICATION_ID,FUNCTION_ID,NAME,DESCRIPTION,TECHNICAL,FORM_PRIVILEGE)
+VALUES
+('ZB',7,'SC','Supply-Chain','N','Y');
+
+EXCEPTION
+ WHEN dup_val_on_index THEN NULL;
+
+END;
+
+BEGIN
+INSERT INTO c20_functions
+(ALN_APPLICATION_ID,FUNCTION_ID,NAME,DESCRIPTION,TECHNICAL,FORM_PRIVILEGE)
+VALUES
+('ZB',8,'CMCB','Category Manager','N','Y');
+
+EXCEPTION
+ WHEN dup_val_on_index THEN NULL;
+
+END;
+
+BEGIN
+INSERT INTO c20_functions
+(ALN_APPLICATION_ID,FUNCTION_ID,NAME,DESCRIPTION,TECHNICAL,FORM_PRIVILEGE)
+VALUES
+('ZB',9,'BKZ2','Store order + Store DSD','N','Y');
+
+EXCEPTION
+ WHEN dup_val_on_index THEN NULL;
+
+END;
+
+/*1EGT 104809, delete functions 1, 2, 5 from c20_functions*/
+BEGIN
+  DELETE
+    FROM c20_functions
+   WHERE aln_application_id = 'ZB'
+     AND function_id IN ( 1, 2, 5 );
+EXCEPTION
+  WHEN OTHERS THEN
+    NULL;
+END;
+  
+/*1EGT 104809, update role description for roles 6, 8, 9*/
+BEGIN
+  UPDATE c20_functions
+     SET description = 'Store order'
+   WHERE aln_application_id = 'ZB'
+     AND function_id = 6;
+  --
+  UPDATE c20_functions
+     SET description = 'Category Manager'
+   WHERE aln_application_id = 'ZB'
+     AND function_id = 8;
+  --
+  UPDATE c20_functions
+     SET description = 'Store order + Store DSD'
+   WHERE aln_application_id = 'ZB'
+     AND function_id = 9 ;  
+EXCEPTION
+  WHEN OTHERS THEN
+    NULL;
+END;
+END;
+/
+
+declare
+  l_ins_nr number;
+  l_errtext varchar2(4000);
+  l_anz_zeilen number;
+  
+
+begin    
+     if @pi_wws_typ = 1 then  -- CB-System
+    	
+        l_ins_nr := 10;  
+     	  begin
+    		INSERT INTO c17_domains
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+    		VALUES
+    		('ZB','LAGER','N','R',NULL,NULL,NULL,'ZB','ZB_LAEGER','LAGER_ID',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+        
+        l_ins_nr := 20;  
+    	  begin
+    		INSERT INTO c17_domains	
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+	    		VALUES
+    		('ZB','VL','N','R',NULL,NULL,NULL,'TABSYS','RT_C_VL2','VL',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+
+        l_ins_nr := 30;  
+    	  begin
+    		INSERT INTO c17_domains
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+    		VALUES
+    		('ZB','BKZ','N','R',NULL,NULL,NULL,'TABSYS','RT_C_BKZ_ERG','BKZ',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+
+        l_ins_nr := 35;  
+    	  begin
+    		INSERT INTO c17_domains
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+    		VALUES
+    		('ZB','WHG','N','R',NULL,NULL,NULL,'TABSYS','RT_C_WHG','WHG',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+
+
+     elsif  @pi_wws = 8 then -- GH national   -- ATTENTION! here PI_WWS instead of PI_WWS_TYP will be used!
+        l_ins_nr := 40;  
+    	  begin
+    		INSERT INTO c17_domains
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+    		VALUES
+    		('ZB','LAGER','N','R',NULL,NULL,NULL,'DBART','ZB_LAEGER','LAGER_ID',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+
+        l_ins_nr := 50;  
+    	  begin
+    		INSERT INTO c17_domains
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+    		VALUES
+    		('ZB','VL','N','R',NULL,NULL,NULL,'TABSYS','RT_C_VL2','VL',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+
+        l_ins_nr := 60;  
+    	  begin
+    		INSERT INTO c17_domains
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+    		VALUES
+    		('ZB','BKZ','N','R',NULL,NULL,NULL,'TABSYS','RT_C_BKZ_ERG','BKZ',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+
+        l_ins_nr := 65;  
+    	  begin
+    		INSERT INTO c17_domains
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+    		VALUES
+    		('ZB','WHG','N','R',NULL,NULL,NULL,'TABSYS','RT_C_WHG','WHG',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+
+
+     else   -- MD PLus oder sonstige
+        l_ins_nr := 70;  
+    	  begin
+    		INSERT INTO c17_domains
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+    		VALUES
+    		('ZB','LAGER','N','R',NULL,NULL,NULL,'NWE','ZB_LAEGER','LAGER_ID',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+    
+        l_ins_nr := 80;  
+    	  begin
+    		INSERT INTO c17_domains
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+    		VALUES
+    		('ZB','VL','N','R',NULL,NULL,NULL,'NWE','RT_C_VL2','VL',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+
+        l_ins_nr := 90;  
+    	  begin
+    		INSERT INTO c17_domains
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+    		VALUES
+    		('ZB','BKZ','N','R',NULL,NULL,NULL,'NWE','RT_C_BKZ_ERG','BKZ',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+
+        l_ins_nr := 95;  
+    	  begin
+    		INSERT INTO c17_domains
+    		(APPLICATION_ID,DOMAIN,DATATYPE,TYPE_OF_DOMAIN,DOMAIN_LENGTH,DOMAIN_PRECISION,DEFAULT_VALUE,REF_OWNER,REF_TABLE,REF_COLUMN,REF_SORT_INFO,REF_ABBREVIATION,REF_DESCRIPTION)
+    		VALUES
+    		('ZB','WHG','N','R',NULL,NULL,NULL,'NWE','RT_C_WHG','WHG',NULL,NULL,NULL);
+        exception
+         when dup_val_on_index then null;
+        end;
+
+     end if;
+ exception
+    when others then 
+     l_errtext := 'Fehler beim Insert-Nr. '||to_char(l_ins_nr)||' ' ||SQLERRM;
+     
+     l_anz_zeilen := round( ( length(l_errtext) / 255) + 0.5);
+     
+     for i in 1 .. l_anz_zeilen
+     loop
+      
+        dbms_output.put_line( substr(l_errtext, (255 * (i-1) )+1, 255));
+     end loop;
+end;
+/
+
+begin
+    	
+    begin
+    
+    INSERT INTO c20_level_sources
+    (ALN_APPLICATION_ID,LEVEL_NR,NAME,DIN_APPLICATION_ID,DIN_DOMAIN)
+    VALUES
+    ('ZB',1,'LAGER','ZB','LAGER');
+   
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+ 
+    begin
+            
+    INSERT INTO c20_level_sources_desc
+    (ALN_APPLICATION_ID,LEVEL_NR,COUNTRY,ABBREVIATION,DESCRIPTION)
+    VALUES
+    ('ZB',1,'GER','LAGER','MGL-Lager');
+    
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+
+    begin
+    
+    INSERT INTO c20_level_sources_desc
+    (ALN_APPLICATION_ID,LEVEL_NR,COUNTRY,ABBREVIATION,DESCRIPTION)
+    VALUES
+    ('ZB',1,'ENG','LAGER','MGL-DC');
+    
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+ 
+    begin
+
+    INSERT INTO c20_level_sources
+    (ALN_APPLICATION_ID,LEVEL_NR,NAME,DIN_APPLICATION_ID,DIN_DOMAIN)
+    VALUES
+    ('ZB',2,'VL','ZB','VL');
+
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+ 
+    begin
+      
+    INSERT INTO c20_level_sources_desc
+    (ALN_APPLICATION_ID,LEVEL_NR,COUNTRY,ABBREVIATION,DESCRIPTION)
+    VALUES
+    ('ZB',2,'GER','VL','Vertriebslinie');
+    
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+ 
+    begin
+
+    INSERT INTO c20_level_sources_desc
+    (ALN_APPLICATION_ID,LEVEL_NR,COUNTRY,ABBREVIATION,DESCRIPTION)
+    VALUES
+    ('ZB',2,'ENG','VL','Salesline');
+    
+
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+ 
+    begin
+
+    INSERT INTO c20_level_sources
+    (ALN_APPLICATION_ID,LEVEL_NR,NAME,DIN_APPLICATION_ID,DIN_DOMAIN)
+    VALUES
+    ('ZB',3,'BKZ','ZB','BKZ');
+      
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+ 
+    begin
+
+    INSERT INTO c20_level_sources_desc
+    (ALN_APPLICATION_ID,LEVEL_NR,COUNTRY,ABBREVIATION,DESCRIPTION)
+    VALUES
+    ('ZB',3,'GER','BKZ','BKZ');
+    
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+ 
+    begin
+
+    INSERT INTO c20_level_sources_desc
+    (ALN_APPLICATION_ID,LEVEL_NR,COUNTRY,ABBREVIATION,DESCRIPTION)
+    VALUES
+    ('ZB',3,'ENG','BKZ','SID');
+
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+ 
+ ------
+
+   begin
+ 
+     INSERT INTO c20_level_sources
+    (ALN_APPLICATION_ID,LEVEL_NR,NAME,DIN_APPLICATION_ID,DIN_DOMAIN)
+    VALUES
+    ('ZB',4,'WHG','ZB','WHG');
+      
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+ 
+    begin
+
+    INSERT INTO c20_level_sources_desc
+    (ALN_APPLICATION_ID,LEVEL_NR,COUNTRY,ABBREVIATION,DESCRIPTION)
+    VALUES
+    ('ZB',4,'GER','WHG','WHG');
+    
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+ 
+    begin
+
+    INSERT INTO c20_level_sources_desc
+    (ALN_APPLICATION_ID,LEVEL_NR,COUNTRY,ABBREVIATION,DESCRIPTION)
+    VALUES
+    ('ZB',4,'ENG','WHG','MMG');
+
+    exception
+     when dup_val_on_index then null;
+    
+    end;
+ 
+
+
+
+    Commit;
+    
+end;
+/
+
+set define &
+
+PROMPT Fertig!

@@ -1,0 +1,41 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script HC2_SEQ01.seq
+PROMPT ***********************************************************************************************************
+PROMPT  alter sequence  HC2_SEQ01
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date          Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 19.05.2021   21.2.000     Prem           SDCORP-306598-Increase the cache size
+
+DECLARE
+    seq_exists BOOLEAN ;
+BEGIN
+     seq_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_sequences WHERE sequence_name = 'HC2_SEQ01' )   LOOP
+        seq_exists := TRUE;
+    END LOOP;
+
+    IF seq_exists=FALSE THEN
+						EXECUTE IMMEDIATE '
+						  CREATE SEQUENCE HC2_SEQ01
+						  INCREMENT BY 1
+						  START WITH 1
+						  MINVALUE 1
+						  MAXVALUE 9999999999
+						  CYCLE
+						  NOORDER
+						  CACHE 100';
+						  
+       ELSE
+    
+EXECUTE IMMEDIATE 'ALTER SEQUENCE HC2_SEQ01 
+MAXVALUE 9999999999';
+	
+    END IF;
+END;
+/

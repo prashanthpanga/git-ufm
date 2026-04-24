@@ -1,0 +1,2802 @@
+create or replace
+PACKAGE BODY zb300k01
+IS
+/*==============================================================================
+
+Version      Date          Name            Details
+15.1.200.1   06.04.2015    B.Oprea         1EGT155780 - UFM Process exclude not operative stores (such as MMS DC, Siebel etc)
+											 Replaced rt_bkz2 with zb_rt_bkz2_view
+==============================================================================*/
+
+   k_mld_typ                     zb001k01.t_meldungs_type;
+
+   FUNCTION inl_get_gebinde (
+      pi_art_nr    IN   ma_var_gebi.art_nr%TYPE,
+      pi_gebi_nr   IN   ma_var_gebi.gebi_nr%TYPE
+   )
+      RETURN ma_gebinde.gebi%TYPE
+   IS
+      CURSOR c_geb
+      IS
+         SELECT gebi
+           FROM ma_gebinde c
+          WHERE c.art_nr = pi_art_nr AND c.gebi_nr = pi_gebi_nr;
+
+      v_gebi   ma_gebinde.gebi%TYPE;
+   BEGIN
+      OPEN c_geb;
+
+      FETCH c_geb
+       INTO v_gebi;
+
+      CLOSE c_geb;
+
+      RETURN v_gebi;
+   END;
+
+   PROCEDURE inl_my_dbms_out (pi_string IN VARCHAR2)
+   IS
+      l_anz_zeilen   NUMBER := ROUND ((LENGTH (pi_string) / 255) + 0.5);
+   BEGIN
+      FOR i IN 1 .. l_anz_zeilen
+      LOOP
+         DBMS_OUTPUT.put_line (SUBSTR (pi_string, (255 * (i - 1)) + 1, 255));
+      END LOOP;
+   END;
+
+   FUNCTION get_EK_From_VK_Quant (
+      pi_hier_lfd     IN       rt_c_hier_zuord.hier_lfd%TYPE,
+      pi_art_nr       IN       ma_var_gebi.art_nr%TYPE,
+      pi_var          IN       ma_var_gebi.var%TYPE,
+      pi_vk_gebi_nr   IN       ma_var_gebi.gebi_nr%TYPE,
+      pi_ek_gebi_nr   IN       ma_var_gebi.gebi_nr%TYPE,
+      pi_lief_nr      IN       li_lieferant.lief_nr%TYPE,
+      pio_vk_menge    IN OUT   NUMBER,
+      pi_timestamp    IN       DATE DEFAULT TRUNC (SYSDATE + 1),
+      po_ek_menge     OUT      NUMBER,
+      po_errm         OUT      VARCHAR2
+   )
+      RETURN NUMBER
+   IS
+--------------------------------------------------------------------------------
+-- Date         Author              Description                            Version
+-- -----------  ------------------  -------------------------------------  -------
+-- 17.07.2008   Udo Scheffer        First release                           1.0
+-- 24.10.2008   Udo Scheffer        pi_vk_menge wird wieder zur?ckgegeben, da sie
+--                                  sich ?ndern k?nnte im Falle eines Rundens
+-- 29.10.2008   Udo Scheffer        EK_Gebi_Nr nun IN-Parameter
+-- 05.11.2008   Udo Scheffer        ?nderung: immer mindestens MIAB
+-- 06.11.2008   Udo Scheffer        Bugfix, 0-Mengen abfangen usw.
+--------------------------------------------------------------------------------
+--
+--
+ --------------------------------------------------------------------------------
+--
+-- Function get_EK_From_VK_Quant
+--
+-- errechnet zu einer VK-Menge eine EK-Menge
+/*
+Parameter
+    pi_hier_lfd     hier_lfd des bestellenden Betriebs
+    pi_art_nr       Einkaufsartikel
+    pi_var          Einkaufsartikelvariante
+    pi_vk_gebi_nr   Einkaufsartikel VK-Gebinde
+    pi_ek_gebi_nr   EK-Gebinde
+    pi_lief_nr      Lagerlieferant
+    pio_vk_menge    Einkaufsmenge
+    pi_timestamp    Referenzdatum
+    po_ek_menge     EK-Menge
+    po_errm out varchar2  Fehlermessage im Falle eines Fehlers (returncode 0)
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+-- .            1 = success
+--------------------------------------------------------------------------------
+      CURSOR c_vl
+      IS
+         SELECT zb010k01.get_dblink_md (vl), vl
+           FROM zb_rt_bkz2_view
+          WHERE hier_lfd = pi_hier_lfd
+            AND pi_timestamp BETWEEN gueltig_ab AND gueltig_bis;
+
+      CURSOR c_vl_hier_lfd (p_vl NUMBER)
+      IS
+         SELECT hier_lfd
+           FROM rt_vl2
+          WHERE vl = p_vl AND pi_timestamp BETWEEN gueltig_ab AND gueltig_bis;
+
+      CURSOR c_vl_hier_lfd
+      IS
+         SELECT a.hier_lfd
+           FROM rt_vl2 a, zb_rt_bkz2_view b
+          WHERE a.vl = b.vl
+            AND b.hier_lfd = pi_hier_lfd
+            AND pi_timestamp BETWEEN a.gueltig_ab AND a.gueltig_bis
+            AND pi_timestamp BETWEEN b.gueltig_ab AND b.gueltig_bis;
+
+      v_vl_hier_lfd   NUMBER;
+
+      CURSOR c2 (p_lief_nr NUMBER, p_ek_gebi_nr NUMBER)
+      IS
+          SELECT vielf_kz,
+				miab_menge,
+				hier_lfd
+			FROM
+			(SELECT a.vielf_kz,
+				a.miab_menge,
+				a.hier_lfd,
+				row_number() over(order by a.hier_lfd DESC) AS rn
+			FROM ma_hier_var_ek_gebi_lief_dt a,
+				rt_vl2 b,
+				zb_rt_bkz2_view c
+			WHERE a.art_nr  = pi_art_nr
+			AND a.var       = pi_var
+			AND a.gebi_nr   = p_ek_gebi_nr
+			AND a.lief_nr   = p_lief_nr
+			AND (a.hier_lfd = 0
+			OR a.hier_lfd   = b.hier_lfd)
+			AND b.vl        = c.vl
+			AND c.hier_lfd  = pi_hier_lfd
+			AND TRUNC(pi_timestamp) BETWEEN a.gueltig_ab AND a.gueltig_bis
+			AND TRUNC(pi_timestamp) BETWEEN b.gueltig_ab AND b.gueltig_bis
+			AND TRUNC(pi_timestamp) BETWEEN c.gueltig_ab AND c.gueltig_bis
+			)
+		WHERE rn=1;
+
+      v_db_link       VARCHAR2 (100);
+      v_return        NUMBER          := 1;
+      v_lief_nr       NUMBER;
+      v_vielf_kz      NUMBER;
+      v_miab_menge    NUMBER;
+      v_found2        BOOLEAN;
+      v_gebi_kombi    VARCHAR2 (4000);
+      v_ek_gebi       NUMBER;
+      v_vk_gebi       NUMBER;
+      v_vl            NUMBER;
+      v_hier_lfd      NUMBER;
+   BEGIN
+
+      IF    pi_hier_lfd IS NULL
+         OR pi_art_nr IS NULL
+         OR pi_var IS NULL
+         OR pi_vk_gebi_nr IS NULL
+         OR pi_ek_gebi_nr IS NULL
+         OR pi_lief_nr IS NULL
+         OR pio_vk_menge IS NULL
+      THEN
+         po_errm := 'Input parameters not properly filled';
+         v_return := 0;
+      ELSE
+
+         IF v_return = 1
+         THEN
+            v_ek_gebi := inl_get_gebinde (pi_art_nr, pi_ek_gebi_nr);
+            v_vk_gebi := inl_get_gebinde (pi_art_nr, pi_vk_gebi_nr);
+            -- Umrechnung
+            po_ek_menge := (pio_vk_menge * v_vk_gebi) / v_ek_gebi;
+
+            OPEN c2 (pi_lief_nr, pi_ek_gebi_nr);
+
+            FETCH c2
+             INTO v_vielf_kz, v_miab_menge, v_hier_lfd;
+
+            v_found2 := c2%FOUND;
+
+            CLOSE c2;
+
+            IF v_found2
+            THEN
+
+               IF po_ek_menge < v_miab_menge AND pio_vk_menge != 0
+               THEN
+                  po_ek_menge := v_miab_menge;
+               ELSIF     v_vielf_kz = 1
+                     AND po_ek_menge >= v_miab_menge
+                     AND MOD (po_ek_menge, v_miab_menge) != 0
+               THEN
+                  po_ek_menge :=
+                              CEIL (po_ek_menge / v_miab_menge)
+                              * v_miab_menge;
+               END IF;
+            ELSE
+               -- dbms_output.put_line ('nichts gefunden');
+               NULL;
+            END IF;
+
+            pio_vk_menge := (po_ek_menge * v_ek_gebi) / v_vk_gebi;
+         END IF;
+      END IF;
+
+      RETURN v_return;
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         po_errm := SQLERRM;
+         RETURN 0;
+   END;
+
+   FUNCTION get_vk_gebi_check_activation (
+      pi_hier_lfd     						IN       rt_c_hier_zuord.hier_lfd%TYPE,
+      pi_art_nr       						IN       ma_var_gebi.art_nr%TYPE,
+      pi_var          						IN       ma_var_gebi.var%TYPE,
+      pi_ek_gebi_nr   						IN       ma_var_gebi.gebi_nr%TYPE,
+      pi_lief_nr      						IN       li_lieferant.lief_nr%TYPE,
+      pi_ek_menge     						IN       NUMBER,
+      pi_timestamp    						IN       DATE DEFAULT TRUNC(SYSDATE+1),
+      pi_disable_activation_check IN 			 NUMBER,
+      po_vk_gebi_nr   						OUT      ma_var_gebi.gebi_nr%TYPE,
+      po_vk_menge     						OUT      NUMBER,
+      po_errm         						OUT      VARCHAR2
+   )
+      RETURN NUMBER
+   IS
+--------------------------------------------------------------------------------
+-- Date         Author              Description                            Version
+-- -----------  ------------------  -------------------------------------  -------
+-- 29.10.2008   Udo Scheffer        First release                           1.0
+-- 19.03.2009   Udo Scheffer        Uerarbeitung                            1.1
+-- 24.03.2010   Daniel Caumanns     Uerarbeitung                            1.2
+-- 08.04.2010   Miriam Klagge       Auslesen hier_lfd aus aufl_dat          1.3
+-- 09.04.2010   Miriam Klagge       Wenn DB-Link nicht verfuegbar warten     1.4
+-- 15.04.2010   Scheffer            Uebergebene Par pi_lief_nr / pi_hier_lfd
+--                                  nicht mehr relevant                     1.5
+-- 19.04.2010   Miriam Klagge       Korrektur Auslesen hier_lfd             1.6
+-- 12.05.2010   US                  Defect 3390 gefixt durch Voranstellen eines - vor l_fehler
+-- 12.05.2010   H.Kalk              Defect 3731 - Auslesen BC und kl. HIER_LFD auf Basis der zugehoerigen Laeger
+-- 30.08.2010   US 						      ITG 221049:Umstellung Zugriffe auf MA_NWW_AUFL_DAT auf ZB_MA_NWW_AUFL_DAT
+-- 09.09.2010   US                  #5244: wegen Oracle Bug auf dynamischens SQL verzichtet
+-- 10.09.2010   US                  #5244: neues Synonym zb_ma_nww_gebi_kombi genutzt
+-- 14.10.2010   US                  Zusammenfassen der Cursor
+-- 15.11.2010   US                  wenn pi_timestamp widererwarten NULL dann trunc(sysdate)+1
+-- 21.03.2011   Daniel Caumanns     #IM01726808 Lagerpruefung entfernt, Lieferant/Lager ist unerheblich fuer VK-Gebinde-Ermittlung
+-- 29.09.2011   Daniel Caumanns     #defect 8082 check article activation is steerable, refactored function name
+-- 03.02.2012   Daniel Caumanns     #defect 11639 respectively IM20210726 tuning of vk_gebi_nr request statement (without ma_nww_gebi_kombi)
+--------------------------------------------------------------------------------
+--
+--
+ --------------------------------------------------------------------------------
+--
+-- Function get_vk_gebi_check_activation
+--
+-- gibt zu einem ek_gebi_nr das vk_gebi_nr zurueck
+-- schaut grundsaetzlich nach dem kleinsten hier_lfd / sperrstatus
+-- ignoriert uebergebene pi_lief_nr
+-- prueft auf Wunsch auch Artikel-Aktivierung
+
+
+/*
+Parameter
+    pi_hier_lfd     							hier_lfd des bestellenden Betriebs oder VL
+    pi_art_nr       							Einkaufsartikel
+    pi_var          							Einkaufsartikelvariante
+    pi_ek_gebi_nr   							EK-Gebinde-Nummer
+    pi_lief_nr      							Lagerlieferant  -- wird nicht mehr benutzt
+    pi_ek_menge										EK-Menge
+    pi_timestamp    							Referenzdatum
+    pi_disable_activation_check		Pruefung auf Artikel-Aktivierung ein-/ausschaltbar
+    po_vk_gebi_nr   							VK-Gebinde-Nummer
+    po_vk_menge										VK-Menge
+    po_errm							  				Fehlermessage im Falle eines Fehlers (returncode 0)
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+-- .            1 = success
+--------------------------------------------------------------------------------
+
+    l_timestamp    date    := nvl( pi_timestamp, trunc(sysdate)+1);
+
+    CURSOR c_vl
+      IS
+         SELECT zb010k01.get_dblink_md (vl), vl, hier_ebene
+           FROM rt_hier_snap
+          WHERE hier_lfd = pi_hier_lfd
+            AND l_timestamp BETWEEN gueltig_ab AND gueltig_bis
+         UNION
+         SELECT zb010k01.get_dblink_md (vl), vl, 20
+           FROM zb_rt_bkz2_view
+          WHERE hier_lfd = pi_hier_lfd
+            AND l_timestamp BETWEEN gueltig_ab AND gueltig_bis;
+
+      v_db_link      VARCHAR2 (100);
+      v_return       NUMBER          := 1;
+      v_lief_nr      NUMBER;
+      v_gebi_kombi   VARCHAR2 (4000);
+      v_aufl_dat      VARCHAR2 (4000);
+      v_ek_gebi      NUMBER;
+      v_vk_gebi      NUMBER;
+      v_vl           NUMBER;
+      v_hier_ebene   NUMBER;
+      l_lief_nr      NUMBER          := pi_lief_nr;
+      l_lief_sel1    VARCHAR2 (100);
+      l_lief_sel2    VARCHAR2 (100);
+      v_sperr_stat    NUMBER;
+      v_hier_lfd      NUMBER;
+      l_warten boolean := FALSE;
+      l_meldung_type ZB001K01.t_meldungs_type ;
+      l_meldung_prio ZB001K01.t_meldungs_prio ;
+      l_sqlcode   number;
+
+   BEGIN
+
+		-- Plausipruefung
+
+    <<beginning>>
+    l_warten := FALSE;
+      IF    pi_hier_lfd IS NULL
+         OR pi_art_nr IS NULL
+         OR pi_var IS NULL
+         OR pi_ek_gebi_nr IS NULL
+      THEN
+         po_errm := 'Input parameters not properly filled';
+         v_return := 0;
+      ELSE
+
+        BEGIN
+
+        	IF pi_disable_activation_check = 0	-- mit Artikel-Aktivierungs-Pruefung
+        	THEN
+
+            SELECT c.vk_gebi_nr,
+                   c.lief_nr
+            INTO po_vk_gebi_nr, l_lief_nr
+            FROM zb_ma_nww_aufl_dat c
+            WHERE
+            c.art_nr = pi_art_nr
+            AND c.var = pi_var
+            AND c.ek_gebi_nr = pi_ek_gebi_nr
+            AND TRUNC(l_timestamp) BETWEEN c.gueltig_ab AND c.gueltig_bis
+            AND c.aktiv_status = 0
+            AND c.gueltig_kz = 1
+            AND rownum = 1
+            AND (c.sperr_stat , c.hier_lfd ) =
+                    ( SELECT min(sperr_stat), min(hier_lfd) KEEP (dense_rank first ORDER BY sperr_stat) AS min_hier_lfd
+                     FROM zb_ma_nww_aufl_dat  c
+                     WHERE c.art_nr   = pi_art_nr
+                     AND c.var        = pi_var
+                     AND c.ek_gebi_nr = pi_ek_gebi_nr
+                     AND TRUNC(l_timestamp) BETWEEN c.gueltig_ab AND c.gueltig_bis
+                     AND c.aktiv_status = 0
+                     AND c.gueltig_kz = 1
+                     );
+
+       		ELSIF pi_disable_activation_check = 1	-- ohne Artikel-Aktivierungs-Pruefung
+       		THEN
+
+       			SELECT c.vk_gebi_nr,
+                   c.lief_nr
+            INTO po_vk_gebi_nr, l_lief_nr
+            FROM zb_ma_nww_aufl_dat c
+            WHERE
+            c.art_nr = pi_art_nr
+            AND c.var = pi_var
+            AND c.ek_gebi_nr = pi_ek_gebi_nr
+            AND TRUNC(l_timestamp) BETWEEN c.gueltig_ab AND c.gueltig_bis
+            AND rownum = 1
+            AND (c.sperr_stat , c.hier_lfd ) =
+                    ( SELECT min(sperr_stat), min(hier_lfd) KEEP (dense_rank first ORDER BY sperr_stat) AS min_hier_lfd
+                     FROM zb_ma_nww_aufl_dat  c
+                     WHERE c.art_nr   = pi_art_nr
+                     AND c.var        = pi_var
+                     AND c.ek_gebi_nr = pi_ek_gebi_nr
+                     AND TRUNC(l_timestamp) BETWEEN c.gueltig_ab AND c.gueltig_bis
+                     );
+
+       		END IF;
+
+         EXCEPTION
+            WHEN NO_DATA_FOUND
+            THEN
+               po_errm := po_errm ||
+                     ' No record found in zb_ma_nww_aufl_dat, Art_Nr '
+                  || pi_art_nr
+                  || ', VAR '
+                  || pi_var
+                  || ', EK_GEBI_NR '
+                  || pi_ek_gebi_nr
+                  || ' '
+                  || to_char(l_timestamp,'dd.mm.yyyy');
+               v_return := 0;
+          WHEN OTHERS
+          THEN
+            -- raise_application_error(-20001, SQLERRM);
+
+            l_sqlcode := SQLCODE;
+            po_errm := SQLERRM;
+
+            IF (-l_sqlcode in (02063, 01034, 01033, 12537,01089))
+            THEN
+             l_warten := TRUE;
+           	ELSE
+
+           ZB010K01.log_msg( 'get_vk_gebi_check_activation',
+              'Error ZB300K01.get_vk_gebi_check_activation '
+                || pi_art_nr || ', ' || pi_var || ', ' || pi_ek_gebi_nr
+                || ', ' || l_timestamp , l_meldung_prio.ERROR, po_errm );
+
+           END IF;
+         END;
+
+         IF(l_warten)
+         THEN
+           ZB010K01.log_msg( 'get_vk_gebi_check_activation',
+              'Waiting for Restart in ZB300K01.get_vk_gebi_check_activation '
+                || pi_art_nr || ', ' || pi_var || ', ' || pi_ek_gebi_nr
+                || ', ' || l_timestamp , l_meldung_prio.ERROR );
+            DBMS_LOCK.sleep(60);
+            goto beginning;
+
+         END IF;
+
+         v_ek_gebi := inl_get_gebinde (pi_art_nr, pi_ek_gebi_nr);
+         v_vk_gebi := inl_get_gebinde (pi_art_nr, po_vk_gebi_nr);
+
+         po_vk_menge := (pi_ek_menge * v_ek_gebi) / v_vk_gebi;
+      END IF;
+
+      RETURN v_return;
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         po_errm := SQLERRM;
+         RETURN 0;
+   END;
+
+
+  FUNCTION get_Artikel_Status (
+      pi_art_nr           IN       ma_var_gebi.art_nr%TYPE,
+      pi_var              IN       ma_var_gebi.var%TYPE,
+      pi_gebi_nr          IN       ma_var_gebi.gebi_nr%TYPE,
+      pi_timestamp        IN       DATE,
+      pio_hier_lfd_list   IN OUT   VARCHAR2
+   )
+      RETURN NUMBER
+   IS
+--------------------------------------------------------------------------------
+-- Date         Author              Description                            Version
+-- -----------  ------------------  -------------------------------------  -------
+-- 24.02.2009   Udo Scheffer        First release                           1.0
+-- 17.03.2009   Udo Scheffer        trim fuer pio_hier_lfd_list             1.1
+--                                  hier_lfd-Abfrage fehlte im cursor
+-- 06.10.2011		D.Caumanns					changed BC check --> status is ok, if at least one article supplier with BC 0 or 2 can be found
+--------------------------------------------------------------------------------
+--
+--
+ --------------------------------------------------------------------------------
+--
+-- Function get_Artikel_Status
+--
+-- gibt zu einem Artikel und hier_lfd den Sperrstatus zurueck (ok (0) oder nicht ok (1))
+      /*
+Parameter
+    pi_art_nr       	Einkaufsartikel
+    pi_var          	Einkaufsartikelvariante
+    pi_gebi_nr      	Gebinde-Nummer
+    pi_timestamp    	Referenzdatum
+    pi_hier_lfd_list 	Liste von VL-HIER_LFDs getrennt durch Leerzeichen,
+                    	zurueckgegeben werden die HIER_LFDs, in denen der Artikel
+                    	KEINEN Sperrstatus 0 oder 2 hat
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = Artikel hat in allen VLs Sperrstatus 0 oder 2 fuer mindestens einen Artikel-Lieferanten
+-- .            1 = Artikel hat in mindestens einer VL keinen Artikel-Lieferanten mit Sperrstatus 0 oder 2 (und auch auf Konzernebene (0) nicht)
+--------------------------------------------------------------------------------
+      l_ret             NUMBER          := 0;
+      l_hier_lfd_list   VARCHAR2 (4000);
+      l_pos1            NUMBER;
+      l_pos2            NUMBER;
+      l_count           NUMBER;
+      l_hier_lfd        NUMBER;
+      l_found           BOOLEAN;
+      l_exist           NUMBER;
+
+      CURSOR c1 (pi_hier_lfd NUMBER, pi_test NUMBER)
+      IS
+         SELECT 1
+           FROM ma_hier_var_gebi_lief_dat a
+          WHERE art_nr = pi_art_nr
+            AND var = pi_var
+            AND gebi_nr = pi_gebi_nr
+            AND hier_lfd = pi_hier_lfd
+            AND pi_timestamp BETWEEN gueltig_ab AND gueltig_bis
+            AND (   (pi_test = 1 AND sperr_stat IN (0, 2))
+                 OR (pi_test = 2 AND sperr_stat > 2) -- actually unused in this function
+                );
+   BEGIN
+      l_hier_lfd_list := TRIM (pio_hier_lfd_list) || ' ';
+      l_pos1 := 1;
+      l_count := 1;
+      pio_hier_lfd_list := '';
+
+			-- Schleife ueber hier_lfd(s) in der uebergebenen Liste
+      LOOP                                                                  --
+         l_pos2 := INSTR (l_hier_lfd_list, ' ', l_pos1, 1);
+
+         IF l_pos2 > 0
+         THEN
+            l_hier_lfd :=
+                TO_NUMBER (SUBSTR (l_hier_lfd_list, l_pos1, l_pos2 - l_pos1));
+            l_pos1 := l_pos2 + 1;
+            l_count := l_count + 1;
+         ELSE
+            EXIT;
+         END IF;
+
+         -- Test auf die aktuelle HIER_LFD,
+         -- ob mindestens ein Artikel Lieferant mit Sperrstatus 0 oder 2
+         OPEN c1 (l_hier_lfd, 1);
+
+         FETCH c1
+          INTO l_exist;
+
+         l_found := c1%FOUND;
+
+         CLOSE c1;
+
+         IF NOT l_found
+         THEN
+         		 -- wenn keinen gefunden, dann Test auf Konzernebene (0),
+             -- ob mindestens ein Artikel Lieferant mit Sperrstatus 0 oder 2
+         		 OPEN c1 (0, 1);
+
+	           FETCH c1
+	            INTO l_exist;
+
+	           l_found := c1%FOUND;
+
+	           CLOSE c1;
+
+	           IF NOT l_found
+	           THEN
+	           		-- wenn nichts gefunden, dann Artikel BC Test fehlgeschlagen
+	           		l_ret := 1;
+
+	           		-- Rueckgabe der fehlerhaften VL und der Konzernebene (0) in String-"Liste"
+
+               	SELECT vl INTO l_hier_lfd
+               	FROM RT_VL2
+               	WHERE hier_lfd = l_hier_lfd
+               	AND kz_wws != 899
+               	AND TRUNC(sysdate) BETWEEN gueltig_ab AND gueltig_bis;
+
+               	IF pio_hier_lfd_list IS NULL
+               	THEN
+                	pio_hier_lfd_list := '0 ' || l_hier_lfd;
+               	ELSE
+                  pio_hier_lfd_list := pio_hier_lfd_list || ' ' || l_hier_lfd;
+               	END IF;
+
+	           END IF;
+         END IF;
+      END LOOP;
+
+      RETURN l_ret;
+   END;
+   -- End function get_Artikel_Status
+
+
+   FUNCTION get_VK_From_EK_Quant (
+      pi_hier_lfd     IN       rt_c_hier_zuord.hier_lfd%TYPE,
+      pi_art_nr       IN       ma_var_gebi.art_nr%TYPE,
+      pi_var          IN       ma_var_gebi.var%TYPE,
+      pi_vk_gebi_nr   IN       ma_var_gebi.gebi_nr%TYPE,
+      pi_ek_gebi_nr   IN       ma_var_gebi.gebi_nr%TYPE,
+      pi_lief_nr      IN       li_lieferant.lief_nr%TYPE,
+      pi_ek_menge     IN OUT   NUMBER,
+      pi_timestamp    IN       DATE DEFAULT TRUNC (SYSDATE + 1),
+      po_vk_menge     OUT      NUMBER,
+      po_errm         OUT      VARCHAR2
+   )
+      RETURN NUMBER
+   IS
+--------------------------------------------------------------------------------
+-- Date         Author              Description                            Version
+-- -----------  ------------------  -------------------------------------  -------
+-- 13.03.2009   Udo Scheffer        First release                           1.0
+
+      --------------------------------------------------------------------------------
+ --------------------------------------------------------------------------------
+--
+-- Function get_VK_From_EK_Quant
+--
+-- errechnet zu einer EK-Menge eine VK-Menge
+/*
+Parameter
+    pi_hier_lfd     hier_lfd des bestellenden Betriebs
+    pi_art_nr       Einkaufsartikel
+    pi_var          Einkaufsartikelvariante
+    pi_vk_gebi_nr   Einkaufsartikel VK-Gebindenummer
+    pi_ek_gebi_nr   EK-Gebindenummer
+    pi_lief_nr      Lager bzw Lieferantennummer
+    pi_ek_menge     Einkaufsmenge
+    pi_timestamp    Referenzdatum
+    po_vk_menge     VK-Menge
+    po_errm out varchar2  Fehlermessage im Falle eines Fehlers (returncode 0)
+
+*/
+--------------------------------------------------------------------------------
+--
+-- Return code: 0 = failure  -> po_errm is filled with error details
+-- .            1 = success
+--------------------------------------------------------------------------------
+      CURSOR c_vl
+      IS
+         SELECT zb010k01.get_dblink_md (vl), vl
+           FROM zb_rt_bkz2_view
+          WHERE hier_lfd = pi_hier_lfd
+            AND pi_timestamp BETWEEN gueltig_ab AND gueltig_bis;
+
+      CURSOR c_vl_hier_lfd (p_vl NUMBER)
+      IS
+         SELECT hier_lfd
+           FROM rt_vl2
+          WHERE vl = p_vl AND pi_timestamp BETWEEN gueltig_ab AND gueltig_bis;
+
+      CURSOR c_vl_hier_lfd
+      IS
+         SELECT a.hier_lfd
+           FROM rt_vl2 a, zb_rt_bkz2_view b
+          WHERE a.vl = b.vl
+            AND b.hier_lfd = pi_hier_lfd
+            AND pi_timestamp BETWEEN a.gueltig_ab AND a.gueltig_bis
+            AND pi_timestamp BETWEEN b.gueltig_ab AND b.gueltig_bis;
+
+      v_vl_hier_lfd   NUMBER;
+
+      CURSOR c2 (p_lief_nr NUMBER, p_ek_gebi_nr NUMBER)
+      IS
+          SELECT vielf_kz,
+				miab_menge,
+				hier_lfd
+			FROM
+				(SELECT a.vielf_kz,
+				a.miab_menge,
+				a.hier_lfd,
+				row_number() over(order by a.hier_lfd DESC) AS rn
+				FROM ma_hier_var_ek_gebi_lief_dt a,
+				rt_vl2 b,
+				zb_rt_bkz2_view c
+				WHERE a.art_nr  = pi_art_nr
+				AND a.var       = pi_var
+				AND a.gebi_nr   = p_ek_gebi_nr
+				AND a.lief_nr   = p_lief_nr
+				AND (a.hier_lfd = 0
+				OR a.hier_lfd   = b.hier_lfd)
+				AND b.vl        = c.vl
+				AND c.hier_lfd  = pi_hier_lfd
+				AND TRUNC(pi_timestamp) BETWEEN a.gueltig_ab AND a.gueltig_bis
+				AND TRUNC(pi_timestamp) BETWEEN b.gueltig_ab AND b.gueltig_bis
+				AND TRUNC(pi_timestamp) BETWEEN c.gueltig_ab AND c.gueltig_bis
+				)
+			WHERE rn=1;
+
+      v_db_link       VARCHAR2 (100);
+      v_return        NUMBER          := 1;
+      v_lief_nr       NUMBER;
+      v_vielf_kz      NUMBER;
+      v_miab_menge    NUMBER;
+      v_found2        BOOLEAN;
+      v_gebi_kombi    VARCHAR2 (4000);
+      v_ek_gebi       NUMBER;
+      v_vk_gebi       NUMBER;
+      v_vl            NUMBER;
+      v_hier_lfd      NUMBER;
+   BEGIN
+
+      IF    pi_hier_lfd IS NULL
+         OR pi_art_nr IS NULL
+         OR pi_var IS NULL
+         OR pi_vk_gebi_nr IS NULL
+         OR pi_ek_gebi_nr IS NULL
+         OR pi_lief_nr IS NULL
+         OR pi_ek_menge IS NULL
+      THEN
+         po_errm := 'Input parameters not properly filled';
+         v_return := 0;
+      ELSE
+         IF v_return = 1
+         THEN
+            v_ek_gebi := inl_get_gebinde (pi_art_nr, pi_ek_gebi_nr);
+            v_vk_gebi := inl_get_gebinde (pi_art_nr, pi_vk_gebi_nr);
+            -- Umrechnung
+            po_vk_menge := (pi_ek_menge * v_ek_gebi) / v_vk_gebi;
+
+         END IF;
+      END IF;
+
+      RETURN v_return;
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         po_errm := SQLERRM;
+         RETURN 0;
+   END;
+
+   FUNCTION get_vk_gebi_nr (
+      pi_art_nr       IN   ma_var_gebi.art_nr%TYPE,
+      pi_var          IN   ma_var_gebi.var%TYPE,
+      pi_ek_gebi_nr   IN   ma_var_gebi.gebi_nr%TYPE,
+      pi_timestamp    IN   DATE DEFAULT TRUNC (SYSDATE + 1)
+   )
+      RETURN NUMBER
+   IS
+--------------------------------------------------------------------------------
+-- Date         Author              Description                            Version
+-- -----------  ------------------  -------------------------------------  -------
+-- 16.03.2008   Christoph Telle      First release                           1.0
+-- 24.03.2010   Daniel Caumanns      ?erarbeitung                            1.1
+-- 08.04.2010   Miriam Klagge        Auslesen hier_lfd aus aufl_dat          1.2
+-- 09.04.2010   Miriam Klagge        Wenn DB-Link nicht verf?gbar warten     1.3
+-- 19.04.2010   Miriam Klagge        Korrektur Auslesen hier_lfd             1.4
+-- 12.05.2010   US                  Defect 3390 gefixt durch Voranstellen eines - vor l_fehler
+-- 12.05.2010   H.Kalk              Defect 3731 - Auslesen BC und kl. HIER_LFD auf Basis der zugeh?rigen L?ger
+-- 09.09.2010   US                  #5244: wegen Oracle Bug auf dynamischens SQL verzichtet
+-- 14.10.2010   US                  Cursorzusammenfassung
+-- 10.11.2010   US                  Exceptionmeldung Leerzeichen for timestamp
+-- 03.02.2012   Daniel Caumanns     #defect 11639 respectively IM20210726 tuning of vk_gebi_nr request statement (without ma_nww_gebi_kombi)
+-- 26.08.2014   Narendra            1EGT178981 Removed unused parameter hier_lfd
+--------------------------------------------------------------------------------
+--
+--
+ --------------------------------------------------------------------------------
+--
+-- Function get_vk_gebi_nr
+--
+-- gibt zu einem ek_gebi_nr das vk_gebi_nr zurueck
+
+/*
+Parameter
+    pi_art_nr       Einkaufsartikel
+    pi_var          Einkaufsartikelvariante
+    pi_ek_gebi_nr   EK-Gebinde-Nummer
+    pi_timestamp    Referenzdatum
+*/
+--------------------------------------------------------------------------------
+--
+-- Return:  0 = failure sonst, vk gebi nr  -> po_errm is filled with error details
+-- .            1 = success
+--------------------------------------------------------------------------------
+
+      l_timestamp    date    := nvl( pi_timestamp, trunc(sysdate)+1);
+
+      v_db_link       VARCHAR2 (100);
+      v_lief_nr       NUMBER;
+      v_gebi_kombi    VARCHAR2 (4000);
+      v_aufl_dat      VARCHAR2 (4000);
+      po_errm         VARCHAR2 (200);
+      po_vk_gebi_nr   NUMBER;
+      v_vl            NUMBER;
+      v_hier_ebene    NUMBER;
+      v_sperr_stat    NUMBER;
+      v_hier_lfd      NUMBER;
+      l_meldung_type ZB001K01.t_meldungs_type ;
+      l_meldung_prio ZB001K01.t_meldungs_prio ;
+      l_warten boolean := FALSE;
+      l_sqlcode   number;
+      l_kz_sortiment_typ number;
+
+   BEGIN
+   <<beginning>>
+   l_warten := FALSE;
+
+	 -- Plausipruefung
+
+      IF    pi_art_nr IS NULL
+         OR pi_var IS NULL
+         OR pi_ek_gebi_nr IS NULL
+      THEN
+         po_errm := 'Input parameters not properly filled';
+         po_vk_gebi_nr := 0;
+      ELSE
+        BEGIN
+
+            SELECT c.vk_gebi_nr
+            INTO po_vk_gebi_nr
+            FROM
+            			zb_laeger b,
+            			zb_ma_nww_aufl_dat c
+            WHERE
+            c.art_nr = pi_art_nr
+            AND c.var = pi_var
+            AND c.ek_gebi_nr = pi_ek_gebi_nr
+            AND TRUNC(l_timestamp) BETWEEN c.gueltig_ab AND c.gueltig_bis
+            AND c.aktiv_status = 0
+            AND c.gueltig_kz = 1
+            AND rownum = 1
+            AND b.lief_nr = c.lief_nr
+                       AND (c.sperr_stat , c.hier_lfd ) =
+                    ( SELECT min(sperr_stat), min(hier_lfd) KEEP (dense_rank first ORDER BY sperr_stat) AS min_hier_lfd
+                     FROM zb_ma_nww_aufl_dat  c , zb_laeger b
+                     WHERE c.art_nr   = pi_art_nr
+                     AND c.var        = pi_var
+                     AND c.ek_gebi_nr = pi_ek_gebi_nr
+                     AND TRUNC(l_timestamp) BETWEEN c.gueltig_ab AND c.gueltig_bis
+                     AND c.aktiv_status = 0
+                     AND c.gueltig_kz = 1
+                     AND b.lief_nr = c.lief_nr);
+                     
+         EXCEPTION
+            WHEN NO_DATA_FOUND
+            THEN
+                select p.kz_sortiment_typ 
+                  into l_kz_sortiment_typ
+                  from zb_projektartikel_xd pa, zb_projekte_xd p
+                 where 1 = 1
+                   and pa.projekt_xd_id = p.projekt_xd_id
+                   and pa.art_nr = pi_art_nr
+                   and pa.var = pi_var
+		   and pa.gebi_nr = pi_ek_gebi_nr
+                   and trunc(sysdate) between p.zeitr_von and p.zeitr_bis
+                   and trunc(sysdate) between pa.gueltig_ab and pa.gueltig_bis
+		   and rownum < 2; 
+                if l_kz_sortiment_typ = 4 then
+                  po_vk_gebi_nr := getvkgebinr(pi_art_nr,pi_var,pi_ek_gebi_nr,pi_timestamp);
+                  return po_vk_gebi_nr;
+                else
+                ZB010K01.log_msg( 'GET_VK_GEBI_NR',
+                 'No record found in zb_ma_nww_aufl_dat '
+                  || pi_art_nr || ', ' || pi_var || ', ' || pi_ek_gebi_nr
+                  || ', '  ||l_timestamp,  l_meldung_prio.ERROR, po_errm );
+
+               po_errm :=
+                     'No record found in zb_ma_nww_aufl_dat '
+                  || pi_art_nr
+                  || ' '
+                  || pi_var
+                  || ' '
+                  || pi_ek_gebi_nr
+                  || ' '
+                  || l_timestamp;
+                  po_vk_gebi_nr := 0;
+          end if;
+         WHEN OTHERS
+           THEN
+             l_sqlcode := SQLCODE;
+             po_errm := SQLERRM;
+             IF (-l_sqlcode in (02063, 01034, 01033, 12537,01089))
+             THEN
+                l_warten := TRUE;
+             else
+                ZB010K01.log_msg( 'GET_VK_GEBI_NR',
+                 'Error ZB300K01.get_vk_gebi_nr '
+                  || pi_art_nr || ', ' || pi_var || ', ' || pi_ek_gebi_nr
+                  || ', ' ||l_timestamp,  l_meldung_prio.ERROR, po_errm );
+
+               po_errm :=
+                     'No record found in zb_ma_nww_aufl_dat '
+                  || pi_art_nr
+                  || ' '
+                  || pi_var
+                  || ' '
+                  || pi_ek_gebi_nr
+                  || ' '
+                  || l_timestamp;
+                  po_vk_gebi_nr := 0;
+             end if;
+         END;
+      END IF;
+      if l_warten then
+         ZB010K01.log_msg( 'GET_VK_GEBI_NR' ,
+               'Waiting for Restart in ZB300K01.get_vk_gebi_nr '
+                || pi_art_nr || ', ' || pi_var || ', ' || pi_ek_gebi_nr
+                , l_meldung_prio.ERROR, po_errm );
+                DBMS_LOCK.sleep(60);
+        goto beginning;
+      end if;
+      RETURN po_vk_gebi_nr;
+   EXCEPTION
+      WHEN OTHERS
+      THEN
+         RETURN 0;
+   END;
+------------------------------------------------------------------------------------------
+
+FUNCTION getVkGebiNr (
+      pi_art_nr       IN   ma_var_gebi.art_nr%TYPE,
+      pi_var          IN   ma_var_gebi.var%TYPE,
+      pi_ek_gebi_nr   IN   ma_var_gebi.gebi_nr%TYPE,
+      pi_timestamp    IN   DATE DEFAULT TRUNC (SYSDATE)
+   )
+      RETURN NUMBER
+   IS
+--------------------------------------------------------------------------------
+-- Date         Author              Description                            Version
+-- -----------  ------------------  -------------------------------------  -------
+-- 30.05.2018   prem                   get_vk_gebi_nr for DSD orders                     1.0
+
+--------------------------------------------------------------------------------
+--
+-- Return:  0 = failure sonst, vk gebi nr  -> po_errm is filled with error details
+-- .            1 = success
+--------------------------------------------------------------------------------
+
+      l_timestamp    date    := nvl( pi_timestamp, trunc(sysdate));
+      po_errm         VARCHAR2 (200);
+      po_vk_gebi_nr   NUMBER;
+      l_meldung_type ZB001K01.t_meldungs_type ;
+      l_meldung_prio ZB001K01.t_meldungs_prio ;
+      l_sqlcode   number;
+
+   BEGIN
+
+    	
+		SELECT c.vk_gebi_nr
+                 
+            INTO po_vk_gebi_nr
+            FROM zb_ma_nww_aufl_dat c
+            WHERE
+            c.art_nr = pi_art_nr
+            AND c.var = pi_var
+            AND c.ek_gebi_nr = pi_ek_gebi_nr
+            AND TRUNC(l_timestamp) BETWEEN c.gueltig_ab AND c.gueltig_bis
+            AND c.aktiv_status = 0
+            AND c.gueltig_kz = 1
+            AND rownum = 1
+            AND (c.sperr_stat , c.hier_lfd ) =
+                    ( SELECT min(sperr_stat), min(hier_lfd) KEEP (dense_rank first ORDER BY sperr_stat) AS min_hier_lfd
+                     FROM zb_ma_nww_aufl_dat  c
+                     WHERE c.art_nr   = pi_art_nr
+                     AND c.var        = pi_var
+                     AND c.ek_gebi_nr = pi_ek_gebi_nr
+                     AND TRUNC(l_timestamp) BETWEEN c.gueltig_ab AND c.gueltig_bis
+                     AND c.aktiv_status = 0
+                     AND c.gueltig_kz = 1
+                     );
+         RETURN po_vk_gebi_nr;
+		 
+          EXCEPTION
+            WHEN NO_DATA_FOUND
+            THEN
+                ZB010K01.log_msg( 'getVkGebiNr',
+                 'No record found in zb_ma_nww_aufl_dat '
+                  || pi_art_nr || ', ' || pi_var || ', ' || pi_ek_gebi_nr
+                  || ', '  ||l_timestamp,  l_meldung_prio.ERROR, po_errm );
+
+              RETURN pi_ek_gebi_nr; 
+         WHEN OTHERS
+           THEN
+             l_sqlcode := SQLCODE;
+             po_errm := SQLERRM;
+           
+                ZB010K01.log_msg( 'getVkGebiNr',
+                 'Error ZB300K01.get_vk_gebi_nr '
+                  || pi_art_nr || ', ' || pi_var || ', ' || pi_ek_gebi_nr
+                  || ', ' ||l_timestamp,  l_meldung_prio.ERROR, po_errm );
+
+           RETURN pi_ek_gebi_nr;
+         END;
+--------------------------------------------------------------------------------------------         
+
+   FUNCTION inl_ermittle_sperr_status (
+      pi_art_nr     IN   NUMBER,
+      pi_var        IN   NUMBER,
+      pi_gebi_nr    IN   NUMBER,
+      pi_hier_lfd   IN   NUMBER,
+      pi_lief_nr    IN   NUMBER,
+      pi_dgab       IN   DATE
+   )
+      RETURN NUMBER
+   IS
+      /* =================================================================================
+       *   Name:       INL_ermittle_sperr_status
+       *   Autor:      Martin Kubitza (T+P)
+       *   Version:    V1.0
+       *   Aufgabe:    Funktion zur Verarbeitung einer Sortimentsliste
+       *   Rueckgaben:  0 - Fehler aufgetreten
+       *                1 - alles erfolgreich verarbeitet
+       *                2 - alles erfolgreich verarbeitet,
+       *                    aber es liegen Warnungen vor in Tabelle MA_T_MA575F00
+       *   ?nderungsindex:
+       *   Index  Datum          Name          Beschreibung
+       *          09.08.2007    M.Kubitza   Erstellung
+       *          14.10.2010    US          neuer Cursor
+       * =================================================================================*/
+      CURSOR c_sperr_status
+      IS                                          -- US 14.01.10 neuer Cursor
+         SELECT NVL (sperr_stat_vl, sperr_stat_vl0) sperr_stat
+           FROM (SELECT ma.art_nr, ma.var, ma.gebi_nr, ma.lief_nr,
+                        ma.hier_lfd, ma.sperr_stat sperr_stat_vl0,
+                        LEAD (ma.sperr_stat, 1) OVER (PARTITION BY ma.art_nr, ma.var, ma.gebi_nr, ma.lief_nr ORDER BY ma.hier_lfd,
+                         ma.gueltig_ab) sperr_stat_vl,
+                        LAG (ma.hier_lfd, 1) OVER (PARTITION BY ma.art_nr, ma.var, ma.gebi_nr, ma.lief_nr ORDER BY ma.hier_lfd,
+                         ma.gueltig_ab) previous_vl,
+                        LEAD (ma.hier_lfd, 1) OVER (PARTITION BY ma.art_nr, ma.var, ma.gebi_nr, ma.lief_nr ORDER BY ma.hier_lfd,
+                         ma.gueltig_ab) next_vl
+                   FROM ma_hier_var_gebi_lief_dat ma
+                  WHERE hier_lfd IN (0, pi_hier_lfd)
+                    AND TRUNC (pi_dgab) BETWEEN ma.gueltig_ab AND ma.gueltig_bis
+                    AND ma.art_nr = pi_art_nr
+                    AND ma.var = pi_var
+                    AND ma.gebi_nr = pi_gebi_nr)
+          WHERE (hier_lfd = 0 OR hier_lfd = pi_hier_lfd)
+            AND previous_vl IS NULL;
+
+      r_sperr_status   c_sperr_status%ROWTYPE;
+      l_return         NUMBER (1);
+   BEGIN
+      OPEN c_sperr_status;
+
+      FETCH c_sperr_status
+       INTO r_sperr_status;
+
+      l_return := r_sperr_status.sperr_stat;
+
+      CLOSE c_sperr_status;
+
+      RETURN (l_return);
+   END inl_ermittle_sperr_status;
+
+   FUNCTION verarbeite_sort_list (
+      pi_id           IN       NUMBER,
+      pi_ctrl         IN       NUMBER,
+      pi_timestamp    IN       DATE,
+      po_session_id   OUT      NUMBER,
+      po_errcode      OUT      NUMBER,
+      po_errmsg       OUT      VARCHAR2
+   )
+      RETURN NUMBER
+   IS
+
+   BEGIN
+
+      RETURN BC_Update
+               (PI_ID
+               ,PI_TIMESTAMP
+               ,PO_SESSION_ID
+               ,PO_ERRCODE
+               ,PO_ERRMSG);
+
+
+    END;
+
+FUNCTION BC_Update
+ (PI_ID IN NUMBER
+ ,PI_TIMESTAMP IN DATE
+ ,PO_SESSION_ID OUT NUMBER
+ ,PO_ERRCODE OUT NUMBER
+ ,PO_ERRMSG OUT VARCHAR2
+ )
+ RETURN NUMBER
+ is
+    --============================================================================
+  --*    Name      : BC_Update
+  --*    Autor     : Udo Scheffer
+  --*    Version   : 1.0.001
+  --*    Aufgabe   : set BC of Articles of a project
+  --*    Parameter :
+  --*                 PI_ID         Project_XD_ID
+  --*                 PI_TIMESTAMP  BC to set from which valid from?
+  --*    R?ckgabe  :
+  --*                 return value  1 when success, 0 when error
+  --*                 PO_SESSION_ID session_id for query of errors in MA_T_MA575F00
+  --*                 PO_ERRCODE    Oracle SQL Error Code
+  --*                 PO_ERRMSG     Oracle SQL Error Message
+  --*
+  --*   Iderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     27.08.2010  US      Erstellt
+  -- *==========================================================================
+  --
+  l_mgl_hier_lfd number;
+  l_type         ZB_T_MELDUNGEN.type%type := k_mld_typ.BC_UPDATE;
+  l_ret          number := 1;
+
+
+  cursor c1 is
+  select
+   ART_NR,
+   VAR,
+   GEBI_NR,
+   LIEF_NR ,
+   HIER_LFD_VL,
+   PROJEKT_ART_VL_XD_ID,
+   GUELTIG_AB,
+   GUELTIG_BIS,
+   SPERR_STATUS
+  from
+  zb_sortiment_art_vl_view
+  where id = PI_ID
+  and gueltig_ab >= trunc(PI_TIMESTAMP);
+
+  cursor c_vl_hier_lfd (p_vl number)
+  is
+  select hier_lfd
+  from rt_vl2
+  where vl = p_vl
+  and trunc(sysdate)+1 between gueltig_ab and gueltig_bis;
+
+  cursor c_test(p_art_nr number,
+                p_var number,
+                p_gebi_nr number,
+                p_sperrstat number,
+                p_lief_nr number,
+                p_hier_lfd number,
+                p_gueltig_ab date)
+  is
+  select sperr_stat
+  from ma_hier_var_gebi_lief_dat
+  where  art_nr = p_art_nr
+  and    var    = p_var
+  and    gebi_nr = p_gebi_nr
+  and    lief_nr = p_lief_nr
+  and    hier_lfd in (0, p_hier_lfd)
+  --and    sperr_stat = p_sperrstat
+  and    p_gueltig_ab between gueltig_ab and gueltig_bis
+  order by hier_lfd desc;
+
+  l_sperrstat       number;
+
+
+  l_prot_pflege_id  number;
+  l_prot_meld_id    number;
+
+  l_count           number :=0;
+  l_count_all       number :=0;
+
+begin
+    ZB010K01.log_msg( l_type , 'Start, Project_XD_ID '|| PI_ID, 'I');
+
+    ma575k01.ma575p51_set_session_id;
+    ma575k01.ma575p55_get_prot_ids (po_prot_session_id      => po_session_id,
+                                    po_prot_pflege_id       => l_prot_pflege_id,
+                                    po_prot_meld_id         => l_prot_meld_id
+                                     );
+
+    ZB010K01.log_msg( l_type , 'Session_ID '|| po_session_id, 'I');
+
+   l_mgl_hier_lfd :=NULL;
+
+   open c_vl_hier_lfd (c02k01.c02p02_get_par_n ('MA', 'VL_EINZIGES_LAGER', 9));
+   fetch c_vl_hier_lfd into l_mgl_hier_lfd;
+   if c_vl_hier_lfd%notfound then
+      l_mgl_hier_lfd := NULL;
+   end if;
+   close c_vl_hier_lfd;
+
+   for f1 in c1 loop
+
+
+   begin
+      l_count_all := l_count_all + 1;
+      ma575k01.ma575p28_einen_gv_ausfuehren('VGL','SPERREN',f1.art_nr,f1.var,f1.gebi_nr,f1.lief_nr,f1.hier_lfd_vl,f1.sperr_status,
+      f1.gueltig_Ab, f1.gueltig_bis, 0,0,1,0,1,l_ret);
+
+      open c_test(f1.art_nr,f1.var,f1.gebi_nr,f1.sperr_status, f1.lief_nr,f1.hier_lfd_vl,f1.gueltig_ab);
+      fetch c_test into l_sperrstat;
+      if c_test%found then
+
+         if l_sperrstat = f1.sperr_status then
+             update zb_sortiment_art_vl_view
+             set verarb_kz=1,
+             error = null,
+             SESSION_ID = po_session_id
+             where PROJEKT_ART_VL_XD_ID= f1.PROJEKT_ART_VL_XD_ID;
+
+             l_count := l_count + 1;
+
+        elsif l_sperrstat = 2 and f1.sperr_status=0
+              and not ma575k01.ma575f62_aktiv_fuer_vl
+                                         (pi_art_nr          => f1.art_nr,
+                                          pi_hier_lfd        => f1.hier_lfd_vl,
+                                          pi_gueltig_ab      => f1.gueltig_ab
+                                          )   THEN
+            update zb_sortiment_art_vl_view
+            set   session_id = po_session_id,
+            error ='Article '||f1.art_nr ||' var '||f1.var||' gebi_nr '||f1.gebi_nr || ' not activated in salesline '
+            where  PROJEKT_ART_VL_XD_ID = f1.PROJEKT_ART_VL_XD_ID;
+            ZB010K01.log_msg( l_type , 'Article '||f1.art_nr ||' var '||f1.var||' gebi_nr '||f1.gebi_nr || ' not activated in salesline ' , 'E');
+
+        elsif l_sperrstat > 2 then
+
+            update zb_sortiment_art_vl_view
+            set   session_id = po_session_id,
+            error ='Article '||f1.art_nr ||' var '||f1.var||' gebi_nr '||f1.gebi_nr || ' blocking code ' || l_sperrstat
+            where  PROJEKT_ART_VL_XD_ID = f1.PROJEKT_ART_VL_XD_ID;
+            ZB010K01.log_msg( l_type , 'Article '||f1.art_nr ||' var '||f1.var||' gebi_nr '||f1.gebi_nr || ' blocking code ' || l_sperrstat, 'E');
+
+        end if;
+
+      else
+           ZB010K01.log_msg( l_type , 'after processing no record found ma_hier_var_gebi_lief_dat article '||f1.art_nr ||' var '||f1.var||' gebi_nr '||f1.gebi_nr
+            ||' lief_nr '|| f1.lief_nr , 'E');
+      end if;
+
+      close c_test;
+
+      if l_mgl_hier_lfd is not null then
+         ma575k01.ma575p28_einen_gv_ausfuehren('VGL','SPERREN',f1.art_nr,f1.var,f1.gebi_nr,f1.lief_nr,l_mgl_hier_lfd,f1.sperr_status,
+         f1.gueltig_Ab, f1.gueltig_bis, 0,0,1,0,1,l_ret);
+      end if;
+
+      commit;
+
+   exception
+        WHEN OTHERS THEN
+         if c_test%isopen then
+            close c_test;
+         end if;
+
+         ZB010K01.log_msg( l_type , 'Fehler bei art_nr ' || f1.art_nr ||' var '||f1.var||' gebi_nr '||f1.gebi_nr
+           ||' lief_nr '|| f1.lief_nr ||' ORA-'|| SQLCODE, 'E', SQLERRM);
+
+
+   end;
+   end loop;
+
+   ZB010K01.log_msg( l_type , 'Ende, Count processed articles '||l_count_all || ', successfull BC Updates '
+   || l_count , 'I');
+
+   commit;
+   return 1;
+exception
+  WHEN OTHERS THEN
+       PO_ERRMSG   := SQLERRM;
+       PO_ERRCODE  := SQLCODE;
+
+       ZB010K01.log_msg( l_type , 'Fehler ORA-'|| PO_ERRCODE, 'E', PO_ERRMSG);
+       ZB010K01.log_msg( l_type , 'Ende, Count processed articles '||l_count_all || ', successfull BC Updates '
+        || l_count , 'I');
+        if c_test%isopen then
+           close c_test;
+        end if;
+      return 0;
+end;
+
+FUNCTION getSelectionDateOld (
+      pi_bestell_dat     			IN   DATE,
+      pi_liefer_dat_markt     IN   DATE,
+      pi_liefer_dat_lager    	IN   DATE
+   )
+      RETURN DATE
+   IS
+      /* =================================================================================
+       *   Name:       getSelectionDate
+       *   Autor:      Daniel Caumanns
+       *   Version:    V1.0
+       *   Aufgabe:    Funktion zur Rueckgabe des korrekten Datums
+       *							 anhand des C02 Parameters SELECTION_DATE
+       *							 (z.B. fuer Preisermittlung u.a.)
+       *   Rueckgaben:  korrektes Datum anhand des C02 Parameters SELECTION_DATE
+       *
+       *   Aenderungsindex:
+       *   Index  Datum          Name          Beschreibung
+       *          30.11.2011    D.Caumanns   		Erstellung
+       * =================================================================================*/
+
+      v_selection_date_param    NUMBER := ZB010K01.GET_N_VALUE('SELECTION_DATE', 'ALL', 'ZB');
+      l_return         					DATE := pi_liefer_dat_markt;
+   BEGIN
+      IF v_selection_date_param = 1
+      THEN
+      		l_return := pi_bestell_dat;
+      ELSIF v_selection_date_param = 2
+      THEN
+      		l_return := pi_liefer_dat_markt;
+      ELSIF v_selection_date_param = 3
+      THEN
+      		l_return := pi_liefer_dat_lager;
+
+      		IF pi_liefer_dat_lager < pi_bestell_dat
+      		THEN
+      				l_return := pi_bestell_dat;
+					END IF;
+      END IF;
+
+      RETURN (l_return);
+END getSelectionDateOld;
+
+FUNCTION getDefaultBewBubp
+      RETURN NUMBER
+   IS
+      /* =================================================================================
+       *   Name:       getDefaultBewBubp
+       *   Autor:      Markus Heck
+       *   Version:    V1.0
+       *   Aufgabe:    Funktion zur Rueckgabe Default-Wertes fuer die Spalte
+       *               LI_LTS_BEWERTUNG_EK_PREIS.BEW_BUBP
+       *   Rueckgaben: Default fuer LI_LTS_BEWERTUNG_EK_PREIS.BEW_BUBP
+       *
+       *   Aenderungsindex:
+       *   Index  Datum          Name          Beschreibung
+       *          20.03.2012     M. Heck    	 Erstellung
+       * =================================================================================*/
+     l_return  NUMBER;
+   BEGIN
+		SELECT to_number( text )
+      INTO l_return
+		  FROM li_text
+		 WHERE module  = 'LM501F11'
+		   AND arg1    = 'DEFAULT_BUBP'
+		   AND lang_id = 'GER'
+       AND ROWNUM  = 1;
+    return l_return;
+END getDefaultBewBubp;
+
+FUNCTION getSelectionDate
+    (pi_bestell_dat     		  IN   DATE,
+     pi_liefer_dat_markt     	IN   DATE,
+     pi_liefer_dat_lager    	IN   DATE,
+     pi_lief_nr    	          IN   NUMBER,
+     pi_order_type            IN   VARCHAR2
+    )
+      RETURN DATE
+   IS
+      /* =================================================================================
+       *   Name:       getSelectionDate
+       *   Autor:      Markus Heck
+       *   Version:    V1.0
+       *   Aufgabe:    Funktion zur Rueckgabe des korrekten Datums
+       *							 anhand des Wertes aus LI_LTS_BEWERTUNG_EK_PREIS.BEW_BUBP
+       *							 (z.B. fuer Preisermittlung u.a.)
+       *   Rueckgaben:  korrektes Datum anhand LI_LTS_BEWERTUNG_EK_PREIS.BEW_BUBP
+       *
+       *   Aenderungsindex:
+       *   Index  Datum          Name          Beschreibung
+       *          20.03.2012     M. Heck    	 Erstellung
+       * =================================================================================*/
+
+      l_bew_bubp                LI_LTS_BEWERTUNG_EK_PREIS.BEW_BUBP%TYPE;
+      l_order_type              ZB001K01.t_order_type;
+   BEGIN
+     IF ( pi_lief_nr is not null ) THEN
+       BEGIN
+			   SELECT bew_bubp
+           INTO l_bew_bubp
+			     FROM li_lts_bewertung_ek_preis
+			    WHERE lief_nr = pi_lief_nr
+  			    AND trunc( pi_liefer_dat_markt ) between gueltig_ab and gueltig_bis;
+       EXCEPTION
+         WHEN no_data_found THEN
+           l_bew_bubp := getDefaultBewBubp;
+       END;
+     ELSE
+       l_bew_bubp := getDefaultBewBubp;
+     END IF;
+     --
+     IF ( l_bew_bubp = 2 ) THEN
+       RETURN pi_bestell_dat;
+     ELSIF ( l_bew_bubp = 1 ) THEN
+       IF ( pi_order_type IN ( l_order_type.STOC, l_order_type.PRED, l_order_type.DSD ) ) THEN
+         RETURN pi_liefer_dat_markt;
+       ELSE
+         RETURN pi_liefer_dat_lager;
+       END IF;
+     END IF;
+END getSelectionDate;
+
+
+PROCEDURE delete_ufm_tables
+  IS
+    --============================================================================
+  --*    Name      : delete_ufm_tables
+  --*    Autor     : U.Scheffer, D.Caumanns
+  --*    Version   : 1.0.002
+  --*    Aufgabe   : Delete old and not longer used data from UFM
+  --*    Parameter : C02-Parameter LOESCH_ANZ_TAGE: Zeitraum zu loeschen
+  --*    Rueckgabe  : keine
+  --*
+  --*   Aenderungsindex:
+  --*   Index  Datum       Name    Beschreibung
+  --*   #1     18.08.2010  US      Erstellt
+  --*   #3     02.09.2010  US      Defect 5115 Query f?r Owner der ZB_T_DELETE eingeschraenkt
+  --*                              nachziehen Hint + index entfernt, reduziert Kosten um 14000!!!
+  --*   #4     23.09.2010  US      Hint + no_unnest in einigen Statements eingebaut zur Vermeidung ORA-600
+  --*                              und defect 5212 gefixt
+  --*   #5     02.11.2010  US      Aufnahme ZB_T_REPORTS_MASTER_XD, ZB_T_REPORTS_DETAIL_XD
+  --*   #6     08.12.2010  US      Defect 6273
+  --*   #7     10.01.2011  MFR     Aufnahme ZB_T_EXPORT_GMS
+  --*   #8     21.10.2011  DCA     1EGT 89320 erweitertes Loesch-Konzept (alles aelter als 450 Tage), zusaetzliche Tabellen
+  --*   #9     02.11.2011  DCA     extended logging (deletion periods)
+  --*   #10    14.11.2011  DCA     further advancements (considerung for example defect 10630)
+  --*   #11    25.11.2011  DCA     defect 10788
+  --*   #12    29.11.2011  DCA     defect 10846
+  --*   #13    08.12.2011  DCA     defect 10846 (error in step 14), correction for step 25, 26
+  --*   #14    14.12.2011  DCA     further correction for step 25, 26, 27
+  --*   #15    23.01.2012  DCA     IM20199072 (step 5 corrected --> further correction for step 7)
+  --*   #16    03.02.2012  DCA		 bugfix 11640 too much sets deleted
+  --*   #17    13.02.2012  MFR     1EGT 98908 Redesign Datamodel - Process Stock Assignment -> changing the check call for Stock Assignment to the new tables
+  --*   #18    21.02.2012  MFR     1EGT 98908 Redesign Datamodel - Implementing Deletion Concept for the new tables.
+  --*	#18	   21.02.2012  DCA     changes for 1EGT 92629 UFM Implementation demand MMS-MD+ Germany
+  --*   #19    08.06.2012  MFR     defect 13613 - deletion will now check if there are child records and only delete records in ZB_BESTELLUNG where there are no more child records.
+  --*   #20    19.07.2012  HWE     Table ZB_T_TEMP_PARAMETER will be reorganized
+  --*   #21    16.08.2012  HWE     1. Procedure "delete_ufm_tables_old" related to exclusive UFM2 Tables deleted
+  --*                              2. Adaption BESTELL_TYP 'STOC'. It exists a period difference between UFM2 and UFMPlus Stock Orders
+  --*                              Nightrun crashes while checking for existing UFM2 Information against already deleted UFMPlus Information
+  --*                              3. IM20401557 IM20400434 defect 14999, 15010 fixed, TimeGap between tables
+  --*   #22   16.09.2013  BMK      IM20810294 Delete job abended - Dependency check for child record
+  --*   #23   26.08.2014  PSN      1EGT182405 - Deletion and Deactivation of UFM2 Sources after Redesign
+  --*   #24   23.07.2015  BSR      1EGT209132 - New Stock info screen per article
+  --*   #25   05.04.2016  Prem     1EGTXXXX - Delete the records which are older than 30 day from zb_bkz_verteilung table.
+  --*=========================================================================================================================
+  --
+  l_dat_von DATE   := NULL;
+  l_dat_bis DATE   := NULL;
+  l_date_max DATE  := NULL;
+
+
+  l_dat_von_new_tab DATE   := NULL; --#18
+  l_dat_bis_new_tab DATE   := NULL; --#18
+
+  l_days NUMBER(4) :=  c02k01.C02P02_GET_PAR_N('ZB','LOESCH_ANZ_TAGE', 10 );
+  l_temp varchar2(30) := NULL;
+  l_count1   NUMBER := 0;
+  l_countall NUMBER := 0;
+  l_rows     NUMBER;
+  l_owner    varchar2(100);
+  l_err      varchar2(4000) := NULL;
+  l_step     NUMBER :=0;
+  l_type     ZB_T_MELDUNGEN.type%type := k_mld_typ.UFM_DELETE;
+  l_row      ZB_T_MELDUNGEN%ROWTYPE;
+
+  pi_wws 		 NUMBER := zb010k01.get_n_value('PI_WWS','ALL','GLOBAL');
+
+  tmp_dat_von DATE   := NULL;
+  tmp_dat_bis DATE   := NULL;
+
+	l_del_count NUMBER := 0; -- #20
+  l_del_days  number := c02k01.C02P02_GET_PAR_N('ZB','DEL_HIST_DAYS', 450 );
+
+  CURSOR c_owner
+  IS
+  SELECT owner
+  FROM dba_tables
+  WHERE table_name = 'ZB_T_DELETE'
+  AND owner IN ('ZB','NWE','DBART');
+
+
+BEGIN
+ BEGIN
+
+  ZB010K01.log_msg( l_type , 'UFM_DELETE_NEW Start V#14, LOESCH_ANZ_TAGE ' || l_days , 'I');
+
+  OPEN c_owner;
+  FETCH c_owner INTO l_owner;
+
+  IF c_owner%notfound THEN
+     IF zb001k01.G_C_MD_PLUS='NO' THEN
+      l_owner := 'ZB';
+     ELSE
+      IF pi_wws = 8 THEN	-- DE MCC
+     		l_owner := 'DBART';
+     	ELSE								-- others
+      	l_owner := 'NWE';
+      END IF;
+     END IF;
+  END IF;
+  CLOSE c_owner;
+
+  ------------------------------------------------
+  -- Area for the new datamodel: --#18
+  ------------------------------------------------
+
+  ------------------------------------------------
+  -- delete all records which are older than 450 days.
+  ------------------------------------------------
+
+  ------------------------------------------------
+  -- Deletion for ZB_LIEF_BESTELLUNG , which are greater than 30 days with 0 akt_menge and 0 soll_menge
+  ------------------------------------------------
+  DELETE FROM ZB_LIEF_BESTELLUNG L
+   WHERE EXISTS (SELECT /*+ no_unnest */ 1
+                   FROM ZB_BKZ_VERTEILUNG B
+                  WHERE 1 = 1
+                    AND TRUNC (B.ERST_DAT) < TRUNC (SYSDATE - 30)
+                    AND b.tid_lief = l.tid
+                    AND b.projektartikel_xd_id = l.projektartikel_xd_id
+                    HAVING sum (NVL (b.SOLL_MENGE_1, 0) + NVL (b.AKT_MENGE_1, 0)) =0
+                      )
+   AND NVL (l.bestell_typ, 'DUMMY') !='STOC'
+   AND TRUNC (l.ERST_DAT) < TRUNC (SYSDATE - 30);
+  DELETE FROM ZB_LIEF_BESTELLUNG zlb 
+   WHERE 1 = 1 
+     AND nvl(soll_menge,0)=0 
+     AND EXISTS (SELECT /*+ no_unnest */ 1
+                   FROM zb_bestellung  ZB 
+                  WHERE 1=1 
+                    AND zb.bestell_typ='DSD'
+                    AND zb.tid=zlb.tid 
+                    AND zlb.bestell_typ=zb.bestell_typ 
+                    AND TRUNC(ZB.LIEFER_DAT) < TRUNC(SYSDATE-30))
+     AND nvl(zlb.bestell_typ,'NEW') = 'DSD';
+  ------------------------------------------------
+  -- Deletion for ZB_BKZ_VERTEILUNG , which are greater than 30 days
+  ------------------------------------------------
+  /* DELETE FROM ZB_BKZ_VERTEILUNG
+   WHERE 1 = 1
+     AND TRUNC (erst_dat) < TRUNC (SYSDATE - 30)
+           AND (NVL (soll_menge_1, 0) + NVL (akt_menge_1, 0)) = 0; */
+		   
+  DELETE FROM ZB_BKZ_VERTEILUNG
+   WHERE 1 = 1
+     AND tid in (select tid from ZB_BKZ_VERTEILUNG 
+     where 1=1
+      AND TRUNC (erst_dat) < TRUNC (SYSDATE - 30)
+           AND (NVL (soll_menge_1, 0) + NVL (akt_menge_1, 0)) = 0)
+           AND (NVL (soll_menge_1, 0) + NVL (akt_menge_1, 0)) = 0
+           AND  TRUNC (erst_dat) < TRUNC (SYSDATE - 30);
+		   
+ ------------------------------------------------
+  -- Deletion for ZB_BKZ_VERTEILUNG
+  ------------------------------------------------
+	DELETE FROM zb_bkz_verteilung b 
+	 WHERE 1 = 1 
+           AND b.tid in (SELECT tid FROM zb_bestellung WHERE trunc(erst_dat) < trunc(sysdate-l_del_days)) 
+           AND trunc(b.erst_dat) < trunc(sysdate-l_del_days);
+
+
+  ------------------------------------------------
+  -- Deletion for ZB_LIEF_BESTELLUNG
+  ------------------------------------------------
+  -- for all processes other than STOC
+	DELETE FROM ZB_LIEF_BESTELLUNG b 
+ WHERE 1 = 1
+	   AND TRUNC(b.erst_dat) < TRUNC(SYSDATE-l_del_days)
+	   AND b.tid in (select tid from zb_bestellung where trunc(erst_dat) < trunc(sysdate-l_del_days))
+	   AND NOT EXISTS (SELECT 1 FROM zb_bkz_verteilung a WHERE a.tid_lief = b.tid and trunc(a.erst_dat) < (sysdate-l_del_days))
+	   AND NVL(b.bestell_typ,'DUMMY') != 'STOC';	
+   
+
+  -- for STOC process.
+	DELETE FROM ZB_LIEF_BESTELLUNG b 
+     WHERE 1 = 1
+	   AND TRUNC(b.erst_dat) < TRUNC(SYSDATE-l_del_days)
+	   AND b.tid in (select tid from zb_bestellung where trunc(erst_dat) < trunc(sysdate-l_del_days))
+	   AND NOT EXISTS (SELECT 1 FROM zb_bkz_verteilung a WHERE a.tid_lief = b.tid and trunc(a.erst_dat) < (sysdate-l_del_days))
+       AND (b.artikel_status = 'CLO'
+        OR (NVL(b.verteilte_menge,0) >= NVL(b.bestell_menge,0) AND NVL(b.liefer_menge,0) = 0)
+			OR (NVL(b.verteilte_menge,0) >= NVL(b.liefer_menge,0) AND NVL(b.liefer_menge,0) > 0))
+	   AND b.bestell_typ = 'STOC';
+
+  ------------------------------------------------
+  -- Deletion for ZB_BESTELLUNG
+  ------------------------------------------------
+  DELETE FROM ZB_BESTELLUNG a
+	 WHERE 1 = 1 
+	   AND TRUNC(a.erst_dat) < TRUNC(SYSDATE-l_del_days)
+	   AND NOT EXISTS (SELECT 1 FROM zb_bkz_verteilung WHERE a.tid = tid)
+	   AND NOT EXISTS (SELECT 1 FROM zb_lief_bestellung WHERE a.tid = tid);
+
+  COMMIT;
+ 
+	 ------------------------------------------------
+	 -- altes Loeschkonzept,
+	 -- Bereich Bestell-Schema:
+	 -- Loesche alle abgelaufenen Bestellschema-Daten
+	 ------------------------------------------------
+
+	 -----------------------------------
+	 -- Tabelle ZB_BEST_SCHEMA_ART_VL_XD
+	 -----------------------------------
+
+   l_step:=1;
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_BEST_SCHEMA_ART_VL_XD;
+
+   dbms_output.put_line ('DELETE FROM ZB_BEST_SCHEMA_ART_VL_XD');
+
+   DELETE FROM ZB_BEST_SCHEMA_ART_VL_XD a
+   WHERE BEST_SCHEMA_ARTIKEL_XD_ID IN (SELECT y.BEST_SCHEMA_ARTIKEL_XD_ID
+                                       FROM ZB_BEST_SCHEMA_XD x, ZB_BEST_SCHEMA_ARTIKEL_XD y
+                                       WHERE 1 = 1
+                                       AND x.BEST_SCHEMA_XD_ID = y.BEST_SCHEMA_XD_ID
+                                       AND y.BEST_SCHEMA_ARTIKEL_XD_ID = a.BEST_SCHEMA_ARTIKEL_XD_ID
+                                       AND x.gueltig_bis < TRUNC(sysdate)
+                                    --   AND x.gueltig_bis < (SELECT MIN(gueltig_bis) + l_days FROM ZB_BEST_SCHEMA_XD)
+                                                                      );
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_BEST_SCHEMA_ART_VL_XD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_ART_VL_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy') || ' (only expired order scheme data)', 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_ART_VL_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 ------------------------------------------------
+	 -- Tabelle ZB_BEST_SCHEMA_ARTIKEL_XD
+	 -- Loesche alle abgelaufenen Bestellschema-Daten
+	 ------------------------------------------------
+
+   l_step:=2;
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_BEST_SCHEMA_ARTIKEL_XD;
+
+   dbms_output.put_line (' DELETE FROM ZB_BEST_SCHEMA_ARTIKEL_XD');
+
+   DELETE FROM ZB_BEST_SCHEMA_ARTIKEL_XD
+   WHERE BEST_SCHEMA_XD_ID IN (SELECT BEST_SCHEMA_XD_ID
+                                       FROM ZB_BEST_SCHEMA_XD
+                                       WHERE gueltig_bis < TRUNC(sysdate)
+                                     --  AND gueltig_bis < (SELECT MIN(gueltig_bis) + l_days FROM ZB_BEST_SCHEMA_XD)
+                                                          );
+
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_BEST_SCHEMA_ARTIKEL_XD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_ARTIKEL_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy') || ' (only expired order scheme data)', 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_ARTIKEL_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 ------------------------------------------------
+	 -- Tabelle ZB_BEST_SCHEMA_HIER_LIEF_WO_XD
+	 -- Loesche alle abgelaufenen Bestellschema-Daten
+	 ------------------------------------------------
+
+   l_step:=3;
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_BEST_SCHEMA_HIER_LIEF_WO_XD;
+
+   dbms_output.put_line (' DELETE FROM ZB_BEST_SCHEMA_HIER_LIEF_WO_XD');
+
+   DELETE FROM ZB_BEST_SCHEMA_HIER_LIEF_WO_XD
+   WHERE BEST_SCHEMA_XD_ID IN (SELECT BEST_SCHEMA_XD_ID
+                                       FROM ZB_BEST_SCHEMA_XD
+                                       WHERE gueltig_bis < TRUNC(sysdate)
+                                     --  AND gueltig_bis < (SELECT MIN(gueltig_bis) + l_days FROM ZB_BEST_SCHEMA_XD)
+                                       );
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_BEST_SCHEMA_HIER_LIEF_WO_XD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_HIER_LIEF_WO_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy') || ' (only expired order scheme data)', 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_HIER_LIEF_WO_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+   ------------------------------------------------
+	 -- Tabelle ZB_BEST_SCHEMA_XD
+	 -- Loesche alle abgelaufenen Bestellschema-Daten
+	 ------------------------------------------------
+
+   l_step:=4;
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_BEST_SCHEMA_XD;
+
+   dbms_output.put_line ('DELETE FROM ZB_BEST_SCHEMA_XD');
+
+   DELETE FROM ZB_BEST_SCHEMA_XD
+   WHERE gueltig_bis < TRUNC(sysdate)
+  -- AND gueltig_bis < (SELECT MIN(gueltig_bis) + l_days  FROM ZB_BEST_SCHEMA_XD)
+   ;
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_BEST_SCHEMA_XD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy') || ' (only expired order scheme data)', 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+   ----------------------------------------
+	 -- Tabelle ZB_BEST_SCHEMA_GRP_VL_XD
+	 -- neues/erweitertes Loesch-Konzept
+	 -- (leere Gruppe(n) aelter als 450 Tage)
+	 ----------------------------------------
+
+	 l_step:=5;
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_BEST_SCHEMA_GRP_VL_XD;
+
+	 dbms_output.put_line (' DELETE FROM ZB_BEST_SCHEMA_GRP_VL_XD');
+
+	 DELETE FROM ZB_BEST_SCHEMA_GRP_VL_XD a
+	 WHERE erst_dat < TRUNC(sysdate-l_del_days)
+--	 AND erst_dat < (SELECT MIN(erst_dat) + l_days FROM ZB_BEST_SCHEMA_GRP_VL_XD)
+	 AND best_schema_grp_xd_id IN
+	 (
+	 SELECT best_schema_grp_xd_id FROM ZB_BEST_SCHEMA_GRP_XD b
+	 WHERE erst_dat < TRUNC(sysdate-l_del_days)
+--	 AND erst_dat < (SELECT MIN(erst_dat) + l_days FROM ZB_BEST_SCHEMA_GRP_XD)
+	 AND NOT EXISTS (SELECT /*+ no_unnest */ 1
+                      FROM ZB_BEST_SCHEMA_XD
+                      WHERE b.best_schema_grp_xd_id = best_schema_grp_xd_id)
+	 );
+
+	 l_rows := SQL%rowcount;
+	 dbms_output.put_line (l_rows|| ' rows deleted');
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_BEST_SCHEMA_GRP_VL_XD;
+
+	 IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_GRP_VL_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy') || ' (only expired order scheme data)', 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_GRP_VL_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+	 COMMIT;
+
+	 ----------------------------------------
+	 -- Tabelle ZB_BEST_SCHEMA_GRP_XD
+	 -- neues/erweitertes Loesch-Konzept
+	 -- (leere Gruppe(n) aelter als 450 Tage)
+	 ----------------------------------------
+
+	 l_step:=6;
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_BEST_SCHEMA_GRP_XD;
+
+	 dbms_output.put_line (' DELETE FROM ZB_BEST_SCHEMA_GRP_XD');
+
+	 DELETE FROM ZB_BEST_SCHEMA_GRP_XD a
+	 WHERE erst_dat < TRUNC(sysdate-l_del_days)
+--	 AND erst_dat < (SELECT MIN(erst_dat) + l_days FROM ZB_BEST_SCHEMA_GRP_XD)
+	 AND NOT EXISTS (SELECT /*+ no_unnest */ 1
+                      FROM ZB_BEST_SCHEMA_GRP_VL_XD
+                      WHERE a.best_schema_grp_xd_id = best_schema_grp_xd_id)
+   AND NOT EXISTS (SELECT /*+ no_unnest */ 1
+                      FROM ZB_BEST_SCHEMA_XD
+                      WHERE a.best_schema_grp_xd_id = best_schema_grp_xd_id);
+
+	 l_rows := SQL%rowcount;
+	 dbms_output.put_line (l_rows|| ' rows deleted');
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_BEST_SCHEMA_GRP_XD;
+
+	 IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_GRP_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy') || ' (only expired order scheme data)', 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_BEST_SCHEMA_GRP_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+	 COMMIT;
+
+
+
+	 ------------------------------------------
+	 -- Bereich Projekt/Sortiment:
+	 -- Loesche alle abgelaufenen Projekt-Daten
+	 -- aelter als 450 Tage
+	 ------------------------------------------
+
+	 l_step:=7;
+
+	 ZB010K01.log_msg( l_type , 'Cleaning and filling ZB_T_DELETE' , 'I');
+
+	 EXECUTE IMMEDIATE 'TRUNCATE TABLE ZB_T_DELETE';
+
+  	INSERT INTO ZB_T_DELETE
+    SELECT DISTINCT b.projektartikel_xd_id
+    FROM ZB_PROJEKTE_XD a, ZB_PROJEKTARTIKEL_XD b
+    WHERE
+    a.projekt_xd_id = b.projekt_xd_id
+    AND a.zeitr_bis < TRUNC(sysdate-l_del_days)
+--		AND a.zeitr_bis < (SELECT MIN(zeitr_bis) + l_days FROM ZB_PROJEKTE_XD)
+		AND a.status = 'CLO';
+
+    COMMIT;
+
+    metro_stats.gen_stats (ownname => l_owner, tabname => 'ZB_T_DELETE', method => 'ESTIMATE');
+
+	 -----------------------------------
+	 -- Tabelle ZB_PROJEKT_ART_VL_XD
+	 -- neues/erweitertes Loesch-Konzept
+	 -----------------------------------
+
+	 l_step:=8;
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_PROJEKT_ART_VL_XD;
+
+	 dbms_output.put_line (' DELETE FROM ZB_PROJEKT_ART_VL_XD');
+
+	 l_count1 := 0;
+
+   LOOP
+        DELETE FROM ZB_PROJEKT_ART_VL_XD a
+	 			WHERE projektartikel_xd_id IN (SELECT /*+ no_unnest */ markt_bestell_art_xd_id
+                                           				FROM ZB_T_DELETE)
+        AND ROWNUM < 20000;
+
+        l_rows := SQL%rowcount;
+
+        COMMIT;
+
+        l_count1 := l_count1 + l_rows;
+
+        EXIT WHEN l_rows = 0;
+   END LOOP;
+
+	 dbms_output.put_line (l_count1 || ' rows deleted');
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_PROJEKT_ART_VL_XD;
+
+	 IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_count1 > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_PROJEKT_ART_VL_XD '
+                            || To_char(l_count1)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy') || ' (only expired assortment data)', 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_PROJEKT_ART_VL_XD '
+                            || To_char(l_count1)
+                            || ' rows deleted', 'I');
+   END IF;
+
+	 COMMIT;
+
+	 -----------------------------------
+	 -- Tabelle ZB_PROJEKTARTIKEL_XD
+	 -- neues/erweitertes Loesch-Konzept
+	 -----------------------------------
+
+	 l_step:=9;
+
+	 ZB010K01.log_msg( l_type , 'Cleaning and filling ZB_T_DELETE' , 'I');
+
+	 EXECUTE IMMEDIATE 'TRUNCATE TABLE ZB_T_DELETE';
+
+		INSERT INTO ZB_T_DELETE
+    SELECT DISTINCT b.projektartikel_xd_id
+    FROM ZB_PROJEKTE_XD a, ZB_PROJEKTARTIKEL_XD b
+    WHERE
+    a.projekt_xd_id = b.projekt_xd_id
+    AND a.zeitr_bis < TRUNC(sysdate-l_del_days)
+--		AND a.zeitr_bis < (SELECT MIN(zeitr_bis) + l_days FROM ZB_PROJEKTE_XD)
+		AND a.status = 'CLO'
+		AND NOT EXISTS (SELECT /*+ no_unnest */ 1
+                      FROM ZB_PROJEKT_ART_VL_XD
+                      WHERE b.projektartikel_xd_id = projektartikel_xd_id)
+    AND NOT EXISTS (SELECT /*+ no_unnest */ 1
+                      FROM ZB_LIEF_BESTELLUNG
+                      WHERE b.projektartikel_xd_id = projektartikel_xd_id)
+    AND NOT EXISTS (SELECT /*+ no_unnest */ 1
+                      FROM ZB_BKZ_VERTEILUNG
+                      WHERE b.projektartikel_xd_id = projektartikel_xd_id);
+
+    COMMIT;
+
+    metro_stats.gen_stats (ownname => l_owner, tabname => 'ZB_T_DELETE', method => 'ESTIMATE');
+
+    l_step:=10;
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_PROJEKTARTIKEL_XD;
+
+	 ZB010K01.log_msg( l_type ,'DELETING from ZB_PROJEKTARTIKEL_XD ....', 'I', NULL);
+
+	 l_count1 := 0;
+
+   LOOP
+        DELETE FROM ZB_PROJEKTARTIKEL_XD a
+        WHERE projektartikel_xd_id IN (SELECT /*+ no_unnest */ markt_bestell_art_xd_id
+                                           FROM ZB_T_DELETE)
+        AND ROWNUM < 20000;
+
+        l_rows := SQL%rowcount;
+
+        COMMIT;
+
+        l_count1 := l_count1 + l_rows;
+
+        EXIT WHEN l_rows = 0;
+   END LOOP;
+
+   dbms_output.Put_line('ZB_PROJEKTARTIKEL_XD '
+                         || To_char(l_count1)
+                         || ' rows deleted');
+
+   l_err := SQLERRM;
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_PROJEKTARTIKEL_XD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_count1 > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_PROJEKTARTIKEL_XD '
+                            || To_char(l_count1)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy') || ' (only expired assortment data)', 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_PROJEKTARTIKEL_XD '
+                            || To_char(l_count1)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 -----------------------------------
+	 -- Tabelle ZB_PROJEKTE_VL_XD
+	 -- neues/erweitertes Loesch-Konzept
+	 -----------------------------------
+
+	 l_step:=11;
+
+	 ZB010K01.log_msg( l_type , 'Cleaning and filling ZB_T_DELETE' , 'I');
+
+	 EXECUTE IMMEDIATE 'TRUNCATE TABLE ZB_T_DELETE';
+
+		INSERT INTO ZB_T_DELETE
+    SELECT DISTINCT a.projekt_xd_id
+    FROM ZB_PROJEKTE_XD a, ZB_PROJEKTE_VL_XD b
+    WHERE
+    a.projekt_xd_id = b.projekt_xd_id
+    AND a.zeitr_bis < TRUNC(sysdate-l_del_days)
+--		AND a.zeitr_bis < (SELECT MIN(zeitr_bis) + l_days FROM ZB_PROJEKTE_XD)
+		AND a.status = 'CLO'
+		AND NOT EXISTS (SELECT /*+ no_unnest */ 1
+                      FROM ZB_PROJEKT_ART_VL_XD
+                      WHERE b.projekt_vl_xd_id = projekt_vl_xd_id)
+    AND NOT EXISTS (SELECT /*+ no_unnest */ 1
+                      FROM ZB_PROJEKTARTIKEL_XD
+                      WHERE a.projekt_xd_id = projekt_xd_id);
+
+    COMMIT;
+
+    metro_stats.gen_stats (ownname => l_owner, tabname => 'ZB_T_DELETE', method => 'ESTIMATE');
+
+    l_step:=12;
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_PROJEKTE_VL_XD;
+
+	 ZB010K01.log_msg( l_type ,'DELETING from ZB_PROJEKTE_VL_XD ....', 'I', NULL);
+
+	 l_count1 := 0;
+
+   LOOP
+        DELETE FROM ZB_PROJEKTE_VL_XD a
+        WHERE projekt_xd_id IN (SELECT /*+ no_unnest */ markt_bestell_art_xd_id
+                                           FROM ZB_T_DELETE)
+        AND ROWNUM < 20000;
+
+        l_rows := SQL%rowcount;
+
+        COMMIT;
+
+        l_count1 := l_count1 + l_rows;
+
+        EXIT WHEN l_rows = 0;
+   END LOOP;
+
+   dbms_output.Put_line('ZB_PROJEKTE_VL_XD '
+                         || To_char(l_count1)
+                         || ' rows deleted');
+
+   l_err := SQLERRM;
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_PROJEKTE_VL_XD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_count1 > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_PROJEKTE_VL_XD '
+                            || To_char(l_count1)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy') || ' (only expired assortment data)', 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_PROJEKTE_VL_XD '
+                            || To_char(l_count1)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 -----------------------------------
+	 -- Tabelle ZB_PROJEKTE_XD
+	 -- neues/erweitertes Loesch-Konzept
+	 -----------------------------------
+
+	 l_step:=13;
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_PROJEKTE_XD;
+
+	 ZB010K01.log_msg( l_type ,'DELETING from ZB_PROJEKTE_XD ....', 'I', NULL);
+
+	 l_count1 := 0;
+
+   LOOP
+        DELETE FROM ZB_PROJEKTE_XD a
+        WHERE projekt_xd_id IN (SELECT /*+ no_unnest */ markt_bestell_art_xd_id
+                                           FROM ZB_T_DELETE)
+        AND ROWNUM < 20000;
+
+        l_rows := SQL%rowcount;
+
+        COMMIT;
+
+        l_count1 := l_count1 + l_rows;
+
+        EXIT WHEN l_rows = 0;
+   END LOOP;
+
+   dbms_output.Put_line('ZB_PROJEKTE_XD '
+                         || To_char(l_count1)
+                         || ' rows deleted');
+
+   l_err := SQLERRM;
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_PROJEKTE_XD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_count1 > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_PROJEKTE_XD '
+                            || To_char(l_count1)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy') || ' (only expired assortment data)', 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_PROJEKTE_XD '
+                            || To_char(l_count1)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+
+
+	 --------------------------------------
+	 -- Tabelle ZB_T_MARKT_BEST_TEMP_ART_XD
+	 -- neues/erweitertes Loesch-Konzept
+	 -- Loesche alles aelter als 366 Tage
+	 --------------------------------------
+
+   l_step:=14;
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_T_MARKT_BEST_TEMP_ART_XD;
+
+   dbms_output.put_line (' DELETE FROM ZB_T_MARKT_BEST_TEMP_ART_XD ');
+
+   DELETE FROM ZB_T_MARKT_BEST_TEMP_ART_XD a
+   WHERE erst_dat < TRUNC(sysdate-366)
+  -- AND erst_dat < (SELECT MIN(erst_dat) + l_days FROM ZB_T_MARKT_BEST_TEMP_ART_XD)
+   ;
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_MARKT_BEST_TEMP_ART_XD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_MARKT_BEST_TEMP_ART_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_MARKT_BEST_TEMP_ART_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 ------------------------------------
+	 -- Tabelle ZB_T_MARKT_BEST_TEMP_XD
+	 -- neues/erweitertes Loesch-Konzept
+	 -- Loesche alles aelter als 366 Tage
+	 ------------------------------------
+
+   l_step:=15;
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_T_MARKT_BEST_TEMP_XD;
+
+   dbms_output.put_line ('DELETE FROM ZB_T_MARKT_BEST_TEMP_XD ');
+
+   DELETE FROM ZB_T_MARKT_BEST_TEMP_XD a
+   WHERE erst_dat < TRUNC(sysdate-366)
+ --  AND erst_dat < (SELECT MIN(erst_dat) + l_days FROM ZB_T_MARKT_BEST_TEMP_XD)
+   AND NOT EXISTS (SELECT /*+ no_unnest */ 1
+                      FROM ZB_T_MARKT_BEST_TEMP_ART_XD
+                      WHERE a.markt_best_temp_xd_id = markt_best_temp_xd_id);
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_MARKT_BEST_TEMP_XD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_MARKT_BEST_TEMP_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_MARKT_BEST_TEMP_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+	 COMMIT;
+
+
+	 -----------------------------------
+	 -- Tabelle ZB_T_REPORTS_DETAIL_XD
+	 -- Loesche alles aelter als gestern
+	 -----------------------------------
+
+   l_step:=16;
+
+   SELECT MIN(repo_date)
+	 INTO tmp_dat_von
+	 FROM ZB_T_REPORTS_DETAIL_XD a, ZB_T_REPORTS_MASTER_XD b
+	 WHERE a.repo_master_id = b.repo_master_id;
+
+   dbms_output.put_line ('DELETE FROM ZB_T_REPORTS_DETAIL_XD');
+
+   DELETE FROM ZB_T_REPORTS_DETAIL_XD a
+   WHERE  a.repo_master_id in
+           (SELECT b.repo_master_id
+            FROM ZB_T_REPORTS_MASTER_XD b
+            WHERE b.repo_date < TRUNC(sysdate-1));
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(repo_date)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_REPORTS_DETAIL_XD a, ZB_T_REPORTS_MASTER_XD b
+	 WHERE a.repo_master_id = b.repo_master_id;
+
+	 IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_REPORTS_DETAIL_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_REPORTS_DETAIL_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 -----------------------------------
+	 -- Tabelle ZB_T_REPORTS_MASTER_XD
+	 -- Loesche alles aelter als gestern
+	 -----------------------------------
+
+   l_step:=17;
+
+   SELECT MIN(repo_date)
+	 INTO tmp_dat_von
+	 FROM ZB_T_REPORTS_MASTER_XD;
+
+   dbms_output.put_line ('DELETE FROM ZB_T_REPORTS_MASTER_XD');
+
+   DELETE FROM ZB_T_REPORTS_MASTER_XD a
+   WHERE  a.repo_date < TRUNC(sysdate-1)
+   AND NOT EXISTS (SELECT /*+ no_unnest */ 1
+                      FROM ZB_T_REPORTS_DETAIL_XD
+                      WHERE a.repo_master_id = repo_master_id);
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(repo_date)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_REPORTS_MASTER_XD;
+
+	 IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_REPORTS_MASTER_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_REPORTS_MASTER_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+
+
+	 ------------------------------------
+	 -- Tabelle ZB_T_MELDUNGEN
+	 -- Loesche alles aelter als 180 Tage
+	 ------------------------------------
+
+   l_step:=18;
+
+   SELECT MIN(mld_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_T_MELDUNGEN;
+
+   dbms_output.put_line (' DELETE FROM ZB_T_MELDUNGEN');
+
+   DELETE FROM ZB_T_MELDUNGEN
+   WHERE 1 = 1
+   AND mld_dat < TRUNC(sysdate-180)
+ --  AND mld_dat < (SELECT MIN(mld_dat) + l_days FROM ZB_T_MELDUNGEN)
+ ;
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(mld_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_MELDUNGEN;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_MELDUNGEN '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_MELDUNGEN '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 -----------------------------------
+	 -- Tabelle ZB_T_EXPORT_TD
+	 -- Loesche alles aelter als 90 Tage
+	 -----------------------------------
+
+   l_step:=19;
+
+   SELECT MIN(trans_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_T_EXPORT_TD;
+
+   dbms_output.put_line (' DELETE FROM ZB_T_EXPORT_TD');
+
+   DELETE FROM ZB_T_EXPORT_TD d
+   WHERE 1= 1
+   AND trans_dat < TRUNC(sysdate-90)
+   --AND trans_dat < (SELECT MIN(trans_dat) + l_days FROM ZB_T_EXPORT_TD)
+   ;
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(trans_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_EXPORT_TD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_EXPORT_TD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_EXPORT_TD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+   -----------------------------------
+	 -- Tabelle ZB_T_EXPORT_GMS
+	 -- Loesche alles aelter als 90 Tage
+	 -----------------------------------
+
+   l_step:=20;
+
+   SELECT MIN(trans_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_T_EXPORT_GMS;
+
+   dbms_output.put_line (' DELETE FROM ZB_T_EXPORT_GMS');
+
+   DELETE FROM ZB_T_EXPORT_GMS d
+   WHERE trans_dat < TRUNC(sysdate-90)
+  -- AND trans_dat < (SELECT MIN(trans_dat) + l_days FROM ZB_T_EXPORT_GMS)
+   ;
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(trans_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_EXPORT_GMS;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_EXPORT_GMS '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_EXPORT_GMS '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+   -----------------------------------
+	 -- Tabelle ZB_T_EXPORT_STEUERUNG_XD
+	 -- neues/erweitertes Loesch-Konzept
+	 -- Loesche alles aelter als 90 Tage
+	 -----------------------------------
+
+	 l_step:=21;
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_T_EXPORT_STEUERUNG_XD;
+
+	 dbms_output.put_line (' DELETE FROM ZB_T_EXPORT_STEUERUNG_XD');
+
+   DELETE FROM ZB_T_EXPORT_STEUERUNG_XD d
+   WHERE erst_dat < TRUNC(sysdate-90)
+  -- AND erst_dat < (SELECT MIN(erst_dat) + l_days FROM ZB_T_EXPORT_STEUERUNG_XD)
+   ;
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_EXPORT_STEUERUNG_XD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_EXPORT_STEUERUNG_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_EXPORT_STEUERUNG_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 -----------------------------------
+	 -- Tabelle ZB_T_IMPORT_TD
+	 -- neues/erweitertes Loesch-Konzept
+	 -- Loesche alles aelter als 90 Tage
+	 -----------------------------------
+
+	 l_step:=22;
+
+	 SELECT MIN(trans_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_T_IMPORT_TD;
+
+	 dbms_output.put_line (' DELETE FROM ZB_T_IMPORT_TD');
+
+   DELETE FROM ZB_T_IMPORT_TD d
+   WHERE trans_dat < TRUNC(sysdate-90)
+  -- AND trans_dat < (SELECT MIN(trans_dat) + l_days FROM ZB_T_IMPORT_TD)
+   ;
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(trans_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_IMPORT_TD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_IMPORT_TD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_IMPORT_TD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 -------------------------------------------------------
+	 -- Tabelle ZB_T_LIEFERTAGE
+	 -- neues/erweitertes Loesch-Konzept
+	 -- Loesche alles aelter als 450 Tage
+	 -- (hier keine 90 Tage, da Hilfstabelle fuer SA screen,
+	 -- muss 450 Tage aufrufbar sein)
+	 -------------------------------------------------------
+
+	 l_step:=23;
+
+	 SELECT MIN(order_date)
+	 INTO tmp_dat_von
+	 FROM ZB_T_LIEFERTAGE;
+
+	 dbms_output.put_line (' DELETE FROM ZB_T_LIEFERTAGE');
+
+   DELETE FROM ZB_T_LIEFERTAGE d
+   WHERE order_date < TRUNC(sysdate-l_del_days)
+ --  AND order_date < (SELECT MIN(order_date) + l_days FROM ZB_T_LIEFERTAGE)
+   ;
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(order_date)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_LIEFERTAGE;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_LIEFERTAGE '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_LIEFERTAGE '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 -----------------------------------
+	 -- Tabelle ZB_T_BEST_NR_POOL
+	 -- neues/erweitertes Loesch-Konzept
+	 -- Loesche alles aelter als 90 Tage
+	 -----------------------------------
+
+	 l_step:=25;
+
+	 SELECT MIN(bestell_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_T_BEST_NR_POOL;
+
+	 dbms_output.put_line (' DELETE FROM ZB_T_BEST_NR_POOL');
+
+   DELETE FROM ZB_T_BEST_NR_POOL d
+   WHERE bestell_dat < TRUNC(sysdate-90)
+--   AND bestell_dat < (SELECT MIN(bestell_dat) + l_days FROM ZB_T_BEST_NR_POOL)
+   ;
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(bestell_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_BEST_NR_POOL;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_BEST_NR_POOL '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_BEST_NR_POOL '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 -----------------------------------
+	 -- Tabelle ZB_T_EXPORT_BPUPD
+	 -- neues/erweitertes Loesch-Konzept
+	 -- Loesche alles aelter als 90 Tage
+	 -----------------------------------
+
+	 l_step:=26;
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_T_EXPORT_BPUPD;
+
+	 dbms_output.put_line (' DELETE FROM ZB_T_EXPORT_BPUPD');
+
+   DELETE FROM ZB_T_EXPORT_BPUPD d
+   WHERE erst_dat < TRUNC(sysdate-90)
+  -- AND erst_dat < (SELECT MIN(erst_dat) + l_days FROM ZB_T_EXPORT_BPUPD)
+   ;
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_EXPORT_BPUPD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_EXPORT_BPUPD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_EXPORT_BPUPD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+	 -----------------------------------
+	 -- Tabelle ZB_T_MARKT_BEST_LEER_XD
+	 -- neues/erweitertes Loesch-Konzept
+	 -- Loesche alles aelter als 90 Tage
+	 -----------------------------------
+
+	 l_step:=27;
+
+	 SELECT MIN(erst_dat)
+	 INTO tmp_dat_von
+	 FROM ZB_T_MARKT_BEST_LEER_XD;
+
+	 dbms_output.put_line (' DELETE FROM ZB_T_MARKT_BEST_LEER_XD ');
+
+   DELETE FROM ZB_T_MARKT_BEST_LEER_XD a
+   WHERE erst_dat < TRUNC(sysdate-90)
+   --AND erst_dat < (SELECT MIN(erst_dat) + l_days FROM ZB_T_MARKT_BEST_LEER_XD)
+   ;
+
+   l_rows := SQL%rowcount;
+   dbms_output.put_line (l_rows|| ' rows deleted');
+
+   SELECT MIN(erst_dat)
+	 INTO tmp_dat_bis
+	 FROM ZB_T_MARKT_BEST_LEER_XD;
+
+   IF tmp_dat_von IS NOT NULL AND tmp_dat_bis IS NOT NULL AND l_rows > 0
+	 THEN
+   		ZB010K01.log_msg( l_type ,'ZB_T_MARKT_BEST_LEER_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted from ' || to_char(tmp_dat_von, 'dd.mm.yyyy') || ' to ' || to_char(tmp_dat_bis, 'dd.mm.yyyy'), 'I');
+   ELSE
+   		ZB010K01.log_msg( l_type ,'ZB_T_MARKT_BEST_LEER_XD '
+                            || To_char(l_rows)
+                            || ' rows deleted', 'I');
+   END IF;
+
+   COMMIT;
+
+   -- #20
+	 -----------------------------------
+	 -- Tabelle ZB_T_TEMP_PARAMETER
+	 -- Loesche alle Eintraege bis
+	 -- auf die neuesten 100000 Saetze
+	 -----------------------------------
+
+	 l_step:=28;
+
+	 dbms_output.put_line (' DELETE FROM ZB_T_TEMP_PARAMETER ');
+
+	 --	temp_parameter_id has gaps therefore a loop
+	 -- starting with deletion if more than 100000 ID
+	 -- available in Database
+	 --
+	 l_countall := 0;
+	 --
+   FOR c IN (select temp_parameter_id
+               from zb_t_temp_parameter
+              order by temp_parameter_id desc) LOOP
+     --
+   	 l_countall := l_countall + 1;
+		 --
+		 -- only execute Deletion when Limit is exceeded
+		 -- due to the Order only oldest Records will be deleted.
+		 IF l_countall > 100000 THEN
+		   --
+		 	 DELETE zb_t_temp_parameter
+		 		WHERE temp_parameter_id = c.temp_parameter_id;
+		 	 --
+		 	 l_del_count := l_del_count + 1;
+
+		 	 -- avoid Tablespace Problem
+		 	 IF mod(l_del_count,100000) = 0 then
+		 	   --
+		 	 	 commit;
+		 	 end IF;
+
+		 	 --
+     END IF;
+     --
+   END LOOP;
+
+   dbms_output.put_line ( l_del_count || ' rows deleted');
+
+	 ZB010K01.log_msg( l_type ,'ZB_T_TEMP_PARAMETER ' || To_char(l_del_count) || ' rows deleted from Table ' , 'I');
+
+     --start #24
+     l_step:=29;
+    begin
+      DELETE FROM zb_art_stock_movement a
+      WHERE trunc(a.zasm_datetime) < TRUNC(sysdate-30)
+     --   AND trunc(a.zasm_datetime) < (SELECT MIN(trunc(b.zasm_datetime)) + l_days FROM zb_art_stock_movement b)
+        ;
+
+    exception
+    when others then
+            l_err := SQLERRM;
+            ZB010K01.log_msg( l_type , 'delete zb_art_stock_movement  ' || to_char(l_step) , 'E', l_err);
+    end ;
+     --end  #24
+   l_step:=30;
+     begin
+      DELETE FROM zb_t_markt_sales a
+      WHERE trunc(a.trans_dat) < TRUNC(sysdate-16);
+
+    exception
+    when others then
+            l_err := SQLERRM;
+            ZB010K01.log_msg( l_type , 'delete zb_t_markt_sales  ' || to_char(l_step) , 'E', l_err);
+    end ;
+	 commit;
+	 
+	   l_step:=31;
+     begin
+    DELETE FROM zb_sortgroup_cfa cfa
+      WHERE NOT EXISTS (
+      SELECT 1
+     FROM zb_projektartikel_xd p
+      WHERE 1 = 1
+       AND p.art_nr = cfa.art_nr
+      AND p.var = cfa.var
+      AND p.gebi_nr = cfa.gebi_nr
+      AND p.projektartikel_xd_id = cfa.projektartikel_xd_id
+         AND TRUNC (SYSDATE) BETWEEN p.gueltig_ab AND p.gueltig_bis);
+
+    exception
+    when others then
+            l_err := SQLERRM;
+            ZB010K01.log_msg( l_type , 'delete zb_sortgroup_cfa  ' || to_char(l_step) , 'E', l_err);
+    end ;
+	 commit;
+
+  EXCEPTION
+     WHEN OTHERS THEN
+        l_err := SQLERRM;
+        dbms_output.put_line('UFM_DELETE Fehler Step ' || to_char(l_step));
+        inl_my_dbms_out(l_err);
+        ZB010K01.log_msg( l_type , 'Fehler Step ' || to_char(l_step) , 'E', l_err);
+  END;
+
+  ZB010K01.log_msg( l_type ,'UFM_DELETE_NEW Ende ', 'I');
+
+END;
+
+FUNCTION get_kolli_vk_preis4ufm (
+ pi_art_nr     IN   NUMBER,
+ pi_var        IN   NUMBER,
+ pi_gebi_nr    IN   NUMBER,
+ pi_hier_lfd   IN   NUMBER,
+ pi_stichtag   IN   DATE,
+ pi_vk_gebi_nr IN   NUMBER default null
+)
+ RETURN NUMBER
+-- , po_kolli_vk_preis OUT NUMBER
+IS
+ po_kolli_vk_preis   NUMBER         := NULL;
+ po_sqlcode          NUMBER         := NULL;
+ po_sqlerrm          VARCHAR2 (100) := NULL;
+ po_module           VARCHAR2 (100) := NULL;
+ l_vk_gebi_nr        NUMBER:= pi_vk_gebi_nr ;
+BEGIN
+
+BEGIN
+
+ if  (l_vk_gebi_nr is null ) then 
+ 
+      SELECT c.vk_gebi_nr
+      INTO l_vk_gebi_nr
+      FROM zb_ma_nww_aufl_dat c
+    WHERE c.art_nr = pi_art_nr
+       AND c.var = pi_var
+       AND c.ek_gebi_nr = pi_gebi_nr
+       AND TRUNC(pi_stichtag) BETWEEN c.gueltig_ab AND c.gueltig_bis
+       AND c.aktiv_status = 0
+       AND c.gueltig_kz = 1
+       AND rownum = 1
+       AND (c.sperr_stat , c.hier_lfd ) =
+           ( SELECT min(sperr_stat), min(hier_lfd) KEEP (dense_rank first ORDER BY sperr_stat) AS min_hier_lfd
+               FROM zb_ma_nww_aufl_dat  c
+              WHERE c.art_nr   = pi_art_nr
+                AND c.var        = pi_var
+                AND c.ek_gebi_nr = pi_gebi_nr
+                AND TRUNC(pi_stichtag) BETWEEN c.gueltig_ab AND c.gueltig_bis
+               AND c.aktiv_status = 0
+               AND c.gueltig_kz = 1
+               );
+                   
+  end if ;
+             
+EXCEPTION
+ WHEN NO_DATA_FOUND
+ THEN
+    l_vk_gebi_nr:=  pi_gebi_nr; 
+END;
+
+ ea313k00.get_kolli_vk_preis (pi_art_nr,
+                              pi_var,
+                              l_vk_gebi_nr,
+                              pi_hier_lfd,
+                              pi_stichtag,
+                              po_kolli_vk_preis,
+                              po_sqlcode,
+                              po_sqlerrm,
+                              po_module
+                             );
+ RETURN po_kolli_vk_preis;
+EXCEPTION
+ WHEN OTHERS
+ THEN
+  RETURN NULL;
+END get_kolli_vk_preis4ufm;
+
+END; 
+/

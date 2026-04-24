@@ -1,0 +1,42 @@
+<wicket:panel>
+	<form wicket:id="form">
+		<div wicket:id="wmc">
+			
+			<table class="ufmTableSupRsltRush width100per">
+				<thead class="backgroundblue">
+					<th class="width6per"></th>
+					<th class="width24per"><a href="" wicket:id="slIDLnk" class="tableheaderlink"><span><wicket:message key="sl" /></span></a></th>
+					<th class="width70per"><a href="" wicket:id="slNameLnk" class="tableheaderlink"><span><wicket:message key="slName" /></span></a></th>
+				</thead>
+				<tbody>
+					<table  wicket:id="slRadioGrp" class="ufmTableRush width100per">
+						<tbody wicket:id="slDataView">
+							<tr wicket:id="rowWmc">
+								<!-- radio button to select supplier -->
+
+								<td class="width6per"><input type="radio" wicket:id="slRadioBtn" /></td>
+								<td class="width24per"><div wicket:id="slId"></div></td>
+								<td class="width70per"><div wicket:id="slName"></div></td>
+							</tr>
+						</tbody>
+						<tfoot>
+							<td colspan="6">
+								<div wicket:id="pager"></div>
+							</td>
+						</tfoot>
+					</table>
+				</tbody>
+			</table>
+			<table>
+			<tr align ="center">
+          <td colspan="2" align="right" >
+          <a href="#" wicket:id="ok"><img src="./img/icons/button_ok.png" ></a> &nbsp;&nbsp;
+          </td> 
+          <td colspan="2" align="left" >
+          	 <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" ></a>
+          </td>
+        </tr>
+			</table>
+		</div>
+	</form>
+</wicket:panel>

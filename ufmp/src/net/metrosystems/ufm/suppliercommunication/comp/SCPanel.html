@@ -1,0 +1,70 @@
+<html>
+<body>
+
+<wicket:panel>
+	<div>
+		<form wicket:id="supcommform">
+			<div class="floatleft marginright10px" wicket:id="wmc">
+				<table class="ufmTable " id="parentHeaderTable" >
+					<thead>																	  
+						<tr>
+							<th><a href="" wicket:id="supplierNoLnk" > <span><wicket:message key="supplierNoLnk"/></span> </a></th>
+							
+							<th><a href="" wicket:id="supplierNameLnk" > <span><wicket:message key="supplierNameLnk"/></span> </a></th>	
+							
+							<th><a href="" wicket:id="supplierpaxdLnk" > <span><wicket:message key="supplierpaxdLnk"/></span> </a></th> 
+							
+							<th>
+								<input type="checkbox" wicket:id="checkAllEmail"/>
+								<a href="" wicket:id="supplieremailLnk" > <span><wicket:message key="supplieremailLnk"/></span> </a>
+							</th>
+							
+							<th>
+								<input type="checkbox" wicket:id="checkAllFax"/>
+								<a href="" wicket:id="supplierfaxLnk" > <span><wicket:message key="supplierfaxLnk"/></span> </a>
+							</th>
+							
+							<th>
+								<input type="checkbox" wicket:id="checkAllPDF"/>
+								<a href="" wicket:id="supplierpdfLnk" > <span><wicket:message key="supplierpdfLnk"/></span> </a>
+							</th>
+							
+							<th wicket:id="ediHeader"><a href="" wicket:id="supplierediLnk" > <span><wicket:message key="supplierediLnk"/></span> </a></th>
+							
+							<th wicket:id="vtoHeader"><a href="" wicket:id="suppliervtoLnk" > <span><wicket:message key="suppliervtoLnk"/></span> </a></th>
+							
+							<th><a href="" wicket:id="addOrderInfoLnk" >   <span><wicket:message key="addOrderInfoLnk"/></span> </a></th>
+						</tr>								  
+					</thead>
+					<tbody wicket:id="scDataView">
+						<tr wicket:id="wmc">
+							<td class="rightAligned"><span wicket:id="supplierNo"/></td>
+							
+						    <td ><span wicket:id="supplierName"/></td>	
+						    
+						    <td class="rightAligned"><span><input wicket:id="paxd" type="checkbox" disabled/></span></td>	
+						    
+ 						    <td ><span><input wicket:id="emailCheckbox" type="checkbox" /></span>&nbsp;<span wicket:id="email"/></td>
+ 						    	
+						    <td ><span><input wicket:id="faxCheckbox" type="checkbox" />&nbsp;</span><span wicket:id="fax"/></td>
+						    
+						    <td ><span><input wicket:id="pdf" type="checkbox" /></span></td>
+						    
+						    <td wicket:id="ediBody" class="rightAligned"><span><input wicket:id="edi" type="checkbox" /></span></td>
+						    
+						    <td wicket:id="vtoBody" class="rightAligned"><span><input wicket:id="vto" type="checkbox" /></span></td>
+						    
+						    <td><input wicket:id="addOrderInfo" class="width200px" /></td>
+						</tr>	
+					</tbody>  
+					<tfoot>
+						<td colspan="9"><div wicket:id="pager"></div></td>
+					</tfoot>
+				</table>
+			</div>
+		</form>
+	</div>
+</wicket:panel>
+
+</body>
+</html>

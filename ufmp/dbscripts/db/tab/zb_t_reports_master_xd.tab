@@ -1,0 +1,35 @@
+PROMPT
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_T_REPORTS_MASTER_XD.tab - ZB_T_REPORTS_MASTER_XD table
+PROMPT ***********************************************************************************************************
+PROMPT
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 18.06.2015  15.1.400      Prem        QC27640 - A new column "LAGER_LIEF_NR"(DC)  has added in ZB_T_REPORTS_MASTER_XD 
+
+DECLARE
+ column_exists   BOOLEAN;
+BEGIN
+ column_exists := FALSE;
+
+ FOR i IN (SELECT 1
+             FROM user_tab_columns
+            WHERE table_name = 'ZB_T_REPORTS_MASTER_XD'
+              AND column_name = 'LAGER_LIEF_NR'
+              AND data_type = 'NUMBER'
+              AND data_precision = 5)
+ LOOP
+  column_exists := TRUE;
+ END LOOP;
+
+ IF column_exists = FALSE
+ THEN
+  EXECUTE IMMEDIATE 'ALTER TABLE ZB_T_REPORTS_MASTER_XD ADD LAGER_LIEF_NR NUMBER (5, 0)';
+ END IF;
+END;
+/
+

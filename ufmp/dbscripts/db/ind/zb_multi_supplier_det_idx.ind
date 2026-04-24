@@ -1,0 +1,24 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_MULTI_SUPPLIER_DET_IDX.ind
+PROMPT ***********************************************************************************************************
+PROMPT  creating index  ZB_MULTI_SUPPLIER_DET_IDX
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 15.12.2017  18.1.0000   Kalyan          Create index for ZB_MULTI_SUPPLIER_DETAILS
+
+DECLARE
+BEGIN
+     
+    FOR i IN (SELECT 1 FROM user_indexes  WHERE table_name = 'ZB_MULTI_SUPPLIER_DETAILS' and index_name='ZB_MULTI_SUPPLIER_DET_IDX' )   LOOP
+        EXECUTE IMMEDIATE ' drop index ZB_MULTI_SUPPLIER_DET_IDX ';
+    END LOOP;
+	
+	EXECUTE IMMEDIATE ' CREATE INDEX ZB_MULTI_SUPPLIER_DET_IDX ON ZB_MULTI_SUPPLIER_DETAILS (MULTI_SUPPLIER_ID,LIEF_NR)';
+		
+ END;
+/

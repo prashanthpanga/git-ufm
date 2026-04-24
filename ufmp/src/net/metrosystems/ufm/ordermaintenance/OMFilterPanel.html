@@ -1,0 +1,252 @@
+<html>
+	<body>
+		<wicket:panel>
+			<div class="margin1em" >				
+				<!-- Delivery Day Selection form -->
+				<form wicket:id="form" name="form">
+				<div wicket:id="modals"></div>
+				<table class="alignleft width98per valigncenter ufmTable" cellpadding="10" >
+					
+					<tr class="height35">
+								<td class="width40per"><span class="b"><wicket:message key="omSavedFilter"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="savedFilter" class="width220px">
+								 	  <option value="fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>
+					</table>
+					<!-- puar and Assortment Selection -->
+					<table class="alignleft width98per valigncenter ufmTable" cellpadding="10" >
+							<tr class="height35">
+								<td class="width40per"><span class="b"><wicket:message key="omPuar"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="puar" class="width220px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>
+								
+							<tr class="height35">
+								<td class="width40per"><span class="b"><wicket:message key="omAssortment"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="assortment" class="width220px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>	
+					</table>
+					
+					<!-- Filter criteria selection -->
+					<div wicket:id="typDcDateWmc">
+						<table  class="alignleft width98per valigncenter ufmTable" cellpadding="10">		
+						   <tr class="height35">
+									<td class="width40per"><span class="b"><wicket:message key="omOrderType"></wicket:message></span></td>
+									<td>
+									  <div wicket:id="ordTyeWmc">
+										  <select wicket:id="ordertype" class="width220px">
+										 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+						    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+						    			 	<option value="Plantas-119">Plantas-119 </option>
+										  </select>
+										  
+										  <input style="border-width:6px;color:#00f;background:#ddd;" wicket:id="isNewCriteria" value="stSelect" type="checkbox" name=cbStSelect>
+										  <!--  <span class="b"><wicket:message key="omNew"></wicket:message></span> -->
+										  <span wicket:id="omNewDist" class="b">New.</span>
+										  
+										  <input style="border-width:6px;color:#00f;background:#ddd;" wicket:id="NotifiedOrdersCheck" value="stSelect" type="checkbox" name=cbStSelect>
+										  <span wicket:id="isNotified" class="b"></span>
+										  
+									  </div>
+									</td>
+							 </tr>
+							 <tr class="height35" wicket:id="orderViewWmc">
+								<td class="width40per"><span class="b"><wicket:message key="omOrderView"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="orderView" class="width220px">
+								 	<option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							 </tr>
+	
+						   <tr class="height35">
+			              <td class="width40per"><span class="b"><wicket:message key="omDc"></wicket:message></span></td>
+			              <td>  
+			               <select wicket:id="dc" class="width220px">
+									 	  <option value="Peixe fresco-118" selected >42200</option>
+	  				    			 	<option value="Bacalhau seco-120">42100</option>
+									  </select>
+									  <select wicket:id="dclist" class="width220px">
+									 	  <option value="Peixe fresco-118" selected >42200</option>
+	  				    			 	<option value="Bacalhau seco-120">42100</option>
+									  </select>
+			               </td>
+			         </tr>
+	
+	
+							<!-- Disabled the order day in the UI as the New mode does not need the order day search --> 
+	
+							<tr class="height35">
+								<td class="width40per"><span class="b"><wicket:message key="omOrderDay"></wicket:message></span></td>
+							 	<td>  <input wicket:id="ordday"></input> </td>
+							</tr>
+	
+							<tr class="height35">
+								<td class="width40per"><span class="b"><wicket:message key="omDeliveryDayFrom"></wicket:message></span></td>
+							 	<td>  <input wicket:id="deldayfrom"></input> 
+							 	<span wicket:id="osBtnwmc" style="float: right;">
+							 	      <a href="#" wicket:id="orderSchemaBtnDis"><img src="./img/icons/OS_Disable.png" width="25" height="25"/></a>
+							 	      <a href="#" wicket:id="orderSchemaBtn"><img src="./img/icons/OS_Enable.png" width="25" height="25"/></a>							 	                       
+							 	      <a href="#" wicket:id="orderSchemaBtnGreen"><img src="./img/icons/OS_Green_Button.png" width="25" height="25" /></a>
+							 	      <a href="#" wicket:id="orderSchemaBtnRed"><img src="./img/icons/OS_Red_Button.png" width="25" height="25"/></a>
+							     </span>
+							   </td>
+							</tr>
+							
+							<tr class="height35">
+								<td class="width40per"><span class="b"><wicket:message key="omDeliveryDayUntil"></wicket:message></span></td>
+							 	<td>  <input wicket:id="deldayuntil"></input> </td>
+							</tr>
+							
+							 <tr class="height35" wicket:id="artCheckview">
+	                  <td class="width40per" > <span class="b"> <wicket:message key="isrecievedOrders"></wicket:message></span> </td>
+	                 <td > <input type="checkbox" wicket:id="isRecievegre"></input> </td>
+	                </tr> 
+	                <tr class="height35" wicket:id="artSelectWmc">
+								<td class="width40per"><span class="b"><wicket:message key="omArtSelect"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="artSelect" class="width220px">
+								 	<option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							 </tr>
+						</table>
+					</div>
+					
+					<div wicket:id="stIdCompWmc" class="OMFPDiv">
+
+					<span style="left: 2%;" class="b OMFPSpan"><wicket:message
+							key="omStId"></wicket:message></span> <input
+						style="left: 9%; width: 220px; vertical-align: middle;"
+						class="OMFPInput" wicket:id="storeID"></input> <a href="#"
+						wicket:id="showStSearchBtn" style="left: 51%;" class="OMFPInput"><img
+						height="14" width="14" src="./img/icons/filter_sid.png" /></a> <a
+						style="left: 56%;" class="OMFPSpan" wicket:id="showStSearchLnk"><span
+						wicket:id="stIDLabel" style="font-weight: bold; color: black">
+							<b>test</b></span></a>
+					<table 
+						cellpadding="10">
+						<tr wicket:id="isPreferred">
+							<td ><span style="left: 2%; top: 32px; position: absolute" class="b"><wicket:message
+							key="omisPrefBkSt"></wicket:message></span></td>
+					<!--  </span></a> <span style="left: 2%; top: 33px; position: absolute" class="b">
+						Prefer Unblocked Stores </span>-->
+						<td > <input
+						style="left: 200px; top: 33px; position: absolute" type="checkbox"
+						wicket:id="isPreferredSt"></input>
+				</td></tr></table>
+					<table cellpadding="10">
+						<tr wicket:id="isDistributionKey">
+							<td><span style="left: 2%; top: 50px; position: absolute"
+								class="b"><wicket:message key="omUseDistributionKey"></wicket:message></span></td>
+							<td><input
+								style="left: 200px; top: 50px; position: absolute"
+								type="checkbox" wicket:id="isDistribution"></input></td>
+						</tr>
+					</table>
+				</div>
+					
+					<div style="width:98%" class="floatleft" wicket:id="stViewCompWmc"> 
+						<span wicket:id="StSearchComp"> </span>
+					</div>
+					
+					<div style="width:98%;" class="floatleft" wicket:id="suppViewCompWmc"> 
+						<span wicket:id="suppSearchComp"> </span>
+					</div>
+					
+          <!-- Additional filter criteria selection -->
+          <div style="width:100%;" class="floatleft" wicket:id="addlCriteriaWmc">
+	          <table  class="alignleft width98per valigncenter ufmTable" cellpadding="10">
+	          
+					    <tr class="height35">
+					      <td class="width40per"><span class="b"><wicket:message key="omSuppName"></wicket:message></span></td>
+					      <td>  <input wicket:id="suppname" class="width240px"></input> </td>
+					    </tr> 
+					              
+					    <tr class="height35">
+					      <td class="width40per"><span class="b"><wicket:message key="omSuppNo"></wicket:message></span></td>
+					      <td>  <input wicket:id="suppnos" class="width240px"></input> </td>
+					    </tr>
+	
+	                      
+					    <tr class="height35">
+					      <td class="width40per"><span class="b"><wicket:message key="omOrderNo"></wicket:message></span></td>
+					      <td>  <input wicket:id="ordernos" class="width240px"></input> </td>
+					      <td class="width10per"><a href="#" wicket:id="omOrderSearchBtn"><img src="./img/icons/searchbtn.png" /></a></td>
+					    </tr>
+	
+			            <tr class="height35">
+			              <td class="width40per"><span class="b"><wicket:message key="omSgNo"></wicket:message></span></td>
+			              <td>  <input wicket:id="sgnr" class="width240px"></input> </td>
+			            </tr>
+	
+	
+					    <tr class="height35">
+					      <td class="width40per"><span class="b"><wicket:message key="omArtNo"></wicket:message></span></td>
+					      <td>  <input wicket:id="artnos" class="width240px"></input> </td>
+					    </tr>
+	
+			            <tr class="height35">
+			              <td class="width40per"><span class="b"><wicket:message key="omArtDesc"></wicket:message></span></td>
+			              <td>  <input wicket:id="artdesc" class="width240px"></input> </td>
+			            </tr>
+			             <tr class="height35">
+		       				<td class="width40per"><span class="b"><wicket:message key="omMerchGroup"></wicket:message></span></td>
+		      			 <td>  <input wicket:id="merchGrp" class="width240px"></input> </td>
+					   </tr>       
+			                                
+			            <tr class="height35">
+			              <td class="width40per"><span class="b"><wicket:message key="omArtSubSysNo"></wicket:message></span></td>
+			              <td>  <input wicket:id="subsysnr" class="width240px"></input> </td>
+			            </tr>
+			            <tr class="height35">
+						<td class="width40per"><span class="b"><wicket:message
+									key="pfBlockingCode"></wicket:message></span></td>
+						<td><select wicket:id="blockCode" class="width70px">
+								<option value="Peixe fresco-118" selected>Peixe
+									fresco-118</option>
+								<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+								<option value="Plantas-119">Plantas-119</option>
+						</select></td>
+					</tr>
+	          </table>	
+          </div>		
+
+
+	<table class="alignleft width98per valigncenter ufmTable">
+ 		 <tr>
+ 		      <div wicket:id="delbtnwmc">
+              <td class="width49per leftAligned"> <a wicket:id="removeSavedFilter" href="#"> <img src="./img/icons/rec_delete.png"/></a></td> 
+              </div>		
+              <td> <a wicket:id="ok" href="#"> <img src="./img/icons/button_ok.png"/></a></td> 
+              <td> <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png"></a></td>
+               <div wicket:id="savebtnwmc">
+               <td class="width49per rightAligned"> <a wicket:id="saveFilterCreteria" href="#"> <img src="./img/icons/file_save.png"/></a></td> 
+              </div>
+            </tr>
+          </table>				 
+				</form>
+			</div>
+		</wicket:panel>
+	</body>
+</html>

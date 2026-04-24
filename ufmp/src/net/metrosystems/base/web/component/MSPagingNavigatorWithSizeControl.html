@@ -1,0 +1,33 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en"
+      xmlns:wicket="http://wicket.apache.org/dtds.data/wicket-xhtml1.4-strict.dtd">
+    <head>
+        <title>Wicket Quickstart Archetype Homepage</title>
+    </head>
+    <body>
+        <wicket:panel >
+            <div class="mspagingnavigator" >
+            <!-- <a wicket:id="first" title="Go to first page">First</a>&nbsp;-->
+            <input type="image" wicket:id="first" src="../../img/icons/go-first.png" width="15" heigth="15" class="linkasbutton" name="first"  >
+            <!-- <a wicket:id="prev" title="Go to previous page">Prev</a> -->
+            <input type="image" wicket:id="prev" src="../../img/icons/go-previous.png" width="15" heigth="15" class="linkasbutton" name="prev" >
+            <span wicket:id="navigation">
+                <a wicket:id="pageLink" title="Go to page 1" class="pageLink">
+                    <span wicket:id="pageNumber" name="pageNumber">1</span>
+                </a>
+            </span>
+            <!-- <a wicket:id="next" title="Go to next page">Next</a>&nbsp; -->
+            <input type="image" wicket:id="next" src="../../img/icons/go-next.png" width="15" heigth="15" class="linkasbutton" name="next" >
+            <!-- <a wicket:id="last" title="Go to last page">Last</a> -->
+             <input type="image" wicket:id="last" src="../../img/icons/go-last.png" width="15" heigth="15" class="linkasbutton" name="last" >
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+              <span wicket:id="sizefield" class="pagesizeeditlabel"></span>
+            
+            <!--  <a wicket:id="colselectlnk">ColumnSelector</a>-->
+             <input type="image" wicket:id="colselectlnk" src="../../img/icons/grid.png" width="15" heigth="15" class="linkasbutton" name="colselect" >
+            <div wicket:id="modalwin" ></div>
+            </div>
+        </wicket:panel>
+    </body>
+</html>

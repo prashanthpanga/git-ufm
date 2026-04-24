@@ -1,0 +1,44 @@
+PROMPT  
+PROMPT ***********************************************************************************************************
+PROMPT * Script ZB_T_MULTI_SUPP_LIST.tab 
+PROMPT ***********************************************************************************************************
+PROMPT  creating table  ZB_T_MULTI_SUPP_LIST
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 15.12.2017  18.1.000   Kalyan           create ZB_T_MULTI_SUPP_LIST
+
+DECLARE
+  table_exists BOOLEAN ;
+	column_exists BOOLEAN := FALSE;
+BEGIN
+
+     table_exists := FALSE;
+     
+    FOR i IN (SELECT 1 FROM user_tables WHERE table_name = 'ZB_T_MULTI_SUPP_LIST' )   LOOP
+        table_exists := TRUE;
+    END LOOP;
+    
+ IF table_exists=FALSE THEN
+   EXECUTE IMMEDIATE '
+		CREATE TABLE ZB_T_MULTI_SUPP_LIST 
+		(
+			ID 					NUMBER(6), 
+			MULTI_SUPPLIER_ID	NUMBER(6),
+			ART_NR 				NUMBER(6),
+			VAR 				NUMBER(6),
+			GEBI_NR 			NUMBER(6),
+			LAGER_LIEF_NR 		NUMBER(6),
+			LIEF_NR 			NUMBER(6),
+			SUPPLIER_PERC 		NUMBER(6),
+			SORT_ORDER 			NUMBER(6)
+		)
+  PARALLEL ENABLE ROW MOVEMENT';
+  
+  END IF;
+  END;
+
+/

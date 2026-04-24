@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+
+<!DOCTYPE application PUBLIC '-//Sun Microsystems, Inc.//DTD J2EE Application 1.2//EN' 'http://java.sun.com/j2ee/dtds/application_1_2.dtd'>
+<application>
+	<display-name>ufmp</display-name>
+	<module>
+		<web>
+			<web-uri>ufmp.war</web-uri>
+			<context-root>/de.mgi.shs.eb.project/de.mgi.shs.eb.country/de.mgi.shs.eb.salesline/de.mgi.shs.eb.version</context-root>
+		</web>
+	</module>
+	<!--
+	<module>
+		<web>
+			<web-uri>ufmxd.war</web-uri>
+			<context-root>/de.mgi.shs.eb.project/de.mgi.shs.eb.country/de.mgi.shs.eb.salesline/de.mgi.shs.eb.version/xxx</context-root>
+		</web>
+	</module> -->
+
+	<security-role>
+		<role-name>administrators</role-name>
+	</security-role>
+</application>

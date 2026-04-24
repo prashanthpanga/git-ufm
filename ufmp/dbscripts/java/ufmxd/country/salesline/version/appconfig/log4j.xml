@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE log4j:configuration SYSTEM "log4j.dtd">
+<log4j:configuration xmlns:log4j="http://jakarta.apache.org/log4j/"
+	debug="false">
+
+	<appender name="std-out" class="org.apache.log4j.ConsoleAppender">
+		<layout class="org.apache.log4j.PatternLayout">
+			<param name="ConversionPattern"
+				value="[%d{ISO8601}] [%t] %-5p %c %M %x - %m\n" />
+		</layout>
+	</appender>
+
+	<appender name="info-out" class="org.apache.log4j.FileAppender">
+		<param name="File" value="/temp/ufm2.log" />
+		<param name="Threshold" value="info" />
+		<layout class="org.apache.log4j.PatternLayout">
+			<param name="ConversionPattern"
+				value="[%d{ISO8601}] [%t] %-5p %c %M %x - %m\n" />
+		</layout>
+	</appender>
+
+	<logger name="de.mgi.mms.ufm2">
+		<level value="error" />
+	</logger>
+
+	<logger name="de.mgi.mms.ufm2mara">
+		<level value="error" />
+	</logger>
+
+	<logger name="de.mgi.mms.ufm2.vo">
+		<level value="warn" />
+	</logger>
+
+	<logger name="de.comet">
+		<level value="info" />
+	</logger>
+
+	<logger name="org.apache">
+		<level value="error" />
+	</logger>
+	
+	<logger name="org.ajax4jsf">
+		<level value="error" />
+	</logger>
+
+	<logger name="org.richfaces">
+		<level value="error" />
+	</logger>
+
+	<root>
+		<level value="warn" />
+		<appender-ref ref="std-out" />
+	</root>
+
+</log4j:configuration>

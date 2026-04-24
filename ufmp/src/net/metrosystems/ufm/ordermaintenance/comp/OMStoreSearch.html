@@ -1,0 +1,48 @@
+<wicket:panel>
+	<form wicket:id="StoreSearchForm">
+		<div wicket:id="mainwmc" id="mainwmc">
+		 
+		
+			<div>
+				<table class="ufmTable" width="100%">
+					<tr class="height35">
+						<td> <span class="b"> <wicket:message key="omStId"></wicket:message></span> </td>
+					 	<td> <input size="15" wicket:id="storeId"> </input> </td>
+					 	<td> <span class="b"> <wicket:message key="omStName"> </wicket:message></span> </td>
+					 	<td> <input size="44" wicket:id="storeName"> </input> </td>
+					 	<td class="width5em"><a href="#" wicket:id="doStSearch"><img width="14" height="14" src="./img/icons/searchbtn.png" /></a></td>
+					</tr>
+				</table>
+			</div>
+			
+			<div>
+				<table class="ufmTable" width="100%" id="stSearchTable">   		       
+			    <thead>
+			      <tr>
+			        <th><input type="checkbox" wicket:id="selAllStores"></th>
+			        <th><a href="" wicket:id="stIdLink" class="tableheaderlink"> <span><wicket:message key="omStId"/></span> </a></th>
+			      	<th><a href="" wicket:id="stNameLink" class="tableheaderlink"> <span><wicket:message key="omStName"/></span> </a></th>
+			     	</tr>
+			    </thead>			
+			      	    
+					<tbody wicket:id="stTable" >
+				     <tr wicket:id="rowWmc" >
+				       <td class="width4em"> <input wicket:id="stSelect" value="stSelect" type="checkbox" name=cbStSelect> </td>
+				       <td class="width4em"> <span wicket:id="stId"/> </td>
+						   <td class="width35em"> <span wicket:id="stName"/> </td>	
+				     </tr>		 
+					</tbody>
+					
+					<tfoot>
+				  	<tr>
+				  	  <td colspan="15"> <div wicket:id="stSearchPager"> </div></td>  
+				  	</tr>  
+			    </tfoot>
+	   	  </table>
+			</div>
+			
+			
+		</div>
+	</form>
+</wicket:panel>
+

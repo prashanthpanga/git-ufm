@@ -1,0 +1,39 @@
+<wicket:panel>
+	<form wicket:id="recentForm">
+
+<div wicket:id="wmc">
+<table  class="alignleft width50per valigncenter ufmTable" cellpadding="10"   id="pageList">
+
+ 
+<thead style="background-color: white; color: black;">
+
+
+<tr>
+<th colspan="3"><span class="b"> <wicket:message key="recentmessageheader"></wicket:message></span></th>
+</tr>
+<tr>
+
+<th><a href="" wicket:id="messageDateLnk"><span><wicket:message key="messageDate"></wicket:message></span></a></th>
+<th><a href="" wicket:id="messagePriorityLnk"><span><wicket:message key="messagePriority"></wicket:message></span></a></th>
+<th><a href="" wicket:id="messageHeadLineLnk"><span><wicket:message key="messageHeadLine"></wicket:message></span></a></th>
+</tr>
+</thead>
+<tbody  wicket:id="msg" >
+<tr wicket:id="mwmc">
+<td><span wicket:id="mdate">HeadLine</span></td>
+<td><span wicket:id="mpriority">HeadLine</span></td>
+<td><span wicket:id="mheadLine">HeadLine</span></td>
+</tr>
+</tbody>
+
+<tfoot>
+							<td colspan="3">
+								<div wicket:id="pager"></div>
+							</td>
+						</tfoot>
+</table>
+</div>
+	</form>
+
+
+</wicket:panel>

@@ -1,0 +1,81 @@
+SET VERIFY    OFF
+SET FEEDBACK  OFF
+SET TRIMSPOOL ON
+SET LINESIZE 500
+  
+PROMPT
+PROMPT ==========================================================================
+PROMPT SQL_Script
+PROMPT
+PROMPT Name     : zb_reorg_table.dat 
+PROMPT                                                  
+PROMPT Funktion : SQL_Skript zum Fuellen der Tabelle           
+PROMPT
+PROMPT               *  zb_reorg_table
+PROMPT
+PROMPT            fuer UFM
+PROMPT
+PROMPT
+PROMPT ==========================================================================
+PROMPT
+/*
+ * -----------------------------------------------------------------------------
+ * Voraussetzungen : vorhandensein der Tabelle ZB_REORG_TABLE
+ * -----------------------------------------------------------------------------
+ * Bemerkungen :
+ *  Dieses Skript loescht alle Eintraege in der Tabelle und fuegt anschliessend 
+ *  wieder die Werte ein.
+ *
+ * -----------------------------------------------------------------------------
+ * Datum        Autor               Aenderung                             
+ * 31.03.2010   M.Freyt             Ersterstellung    
+ * 23.04.2010   Udo Scheffer        Add ZB_T_MELDUNGEN,ZB_T_MARKT_BEST_TEMP_XD 
+ *                                  ZB_T_MARKT_BEST_TEMP_ART_XD
+ * 10.10.2011   D.Caumanns	        Deleted tables
+ * 30.07.2012   M.Freyt             added zb_t_temp_parameter
+ * 16.10.2012   M.Freyt             added ZB_T_REPORTS_MASTER_XD and 
+ *                                  ZB_T_REPORTS_DETAIL_XD
+ * =============================================================================
+ * 
+ * Installations-Schritte :
+ *
+ * =============================================================================
+ */
+
+PROMPT
+PROMPT 'Deletion of old entries in table ZB_REORG_TABLE' 
+PROMPT
+DELETE FROM ZB_REORG_TABLE;
+
+PROMPT
+PROMPT 'Inserting values in table ZB_REORG_TABLE' 
+PROMPT
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_PROJEKTE_XD'                    , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_PROJEKTARTIKEL_XD'              , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_PROJEKT_ART_VL_XD'              , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_PROJEKTE_VL_XD'                 , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_BEST_SCHEMA_XD'                 , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_BEST_SCHEMA_HIER_LIEF_WO_XD'    , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_BEST_SCHEMA_ARTIKEL_XD'         , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_BEST_SCHEMA_ART_VL_XD'          , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_BEST_SCHEMA_GRP_VL_XD'          , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_BEST_SCHEMA_GRP_XD'             , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_T_MELDUNGEN'                    , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_T_MARKT_BEST_TEMP_ART_XD'       , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_T_MARKT_BEST_TEMP_XD'           , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_T_EXPORT_TD'            		    , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('MA_T_VK_PREIS_PFLEGE_UFM'          , 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_BESTELLUNG'          						, 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_BKZ_VERTEILUNG'          				, 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_LIEF_BESTELLUNG'          			, 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_T_TEMP_PARAMETER'          			, 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_T_REPORTS_MASTER_XD'       			, 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_T_REPORTS_DETAIL_XD'       			, 0,1,0);
+INSERT INTO ZB_REORG_TABLE VALUES('ZB_T_MARKT_SALES'       			, 0,1,0);
+
+COMMIT;
+
+PROMPT
+PROMPT 'Finished inserting values in table ZB_REORG_TABLE' 
+PROMPT
+ 

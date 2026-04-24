@@ -1,0 +1,55 @@
+PROMPT  
+PROMPT 
+PROMPT  Script ZB_STORE_PCT_DIST constraint
+PROMPT 
+PROMPT  creating constraints  ZB_STORE_PCT_DIST
+
+REM ---------------------------------------------------------------------------------------------------------
+REM History
+REM ---------------------------------------------------------------------------------------------------------
+REM Date        Version     Author          Description
+REM ----------- ----------- --------------  -----------------------------------------------------------------
+REM 02.04.2020  20.1.003   Prem          	CONSTRAINTS for ZB_STORE_PCT_DIST
+
+
+DECLARE
+    primary_key_exists BOOLEAN ;
+BEGIN
+     primary_key_exists := FALSE;
+	 
+    FOR i IN (SELECT 1 FROM user_constraints WHERE  table_name='ZB_STORE_PCT_DIST' and constraint_name = 'ZB_HIER_LFD_PK' )   LOOP
+        primary_key_exists := TRUE;
+    END LOOP;
+	
+	IF primary_key_exists THEN
+	EXECUTE IMMEDIATE ' TRUNCATE TABLE ZB_STORE_PCT_DIST';
+	
+	EXECUTE IMMEDIATE ' ALTER TABLE ZB_STORE_PCT_DIST DROP CONSTRAINT ZB_HIER_LFD_PK ';
+    END IF;
+	
+    primary_key_exists := FALSE;
+
+   
+    FOR i IN (SELECT 1 FROM user_constraints WHERE  table_name='ZB_STORE_PCT_DIST' and constraint_name = 'ZB_STORE_PCT_DIST_PK' )   LOOP
+        primary_key_exists := TRUE;
+    END LOOP;
+
+	
+    IF  NOT primary_key_exists THEN
+		EXECUTE IMMEDIATE ' ALTER TABLE ZB_STORE_PCT_DIST ADD CONSTRAINT ZB_STORE_PCT_DIST_PK PRIMARY KEY (ID)';
+    END IF;
+	
+	  primary_key_exists := FALSE;
+
+   
+    FOR i IN (SELECT 1 FROM user_constraints WHERE  table_name='ZB_STORE_PCT_DIST' and constraint_name = 'ZB_STORE_PCT_DIST_UK' )   LOOP
+        primary_key_exists := TRUE;
+    END LOOP;
+
+	
+    IF NOT primary_key_exists THEN
+		EXECUTE IMMEDIATE ' ALTER TABLE ZB_STORE_PCT_DIST ADD CONSTRAINT ZB_STORE_PCT_DIST_UK UNIQUE (EKSG,HIER_LFD)';
+    END IF;
+	
+END;
+/
