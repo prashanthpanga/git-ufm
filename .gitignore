@@ -1,0 +1,8 @@
+.svn/
+*.zip
+*.ear
+*.war
+target/
+build/
+output/
+temp/
