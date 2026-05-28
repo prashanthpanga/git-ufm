@@ -1,0 +1,51 @@
+<wicket:panel>
+<form wicket:id="jobStatusForm">
+	<div wicket:id="mainwmc">
+	<span><h3><wicket:message key="jobStatusPanel_statusTableHeader_jobStatusHeader"/></h3></span>
+    <table class="ufmTable width99per" id="statusTable" > 
+      <thead class="backgroundblue">
+	     <tr>
+	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_reportnameLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_reportnameLnk"/></span></a></th>
+	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_runtimeLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_runtimeLnk"/></span></a></th>
+	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_mondayLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_mondayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_tuesdayLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_tuesdayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_wednesdayLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_wednesdayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_thursdayLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_thursdayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_fridayLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_fridayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_saturdayLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_saturdayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_sundayLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_sundayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_nextrunLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_nextrunLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_lastrunLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_lastrunLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_failuresLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_failuresLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_failuretextLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_failuretextLnk"/></span></a></th>
+		   <th><a href="" wicket:id="jobStatusPanel_statusTableHeader_execjobLnk" class="tableheaderlink"><span><wicket:message key="jobStatusPanel_statusTableHeader_execjobLnk"/></span></a></th>  	       
+	     </tr>
+	    </thead>
+		<tbody wicket:id="jobStatusList">	       
+			<tr wicket:id="wmc">
+				<td><span wicket:id="reportname"/></td>
+<!-- 				<td><input wicket:id="runtime" class="inputdefault width90px marginright1_6em" type="text"/></td>   -->
+				<td><span wicket:id="runtime"/></td>						
+				<td><input wicket:id="monday" value="monday" type="checkbox" name=cbmonday/></td>
+				<td><input wicket:id="tuesday" value="tuesday" type="checkbox" name=cbtuesday/></td>
+				<td><input wicket:id="wednesday" value="wednesday" type="checkbox" name=cbwednesday/></td>
+				<td><input wicket:id="thursday" value="thursday" type="checkbox" name=cbthursday/></td>
+				<td><input wicket:id="friday" value="friday" type="checkbox" name=cbfriday/></td>
+				<td><input wicket:id="saturday" value="saturday" type="checkbox" name=cbsaturday/></td>
+				<td><input wicket:id="sunday" value="sunday" type="checkbox" name=cbsunday/></td>
+				<td><span wicket:id="nextrun"/></td>
+				<td><span wicket:id="lastrun"/></td>
+				<td><span wicket:id="failures"/></td>
+				<td><span wicket:id="failuretext"/></td>
+  				<td class="width3em"> 						         
+  	            	<a href="#" wicket:id="execjob"><img src="./img/icons/execute_job.png" /></a>  
+		       	</td> 
+			</tr>
+		</tbody>
+		<tfoot>
+			<td colspan="15"><div wicket:id="pager"></div></td>    
+		</tfoot>
+    </table>
+  </div>
+</form>
+</wicket:panel>

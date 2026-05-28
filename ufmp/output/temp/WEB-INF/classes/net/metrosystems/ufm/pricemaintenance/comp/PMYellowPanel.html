@@ -1,0 +1,33 @@
+<html>
+<wicket:head>
+	<script type="text/javascript">
+		
+	</script>
+</wicket:head>
+<body>
+	<wicket:extend>
+		<form wicket:id="YellowForm">
+		
+			<div wicket:id="wmc" >
+				<table class="menutable">
+					<tr>
+						<th><span><wicket:message key="pmPuar"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModelPuar"><span wicket:id="puar"></span></a></td>
+
+						<th><span><wicket:message key="pmValidFrom"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModalValidFrom"><span wicket:id="validFrom"></span></a></td>
+						
+						<th><span><wicket:message key="pmBubpToCB"></wicket:message></span></th>
+						
+						<td><span><input wicket:id="bubpToCB" type="checkbox" disabled /></span></td>
+						
+						<td class="minwidth1_5em bordernone"><a href="#" wicket:id="additionalFilter">
+						<img src="./img/icons/filter_data.png" width="20" height="17"/></a></td>
+						
+					</tr>
+				</table>
+			</div>
+		</form>
+	</wicket:extend>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<html>
+<wicket:head>
+	<script type="text/javascript">
+		
+	</script>
+</wicket:head>
+<body>
+	<wicket:extend>
+		<form wicket:id="YellowPanelForm">
+			<div wicket:id="yellowwmc">
+				<table class="menutable">
+					<tr>
+						<th><span><wicket:message key="salesLineLabel"></wicket:message></span></th>
+						<td class="minwidth1_5em"><a wicket:id="showModalSalesLine"><span wicket:id="parameterSalesLine"></span></a></td>
+
+						<th><span><wicket:message key="purchaseAreaLabel"></wicket:message></span></th>
+						<td><a wicket:id="showModalPurchaseArea"><span wicket:id="parameterPurchaseArea"></span></a></td>
+
+						<th><span><wicket:message key="storeIDLabel"></wicket:message></span></th>
+						<td><a wicket:id="showModalSID"><span wicket:id="parameterStoreID"></span></a></td>
+
+
+						<th><span><wicket:message key="orderDayLabel"></wicket:message></span></th>
+						<td><a wicket:id="showModalOrderDay"><span wicket:id="parameterOrderDay"></span></a></td>
+
+						<th><span><wicket:message key="deliveryDayLabel"></wicket:message></span></th>
+						<td><span wicket:id="parameterDeliveryDay"></span></td>
+					</tr>
+				</table>
+			</div>
+		</form>
+	</wicket:extend>
+</body>
+</html>

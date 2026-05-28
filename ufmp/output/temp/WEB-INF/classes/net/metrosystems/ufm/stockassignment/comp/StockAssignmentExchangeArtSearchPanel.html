@@ -1,0 +1,75 @@
+<wicket:panel>
+	<div wicket:id="cawmc">
+		<table class="ufmTable width95_5em">
+			<thead>
+				<tr>	
+				
+		    <th><a href="" wicket:id="sortgroupLnk" class="tableheaderlink"><span><wicket:message key="sortGroup_short"/></span></a></th>
+			<th><a href="" wicket:id="artnoLnk" class="tableheaderlink"><span><wicket:message key="articleNumber_short"/></span></a></th>
+			<th><a href="" wicket:id="varnoLnk" class="tableheaderlink"><span><wicket:message key="variantNumber"/></span></a></th>
+			<th><a href="" wicket:id="bundleNumberLnk" class="tableheaderlink"><span><wicket:message key="bundleNumber_short"/></span></a></th>
+			<th><a href="" wicket:id="subsysNumberLink" class="tableheaderlink"><span><wicket:message key="subsysNumber"/></span></a></th>
+			<th><a href="" wicket:id="articleDescriptionLnk" class="tableheaderlink"><span><wicket:message key="articleDescription"/></span></a></th>
+			<th><a href="" wicket:id="sortTextLink" class="tableheaderlink"><span><wicket:message key="sortText"/></span></a></th>
+			<th><a href="" wicket:id="sizeTextLink" class="tableheaderlink"><span><wicket:message key="sizeText"/></span></a></th>
+			<th><a href="" wicket:id="contentBuyingBundleLink" class="tableheaderlink"><span><wicket:message key="contentBuyingBundle_short"/></span></a></th>
+			<th><a href="" wicket:id="storeQuantity" class="tableheaderlink"><span><wicket:message key="storeQuantity"/></span></a></th>
+			<th><a href="" wicket:id="dcNrLnk" class="tableheaderlink"><span><wicket:message key="dcNrLnk"/></span></a></th>
+			 <th><a href="" wicket:id="dcMoqLnk" class="tableheaderlink"><span><wicket:message key="dcMoqLnk"/></span></a></th>
+			<th><a href="" wicket:id="quantityGapLnk" class="tableheaderlink"><span><wicket:message key="quantityGap"/></span></a></th>
+			<th><a href="" wicket:id="availableStockLnk" class="tableheaderlink"><span><wicket:message key="availableStock"/></span></a></th>
+
+				</tr>	
+		     </thead>
+			<tbody  wicket:id="sqpdtable">
+				<tr wicket:id="wmc">	
+					<td class="rightAligned"><span wicket:id="sortgroup" class="digitspan"/></td>  
+					<td class="rightAligned"><span wicket:id="artno" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="varno" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="bundleNumber" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="subsysNumber" class="digitspan"/></td>
+					<td><span title="" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" wicket:id="articleDescription"/></td>
+					<td style="white-space:pre;overflow:hidden;text-overflow:ellipsis;"><span wicket:id="sortText" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="sizeText" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="contentBuyingBundle" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="storeQuantity" class="digitspan"/></td>	
+					<td class="rightAligned"><span wicket:id="dcNo"/></td>
+					<td class="rightAligned"><span wicket:id="dcMoq" class="digitspan "/>
+						<span><input wicket:id="dcMoqFactor" type="checkbox" disabled /></span>
+					</td>
+					<td class="rightAligned"><span wicket:id="quantityGap" class="digitspan"/></td>	
+					<td class="rightAligned"><span wicket:id="availablestock" /></td>
+									
+				</tr>		
+			</tbody>				
+			<tfoot>
+		        <tr><td colspan="16">&nbsp</td></tr>
+		      </tfoot>				
+		</table>
+	</div>
+
+	<div>
+		<table class="menutable width95_5em">
+			<tr>	        
+				<form wicket:id="searchform">
+					<th><span><wicket:message key="sortgroupLnk"/></span></th>
+					<td><input class="width6em"  wicket:id="srch_sgno"/></td>
+
+					<th><span><wicket:message key="artnoLnk"/></span></th>
+					<td><input class="width6em" wicket:id="srch_artno"/></td>
+					
+					<th><span><wicket:message key="articleDescriptionLnk"/></span></th>
+					<td><input class="width10em" wicket:id="srch_desc"/></td>
+					
+					<th><span><wicket:message key="varnoLnk"/></span></th>
+					<td><input  class="width6em" wicket:id="srch_varno"/></td>
+					
+					<td><input class="b" wicket:id="searchbtn" type="submit" value="Search" style="font-size: 1.3em;" /></td>
+				</form>
+			</tr>		
+		</table>
+	</div>
+	<div wicket:id="articleBlock">
+		<wicket:container wicket:id="articleResultPanel"></wicket:container>
+	</div>
+</wicket:panel>

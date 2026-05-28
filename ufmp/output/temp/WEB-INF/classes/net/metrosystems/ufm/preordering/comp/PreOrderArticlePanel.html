@@ -1,0 +1,163 @@
+
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+	<wicket:panel>
+<form  wicket:id="form"  name="form" >
+	<table  class="ufmTable">
+    <thead  class="backgroundblue">
+        <tr>
+      <!--   <th><input type="checkbox" wicket:id="headcheck"></th> -->
+        
+            <th colspan="2"><span><wicket:message
+										key="preSalesDate" /></span></th>
+            <th> <span><wicket:message
+										key="precw" /></span></th>
+            <th colspan="2"><span><wicket:message
+										key="preStoreCapturing" /></span></th>
+            <th><span><wicket:message
+										key="preCOT" /></span></th>
+            <th> <span><wicket:message
+										key="preDescription" /></span></th>
+            <th> <span><wicket:message
+										key="preorderAccOS" /></span></th>
+            <th>  <span><wicket:message
+										key="preID" /></span></th>
+            <th> <span><wicket:message
+										key="preStatus" /></span></th>           
+        </tr>
+        <tr>
+        
+            <th><span><wicket:message
+										key="prefrom" /></span></th>
+            <th><span><wicket:message
+										key="preto" /></span></th>
+            <th></th>
+            <th><span><wicket:message
+										key="prefrom" /></span></th>
+            <th><span><wicket:message
+										key="preto" /></span></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+             <th></th>
+           <!--  <th></th> -->
+            
+        </tr>
+    </thead>
+    <tbody  wicket:id="storeList">
+        <tr wicket:id="wmc2">     
+        <!-- <td><input type="checkbox" wicket:id="check"/></td> -->     
+            <td> <input type="text"
+									wicket:id="salesFromDelDatetxt" /></td>
+            <td> <input type="text"
+									wicket:id="salesToDelDatetxt" />  </td>
+            <td><span class="b" wicket:id="number"></span> </td>
+            <td><input type="text"
+									wicket:id="storeFromDelDatetxt" /> </td>
+            <td><input type="text"
+									wicket:id="storeToDelDatetxt" /></td>
+            
+             <td> <input wicket:id="cot" class="width70px"></input></td>
+            <td><span class="b" wicket:id="description"></span></td>
+            <td> <select wicket:id="orderedOs" class="width70px">
+								<option value="Peixe fresco-118" selected>Peixe
+									fresco-118</option>
+								<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+								<option value="Plantas-119">Plantas-119</option>
+						</select></td>
+         <!--    <td><a><span class="b" wicket:id="id"></span></a></td> -->
+            <td><a style="color:black;"  href="#" wicket:id="idlink"> <span wicket:id="id"></span></a></td>
+            <td> <span class="b" wicket:id="status"></span></td>
+        </tr>
+          
+    </tbody>
+    
+</table>
+	
+	<div wicket:id="mainwmc" style="padding-top: 2%;">
+
+				<table class="ufmTable" id="pageList1">
+
+					<thead class="backgroundblue">
+						<tr>
+							<th><input type="checkbox" wicket:id="aheadcheck"></th>
+							
+							<th class="rightAligned"><a href="" wicket:id="artnoLnk" class="tableheaderlink">
+								<span><wicket:message key="artInfo.artNo" /></span></a></th>
+							<th><a href="" wicket:id="varnoLnk" class="tableheaderlink">
+								<span><wicket:message key="artInfo.var" /></span></a></th>
+							<th><a href=""             wicket:id="bundleNoLnk"
+								class="tableheaderlink">
+								<span><wicket:message key="artInfo.bdle" /></span></a></th>
+							<th><a href=""  wicket:id="articleDescriptionLnk"  class="tableheaderlink" >
+								<span><wicket:message key="artInfo.description" /></span></a></th>
+								<th><a href=""  wicket:id="artBucLnk"  class="tableheaderlink">
+								<span><wicket:message key="lartBuc" /></span></a></th>
+							<th><a href="" wicket:id="preSpecialPriceLnk"  class="tableheaderlink">
+								<span><wicket:message key="artInfo.specialPr" /></span></a></th>
+							<th><a href="" wicket:id="preBuyingPriceLnk"  class="tableheaderlink">
+								<span><wicket:message key="artInfo.BuyPr" /></span></a></th>
+								<th><a href="" wicket:id="preTargetQtyLnk"  class="tableheaderlink" >
+								<span><wicket:message key="artInfo.targetQty" /></span></a></th>
+							<th><a href="" wicket:id="maxLnk"  class="tableheaderlink" >
+								<span><wicket:message key="artInfo.max" /></span></a></th>
+							<th><a href="" wicket:id="commentLnk"  class="tableheaderlink">
+								<span><wicket:message key="artInfo.Comment" /></span></a></th>        
+							
+					
+								<th><a href=""  wicket:id="supNoLnk"  class="tableheaderlink" >
+								<span><wicket:message key="artInfo.supplierNumber" /></span></a></th>
+								
+								<th></th>
+								<th><a href="" wicket:id="storesLnk"  class="tableheaderlink">
+								<span><wicket:message key="prestores" /></span></a></th>
+							
+						</tr>
+					</thead>
+
+					<tbody wicket:id="proArtList">
+						<tr wicket:id="wmc">
+							<td><input type="checkbox" wicket:id="acheck"/></td>
+							<td class=" rightAligned"><span wicket:id="artNo"/></td>
+							<td class=" rightAligned"><span wicket:id="varnr" class="digitspan"/></td>
+							<td class=" rightAligned"><span wicket:id="bundleNr" class="digitspan"/></td>
+							<td><span wicket:id="artDesc"/></td>
+							<td class=" rightAligned"><span wicket:id="returns" class="digitspan"/></td>
+							<td>
+								<input wicket:id="SpecialPRTxt" class="inputdefault width117px"/></td>
+								<td>
+								<input wicket:id="BuyingPRTxt" class="inputdefault width117px"/></td>
+								<td>
+								<input wicket:id="TargetTxt" class="inputdefault width117px"/></td>
+								<td>
+								<input type="checkbox" wicket:id="MaxTxt"/></td>
+								<td>
+								<input wicket:id="commentTxt" class="width117px"/></td>
+							
+							 <td> <span class="b" wicket:id="suppNo"></span></td>
+					<td>		 <a href="#" wicket:id="addSup" ><img src="./img/icons/add_supplier.png"  width=25 height=25 /></a>
+	     	   <a href="#" wicket:id="addSupDisable"><img src="./img/icons/add_supplier_disabled.png"  width=25 height=25 /></a></td>
+	     	   <td><span wicket:id="stores"/></td>
+						</tr>
+					</tbody>
+					<tfoot>
+						<td colspan="15"><div wicket:id="pager"></div></td>
+					</tfoot>
+					
+
+				</table>
+			</div>
+	
+	
+	
+	
+	</form>
+	
+	</wicket:panel>
+</body>
+</html>
+	

@@ -1,0 +1,130 @@
+<wicket:panel>
+	<div>
+
+
+		<fieldset style="padding: 1em;">
+			<!-- <legend>Article List</legend> -->
+			<form id="form">
+			<div id="artdetwmc">
+				<div id="pager"></div>
+				<table class="table" id="artlist" >
+					<script type="text/javascript">
+					/*<!--  $(function() {
+                        $(".submitenterflag").keypress(function(event) {
+                               var keycode = (event.keyCode ? event.keyCode
+                                       : event.which);
+                               if (keycode == "13"
+                                       || keycode == "10") {
+                            	   $(this).focus();
+                               }
+                           });
+                    }) 	-->*/					
+						$(function() {
+							$("#artlist tr:not(:first)").click(function() {
+								$(".selected").removeClass("selected");
+								$(this).addClass("selected");
+								 $(this).focus();
+							});
+						})
+						$(function() { $("#artlist  input ").focus( function() {
+							$(".selected").removeClass("selected");                                    
+                                $(this).click() /** call click handling above ... */
+                            })
+                            /* not necessary as click removes all selected and then sets the new line ...
+                            .blur( function() {
+                                $(this).parents("'.tablerows").removeClass("selected");
+                            } );
+                            */
+                        }) 
+						$(function() {
+                            $("#artlist tr:not(:first)").hover(function() {
+                                $(this).addClass("highlight");
+                                
+                            }, function() {
+                                $(this).removeClass("highlight");
+                            });
+                        })
+					</script>
+					<tr class="tableheader">
+						<th><a href="" id="sglnk" class="tableheaderlink">S/G</a>
+						</th>
+						<th><a href="" id="artnolnk" class="tableheaderlink">Art.No</a>
+						</th>
+						<th><a href="" id="subsyslnk" class="tableheaderlink">Subsys</a>
+						</th>
+						<th><a href="" id="desclnk" class="tableheaderlink">Description</a>
+						</th>
+						<th><a href="" id="varilnk" class="tableheaderlink">Var</a>
+						</th>
+						<th><a href="" id="geblnk" class="tableheaderlink">Geb</a>
+						</th>
+						<th><a href="" id="iheklnk" class="tableheaderlink">CB</a>
+						</th>
+						<th><a href="" id="bestfaclnk" class="tableheaderlink">Order Fac</a>
+						</th>
+						<th><a href="" id="moqlnk" class="tableheaderlink">MOQ multipl.</a>
+						</th>
+						<th><a href="" id="bubplnk" class="tableheaderlink">BUBP(MMS)</a>
+						</th>
+						<th><a href="" id="ufmorderpricelnk" class="tableheaderlink">UFM Order Price</a>
+						</th>
+						<!--  <th><a href="" id="updatestatuslnk" class="tableheaderlink">Update Status</a>
+						</th>
+						<th><a href="" id="ordernolnk" class="tableheaderlink">Order No</a>
+						</th>
+						<th><a href="" id="orderstatuslnk" class="tableheaderlink">Order Status</a>
+						</th>-->
+						<th><a href="" id="deldatelnk" class="tableheaderlink">Delivery Day</a>
+						</th>
+						<th><a href="" id="orderquantlnk" class="tableheaderlink">Order Quant.</a>
+						</th>
+						<!--<th><a href="" id="earlierorderquantlnk" class="tableheaderlink">priv Ord.Quant.</a>
+						</th>-->
+						<th><a href="" id="nextdeldaylnk" class="tableheaderlink">next Del.Quant.</a>
+						</th>
+					</tr>
+
+					<tr id="artdetail" class="tablerow">
+						<td><span id="sg" class="tablelabel">index</span>
+						</td>
+						<td><span id="artno" class="tablelabel">index</span>
+						</td>
+						<td><span id="subsys" class="tablelabel">index</span>
+						</td>
+						<td><span id="desc" class="tablelabel">index</span>
+						</td>
+						<td><span id="vari" class="tablelabel">index</span>
+						</td>
+						<td><span id="geb" class="tablelabel">index</span>
+						</td>
+						<td><span id="ihek" class="tablelabel">index</span>
+						</td>
+						<td><span id=bestfaclbl class="tablelabel, tablelabelsmall">index </span><span>&nbsp;&nbsp;</span><input type="checkbox" id="bestfacchk" />
+						</td>
+						<td><span id="moqlbl" class="tablelabel, tablelabelsmall"></span><span>&nbsp;&nbsp;</span><input type="checkbox" id="moqchk" />
+						</td>
+						<td><span id="bubp" class="tablelabel, tablelabelsmall">index</span><span>&nbsp;</span>
+						</td>
+						<td><input type="text" id="ufmorderprice" class="rightAligned" />
+						</td>
+						<!--<td><span id="updatestatus" class="tablelabel">index</span>
+						</td>
+						<td><span id="orderno" class="tablelabel">index</span>
+						</td>
+						<td><span id="orderstatus" class="tablelabel">index</span>
+						</td>-->
+						<td><span id="deldate" class="tablelabel">index</span>
+						</td>
+						<td><input type="text"  id="orderquant" class="rightAligned submitenterflag" />
+						</td>
+						<!--<td><span id="earlierorderquant" class="tablelabel">index</span>
+						</td>-->
+						<td><span id="nextdelday" class="tablelabel">index</span>
+						</td>
+					</tr>
+				</table>
+				</div>
+			</form>
+		</fieldset>
+	</div>
+</wicket:panel>

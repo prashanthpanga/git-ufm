@@ -1,0 +1,41 @@
+<wicket:panel>
+	<div style="margin: 1em; with:600px ">
+		<table>
+			<tr>
+				<td>
+					<span class="b"><wicket:message key="artInfoArticle"></wicket:message></span>
+					<span wicket:id="artNoVal"></span>
+					<span class="b"><wicket:message key="artInfoVar"></wicket:message></span>
+					<span wicket:id="variantVal"></span>
+					<span class="b"><wicket:message key="artInfoBundle"></wicket:message></span>
+					<span wicket:id="bdlVal"></span>
+				</td>
+			</tr>
+			<tr>
+				<td>
+					<span class="b"><wicket:message key="artInfoDescription"></wicket:message></span>
+					<span wicket:id="descVal"></span>
+				</td>
+			</tr>
+		</table>
+		<br />
+		<table class="ufmTable width99per" wicket:id=promoWMC>
+			<thead class="backgroundblue">
+				<tr>
+					<th class="rightAligned"><span><wicket:message key="stockAssignPromoId"></wicket:message></span></th>
+					<th class="rightAligned"><span><wicket:message key="stockAssignPromoPrice"></wicket:message></span></th>
+					<!-- th class="rightAligned"><span><wicket:message key="stockAssignSalesPrice"></wicket:message></span></th>
+					<th class="rightAligned"><span><wicket:message key="stockAssignPromoPrice"></wicket:message></span></th-->
+				</tr>
+			</thead>
+			<tbody wicket:id="promoDv" >
+				<tr wicket:id="wmc2">
+					<td class="rightAligned" bgcolor="#FFFFFF"><span wicket:id="promoIdVal"></span></td>
+					<td class="rightAligned" bgcolor="#FFFFFF"><span wicket:id="promoPrice"></span></td>
+					<!-- td class="rightAligned"><span wicket:id="salesPriceVal"></span></td>
+					<td class="rightAligned"><span wicket:id="promoPriceVal"></span></td-->
+				</tr>
+			</tbody>
+		</table>
+	</div>
+</wicket:panel>

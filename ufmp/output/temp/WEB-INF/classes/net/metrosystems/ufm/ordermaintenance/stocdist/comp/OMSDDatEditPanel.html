@@ -1,0 +1,44 @@
+<html>
+<body>
+	<wicket:panel>
+		<div style="margin: 1em">
+			<form wicket:id="EditModalForm" name="form">
+				<table class="alignleft width98per valigncenter ufmTable"
+					cellpadding="10">
+					<tr class="height35">
+						<!-- Delivery Date selection -->
+						<td class="width10em"><span class="b"><wicket:message
+									key="omDelDay"></wicket:message></span></td>
+						<td><span><input  wicket:id="delDay" /></span></td>
+						<td class="width15em"></td>
+						<td class="width15em"></td>
+
+						<td class="centerAligned width10em"><a href="#"
+							wicket:id="ok"><img src="./img/icons/button_ok.png" /></a></td>
+					</tr>
+				</table>
+				<br />
+
+				<table class="alignleft width98per valigncenter ufmTable">
+					<tr class="height35" wicket:id="btnWmc">
+						<td class="width35per centerAligned">
+								<a href="#" wicket:id="delete"><img
+									src="./img/icons/delete.png" width=30 height=30 /></a> <a href="#"
+									wicket:id="delete_Disable"><img
+									src="./img/icons/delete_disabled.png" width=30 height=30 /></a>
+						</td>
+						<td class="width35per centerAligned">
+								<a href="#" wicket:id="changeDelDay"><img 
+									src="./img/icons/stock_dist.png" width=30 height=30/></a> <a href="#"
+									wicket:id="changeDelDay_Disable"><img
+									src="./img/icons/stock_dist_disable.png" width=30 height=30/></a>
+						</td>
+						<td class="width15per centerAligned"><a href="#"
+							wicket:id="cancel"> <img src="./img/icons/button_cancel.png" width=30 height=30></a></td>
+					</tr>
+				</table>
+			</form>
+		</div>
+	</wicket:panel>
+</body>
+</html>

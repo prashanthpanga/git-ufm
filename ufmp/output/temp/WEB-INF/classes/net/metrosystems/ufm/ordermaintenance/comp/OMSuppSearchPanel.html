@@ -1,0 +1,24 @@
+<wicket:panel>
+	<div>
+	
+		<form wicket:id="supSrchForm">
+			<!-- Filter criteria selection -->
+			
+				<table class="ufmTable width100per" >
+					<tr class="height35" >
+						<td><span class="b"><wicket:message key="suppNo"></wicket:message></span></td>
+						<td><input size="7"  wicket:id="supNo" /></td>
+						<td><span class="b"><wicket:message key="suppName"></wicket:message></span></td>
+						<td style="padding: 0 !important;"><input  size="44" wicket:id="supName" /></td>
+						<td class="width5em">
+							<a href="#" wicket:id="supSrchBtn"><img src="./img/icons/searchbtn.png" /></a>
+						</td>
+					</tr>
+				</table>
+		
+				<div wicket:id="supBlockWmc">
+					<wicket:container wicket:id="supRsltPanel"></wicket:container>
+				</div>
+		</form>
+</div> 
+</wicket:panel>

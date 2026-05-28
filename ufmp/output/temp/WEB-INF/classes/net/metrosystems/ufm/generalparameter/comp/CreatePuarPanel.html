@@ -1,0 +1,240 @@
+<html>
+
+<body>
+<wicket:panel>
+	<div style="margin: 1em">
+		<form wicket:id="AddPUARForm" name="form">
+			<table>
+				<tr>
+					<td>
+						 <span class="b"> <wicket:message key="puar"> </wicket:message> </span> 						
+					</td>
+					<td>
+						<!-- <input type="text" wicket:id="puar" /> -->
+						<select wicket:id="INITPUARVALS" width="30%" style="WIDTH: 90px">
+               <option>151</option>
+               <option>167</option>
+            </select> 
+					</td>
+				</tr>
+				&nbsp;
+				<tr>
+					<td>
+						<span class="b"><wicket:message key="bubpToCB"></wicket:message></span>
+					</td>
+					<td align="LEFT">
+						<input type="checkbox"  wicket:id="bubpToCB"/>
+					</td>
+				</tr>
+				&nbsp;
+				<tr>				 
+	        <td>
+	          <span class="b"><wicket:message key="spToMD"></wicket:message></span>
+	        </td>
+	        <td align="LEFT">
+	          <input type="checkbox"  wicket:id="spToMD"/>
+	        </td>
+	      </tr>
+	      &nbsp;
+	      <tr>
+	        <td>
+	          <span class="b"><wicket:message key="nfpValidPerDC"></wicket:message></span>
+	        </td>
+	        <td align="LEFT">
+	          <input type="checkbox"  wicket:id="nfpValidPerDC"/>
+	        </td>
+	      </tr>
+	      &nbsp;
+	      <tr>
+	        <td>
+	          <span class="b"><wicket:message key="exclusiveDCOrStore"></wicket:message></span>
+	        </td>
+	        <td align="LEFT">
+	         <input type="checkbox"  wicket:id="exclusiveDCOrStore"/>
+	        </td>
+	      </tr>
+	      &nbsp;
+	      <tr>
+	        <td>
+	          <span class="b"><wicket:message key="orderSchema"></wicket:message></span>
+	        </td>
+	        <td align="LEFT">
+	          <input type="checkbox"  wicket:id="orderSchema"/>
+	        </td>
+	      </tr>
+	      &nbsp;
+	      
+	      
+	        <!--  Commented as part of 12.2.000, as the parameter is no more used for Stock Order
+			
+			
+	        <td>
+	          <span class="b"> <wicket:message key="stockOrderPerlTime"> </wicket:message> </span>
+	        </td>
+	        
+	         -->
+	         
+	        <!--  
+	        <tr>
+	        <td>
+	          <input type="text" wicket:id="stockOrderPerlTime" />
+	        </td>
+	        </tr>
+	         -->
+	        
+	      &nbsp;
+	       
+	      
+	      <tr>
+	        <td>
+	          <span class="b"> <wicket:message key="copyPeriodSuppAss"> </wicket:message> </span>
+	        </td>
+	        <td>
+	          <input type="text" wicket:id="copyPeriodSuppAss" />
+	        </td>
+	      </tr>
+	      &nbsp;
+	      <tr>
+	        <td>
+	          <span class="b"> <wicket:message key="quantityValues"> </wicket:message> </span>
+	        </td>
+	        <td>
+	          <input type="text" wicket:id="quantityValues" />
+	        </td>
+	      </tr>
+	      
+	      &nbsp;
+	      <tr>
+					<td>
+	          <span class="b"><wicket:message key="holdMDLSExp"></wicket:message></span>
+	        </td>
+	        <td align="LEFT">
+	          <input type="checkbox"  wicket:id="holdMDLSExp"/>
+	        </td>
+	      </tr>
+					<tr>
+						<td><span class="b"><wicket:message
+									key="distributionKey"></wicket:message></span></td>
+						<td align="LEFT"><input type="checkbox"
+							wicket:id="distributionKey" /></td>
+					</tr>
+					&nbsp;
+					<tr>
+						<td><span class="b"><wicket:message
+									key="considerOnlyGre"></wicket:message></span></td>
+						<td align="LEFT"><input type="checkbox"
+							wicket:id="ConsiderOnlyGre" /></td>
+					</tr>
+					&nbsp;
+					<tr>
+						<td><span class="b"><wicket:message
+									key="considerType4Display"></wicket:message></span></td>
+						<td align="LEFT"><input type="checkbox"
+							wicket:id="ConsiderType4Display" /></td>
+					</tr>
+					&nbsp; &nbsp;
+					<tr>
+						<td><span class="b"><wicket:message key="mdlsPrice"></wicket:message></span>
+						</td>
+						<td align="LEFT"><input type="checkbox" wicket:id="mdlsPrice" />
+						</td>
+					</tr>
+
+					<tr>
+						<td><span class="b"><wicket:message
+									key="artikelExchangeSearchTyp"></wicket:message></span>
+
+							<div wicket:id="artikelexchangegroup">
+								<td><span class="b"><wicket:message key="desc"></wicket:message></span><input
+									wicket:id="desc" type="radio"> <span class="b"><wicket:message
+											key="s/g"></wicket:message></span><input wicket:id="sg" type="radio">
+									<span class="b"><wicket:message key="art-No"></wicket:message></span><input
+									wicket:id="artno" type="radio"> <span class="b"><wicket:message
+											key="no"></wicket:message></span><input wicket:id="no" type="radio"></td>
+							</div></td>
+					</tr>
+
+					<tr>
+						<td><span class="b"><wicket:message
+									key="autoArtikelExchangeSearchTyp"></wicket:message></span>
+
+							<div wicket:id="autoArtikelexchangegroup">
+								<td><span class="b"><wicket:message key="s/g"></wicket:message></span><input
+									wicket:id="autosg" type="radio"> <span class="b"><wicket:message
+											key="art-No"></wicket:message></span><input wicket:id="autoartno"
+									type="radio"> <span class="b"><wicket:message
+											key="no"></wicket:message></span><input wicket:id="autono"
+									type="radio"></td>
+							</div></td>
+					</tr>
+
+					<tr>
+						<td><span class="b"><wicket:message
+									key="customizedBuyingPrice"></wicket:message></span>
+
+							<div wicket:id="pricegroup">
+								<td><span class="b"><wicket:message key="BUBP"></wicket:message></span><input
+									wicket:id="bubp" type="radio"> <span class="b"><wicket:message
+											key="NBP"></wicket:message></span><input wicket:id="nbp"
+									type="radio"> <span class="b"><wicket:message
+											key="NNBP"></wicket:message></span><input wicket:id="nnbp"
+									type="radio"></td>
+							</div></td>
+					</tr>
+					<tr>
+						<td><span class="b"><wicket:message key="email_check"></wicket:message></span>
+						</td>
+						<td align="LEFT"><input type="checkbox"
+							wicket:id="emailCheck" /></td>
+					</tr>
+					&nbsp;
+					<tr>
+						<td><span class="b"><wicket:message key="fax_check"></wicket:message></span>
+						</td>
+						<td align="LEFT"><input type="checkbox" wicket:id="faxCheck" />
+						</td>
+					</tr>
+					&nbsp;
+					<tr>
+						<td><span class="b"><wicket:message key="pdf_check"></wicket:message></span>
+						</td>
+						<td align="LEFT"><input type="checkbox" wicket:id="pdfCheck" />
+						</td>
+					</tr>
+					&nbsp;
+					<tr>
+						<td><span class="b"><wicket:message key="email_drop"></wicket:message></span>
+						</td>
+						<td align="LEFT"><input type="checkbox" wicket:id="emailDrop" />
+						</td>
+					</tr>
+					&nbsp;
+					<tr>
+						<td><span class="b"><wicket:message key="fax_drop"></wicket:message></span>
+						</td>
+						<td align="LEFT"><input type="checkbox" wicket:id="faxDrop" />
+						</td>
+					</tr>
+					&nbsp;
+					<tr>
+						<td><span class="b"><wicket:message key="pdf_drop"></wicket:message></span>
+						</td>
+						<td align="LEFT"><input type="checkbox" wicket:id="pdfDrop" />
+						</td>
+					</tr>
+					&nbsp;
+
+
+					<tr>
+						<td></td>
+						<td><a href="#" wicket:id="ok"><img
+								src="./img/icons/button_ok.png"></a> <!--  <input wicket:id="ok" value="Add" type="button" name="mysubmit"> -->
+							&nbsp;&nbsp; <a href="#" wicket:id="cancel"><img
+								src="./img/icons/button_cancel.png"></a></td>
+					</tr>
+				</table>
+		</form>
+	</div>
+</wicket:panel>
+</body>
+</html>

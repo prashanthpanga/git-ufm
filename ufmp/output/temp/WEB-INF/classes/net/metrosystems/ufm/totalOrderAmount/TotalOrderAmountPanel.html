@@ -1,0 +1,52 @@
+<html>
+
+<body>
+<wicket:panel>
+<img wicket:id="empty" />
+<div wicket:id="toaWmc" >
+<table class="ufmTable" >
+      <thead>
+    <tr>
+      <th><a href="" wicket:id="suppNoLnk" class="tableheaderlink"><span><wicket:message key="lSuppNo"></wicket:message></span></a></th>
+      <th><a href="" wicket:id="suppNameLnk" class="tableheaderlink"><span><wicket:message key="lSuppName"></wicket:message></span></a></th>
+      <th wicket:id="lagerDv" style="nowrap;">
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="" wicket:id="whNoLnk" class="tableheaderlink"><span wicket:id="lagerNo"></span></a>
+        </div>
+        <div class="threetimestendigitspan">
+        <span class="digitspan minwidth6em">
+          <a href="" wicket:id="whNoLnk2" class="tableheaderlink"><wicket:message key="lAmount" class="small"></wicket:message></a>&nbsp;
+        </span>
+          
+        <span class="digitspan minwidth6em">
+          <a href="" wicket:id="whNoLnk_kg" class="tableheaderlink"><wicket:message key="lKg" class="small"></wicket:message></a>&nbsp;
+        </span>
+          
+        <span class="digitspan minwidth6em">
+          <a href="" wicket:id="whNoLnk_stk" class="tableheaderlink"><wicket:message key="lStk" class="small"></wicket:message></a>
+        </span>
+        </div>
+      </th>
+    </tr>
+    </thead>
+    <tbody wicket:id="toaLv">
+    <tr wicket:id="toaWmc2">
+      <td><span wicket:id="toaSupllierNo"></span></td>
+      <td><span wicket:id="toaSupplierName"></span></td>
+      <td wicket:id="toaAmountLv">
+        <span wicket:id="toaAmount" class="currency"></span>
+        
+        <span wicket:id="toaKgValue" class="currency"></span>
+        
+        <span wicket:id="toaStkValue" class="currency"></span>
+      </td>
+    </tr>
+    </tbody>
+    <tfoot>
+      <td colspan="6"><div wicket:id="pager2"></div></td>    
+    </tfoot>
+  </table> 
+  </div>
+   
+</wicket:panel>
+</body>
+</html>

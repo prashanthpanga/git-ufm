@@ -1,0 +1,206 @@
+<wicket:panel>
+	<form wicket:id="artpanelform">
+		<div wicket:id="wmc" style="padding-bottom: 20px;">
+			<table class="ufmTable">
+				<thead class="backgroundblue">
+					<tr>
+						<th colspan="2" style="text-align: center; padding-right: 6%;"><label
+							class="tableheaderlink"><span><wicket:message
+										key="preSalesDate" /></span></label></th>
+						<th><label class="tableheaderlink"><span><wicket:message
+										key="precw" /></span></label></th>
+						<th colspan="2"><label class="tableheaderlink"><span><wicket:message
+										key="preStoreCapturing" /></span></label></th>
+						<th><label class="tableheaderlink"><span><wicket:message
+										key="preCOT" /></span></label></th>
+						<th><label class="tableheaderlink"><span><wicket:message
+										key="preDescription" /></span></label></th>
+						<th><label class="tableheaderlink"><span><wicket:message
+										key="preID" /></span></label></th>
+						<th><label class="tableheaderlink"><span><wicket:message
+										key="preStatus" /></span></label></th>
+					</tr>
+					<tr>
+						<th><label class="tableheaderlink"><span><wicket:message
+										key="prefrom" /></span></label></th>
+						<th><label href="" onclick="return false;"
+							class="tableheaderlink"><span><wicket:message
+										key="preto" /></span></label></th>
+						<th></th>
+						<th><label class="tableheaderlink"><span><wicket:message
+										key="prefrom" /></span></label></th>
+						<th><label class="tableheaderlink"><span><wicket:message
+										key="preto" /></span></label></th>
+
+						<th></th>
+						<th></th>
+						<th></th>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody wicket:id="storeList">
+					<tr wicket:id="wmc2">
+						<td class="rightAligned"><label wicket:id="salesPeriodFrom" /></td>
+						<td class="rightAligned"><label wicket:id="salesPeriodTo" /></td>
+						<td class="rightAligned"><span wicket:id="number"></span></td>
+						<td class="rightAligned"><label wicket:id="capturePeriodFrom" /></td>
+						<td class="rightAligned"><label wicket:id="capturePeriodTo" /></td>
+						<td class="rightAligned"><label wicket:id="cot" disabled /></td>
+						<td class="leftAligned"><span wicket:id="description"></span></td>
+						<td class="rightAligned"><span wicket:id="id"></span></td>
+						<td class="leftAligned"><span wicket:id="store"></span></td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+		<div wicket:id="mainwmc">
+			<table class="ufmTable" id="pageList">
+				<thead class="backgroundblue" style="white-space: nowrap;">
+					<tr>
+						<th><a href="" wicket:id="artDesLnk" class="tableheaderlink">
+								<span><wicket:message key="artInfo.description" /></span>
+						</a></th>
+						<th class="width4em rightAligned"><a href=""
+							wicket:id="artnoLnk" class="tableheaderlink"> <span><wicket:message
+										key="artInfo.artNo" /></span></a></th>
+						<th><a href="" wicket:id="varnoLnk" class="tableheaderlink">
+								<span><wicket:message key="artInfo.var" /></span>
+						</a></th>
+						<th><a href="" wicket:id="bundleNoLnk"
+							class="tableheaderlink"> <span><wicket:message
+										key="artInfo.bdle" /></span></a></th>
+						<!-- <th><a href="" wicket:id="artDesLnk" class="tableheaderlink">
+								<span><wicket:message key="artInfo.description" /></span>
+						</a></th> -->
+						<!-- <th><a href="" wicket:id="commentLnk" class="tableheaderlink">
+								<span><wicket:message key="commentLnk" /></span>
+						</a></th> -->
+						<th><a href="" wicket:id="moqLnk" class="tableheaderlink">
+								<span><wicket:message key="moq_soq" /></span>
+						</a></th>
+						<th><a href="" wicket:id="buyingbundleQtyLnk"
+							class="tableheaderlink"><span><wicket:message
+										key="buyingbundleQtyLnk" /></span></a></th>
+						<th><a href="" wicket:id="packTypLnk" class="tableheaderlink">
+								<span><wicket:message key="packageType" /></span>
+						</a></th>
+						<th><a href="" wicket:id="specialPriceLnk"
+							class="tableheaderlink"> <span><wicket:message
+										key="specialPrice" /></span>
+						</a></th>
+						<th><a href="" wicket:id="buyingPriceLnk"
+							class="tableheaderlink"> <span><wicket:message
+										key="buyingPrice" /></span>
+						</a></th>
+						<th><a href="" wicket:id="remLimitLnk"
+							class="tableheaderlink"> <span><wicket:message
+										key="remLimit" /></span>
+						</a></th>
+						<th><a href="" wicket:id="commentLnk" class="tableheaderlink">
+								<span><wicket:message key="commentLnk" /></span>
+						</a></th>
+					</tr>
+				</thead>
+				<tbody wicket:id="artList">
+					<tr wicket:id="wmc">
+						<td><span wicket:id="artDescWmc"></span></td>
+						<td class="rightAligned"><span wicket:id="artnr" class="b" /></td>
+						<td class="rightAligned"><span wicket:id="varnr" class="b" /></td>
+						<td class="rightAligned"><span wicket:id="bundleNr" class="b" /></td>
+						<td class="rightAligned"><span wicket:id="moq" class="b" /><span><input
+								wicket:id="moqFactor" type="checkbox" disabled /></span></td>
+						<td class="rightAligned"><span wicket:id="buyingbundleQty"
+							class="b" /></td>
+						<td class="leftAligned"><span wicket:id="pt" class="b" /></td>
+						<td class="rightAligned"><span wicket:id="salesprice"
+							class="b" /></td>
+						<td class="rightAligned"><span wicket:id="buyingprice"
+							class="b" /></td>
+						<td class="rightAligned"><span wicket:id="remLimit"
+							class="b" /></td>	
+						<td class="lefttAligned"><span wicket:id="comment" class="b" /></td>	
+					<tr>
+						<td class="width8em"><span class="b" wicket:id="slHead" /></td>
+						<td wicket:id="salesDayRV"><span wicket:id="salesDay"
+							class="digitspan " style="padding-right: 5px; float: left;">10</span></td>
+					</tr>
+					<tr>
+						<td class="width8em"><span class="b" wicket:id="delHead" /></td>
+						<td wicket:id="delDayLV"><span wicket:id="delDay"
+							class="digitspan " style="padding-right: 5px; float: left;">10</span></td>
+					</tr>
+					<tr>
+						<td class="width4em"><span wicket:id="qtyHead" /></td>
+						<td wicket:id="orderQtyLV"><span><input
+								wicket:id="qty" 
+								class="inputdefault floatleft width70px" autofocus /></span></td>
+					</tr>
+					</tr>
+
+				</tbody>
+				<tfoot>
+					<td colspan="5"><div wicket:id="pager"></div></td>
+				</tfoot>
+			</table>
+		</div>
+	</form>
+	<script type="text/javascript">
+		//window.onload = function()
+		$(document).ready(function() {
+			highletTable();
+			normalizeTable();
+		});
+		//alert('page load completed.');
+		function highletTable() {
+			$('#pageList tbody tr').each(function() {
+				if ($(this).closest('tr').hasClass('odd')) {
+					$(this).nextAll('tr').addClass('odd');
+					//alert('odd');
+				} else if ($(this).closest('tr').hasClass('even')) {
+					$(this).nextAll('tr').addClass('even');
+					if ($(this).closest('tr').hasClass('selected')) {
+						$(this).nextAll('tr').addClass('selected');
+						//alert('odd');
+					}
+					//alert('even');
+				}
+			});
+		}
+
+		
+		function normalizeTable() {
+			var table = $('#pageList tr')
+			var len = table.length, max = 0, td;
+			for (var i = len; i--;) {
+				if (table[i].children.length > max) {
+					max = table[i].children.length;
+				}
+			}
+			for (var j = 0; j < len; j++) {
+				if (j == len - 1) {
+					while (table[j].children.length + 4 < max) {
+						td = document.createElement('td');
+						table[j].appendChild(td);
+					}
+					break;
+				} else {
+					while (table[j].children.length < max) {
+						if (j == 0) {
+							console.log("Hello world!" + j);
+							td = document.createElement('th');
+							table[j].appendChild(td);
+						} else {
+							console.log("Hello world!" + j);
+							td = document.createElement('td');
+							table[j].appendChild(td);
+						}
+
+					}
+				}
+			}
+		}
+		//normalizeTable();
+	</script>
+
+
+</wicket:panel>

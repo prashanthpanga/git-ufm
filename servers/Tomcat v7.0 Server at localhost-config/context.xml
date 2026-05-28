@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Licensed to the Apache Software Foundation (ASF) under one or more
+  contributor license agreements.  See the NOTICE file distributed with
+  this work for additional information regarding copyright ownership.
+  The ASF licenses this file to You under the Apache License, Version 2.0
+  (the "License"); you may not use this file except in compliance with
+  the License.  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+--><!-- The contents of this file will be loaded for each web application --><Context metadata-complete="true">
+
+    <!-- Default set of monitored resources -->
+    <WatchedResource>WEB-INF/web.xml</WatchedResource>
+   		<!--<Resource name="jdbc/UCP_UFM"
+      auth="Container"
+      factory="oracle.ucp.jdbc.PoolDataSourceImpl"
+      type="oracle.ucp.jdbc.PoolDataSource"
+      description="Oracle UCP for UFM  - connection to DB" 
+      connectionFactoryClassName="oracle.jdbc.pool.OracleDataSource"
+      minPoolSize="2"
+      maxPoolSize="5"
+      inactiveConnectionTimeout="20"
+      user="zb"
+      password="europa"
+      url="jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)
+      (HOST=h128serv.metro-dus.de)(PORT=15128))
+      	(CONNECT_DATA=(SID=CB16DED)))"
+      connectionPoolName="UCP_UFM"
+      validateConnectionOnBorrow="true"
+      sqlForValidateConnection="select 1 from DUAL" />-->
+      
+   		<!--  <Resource name="jdbc/UCP_UFM"
+      auth="Container"
+      factory="oracle.ucp.jdbc.PoolDataSourceImpl"
+      type="oracle.ucp.jdbc.PoolDataSource"
+      description="Oracle UCP for UFM  - connection to DB" 
+      connectionFactoryClassName="oracle.jdbc.pool.OracleDataSource"
+      minPoolSize="2"
+      maxPoolSize="5"
+      inactiveConnectionTimeout="20"
+      user="nwe"
+      password="europa"
+      url="jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)
+      (HOST=h128serv.metro-dus.de)(PORT=15128))
+      	(CONNECT_DATA=(SID=MD19RUD)))"
+      connectionPoolName="UCP_UFM"
+      validateConnectionOnBorrow="true"
+      sqlForValidateConnection="select 1 from DUAL" />
+      
+     -->
+      
+    <!--  <Resource auth="Container" connectionFactoryClassName="oracle.jdbc.pool.OracleDataSource" connectionPoolName="UCP_UFM" description="Oracle UCP for UFM  - connection to DB" factory="oracle.ucp.jdbc.PoolDataSourceImpl" inactiveConnectionTimeout="20" maxPoolSize="5" minPoolSize="2" name="jdbc/UCP_UFM" password="europa" sqlForValidateConnection="select 1 from DUAL" type="oracle.ucp.jdbc.PoolDataSource" url="jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)       (HOST=h128serv.metro-dus.de)(PORT=15128))            (CONNECT_DATA=(SID=MDP09PTD)))" user="nwe" validateConnectionOnBorrow="true"/>-->
+      
+   <!--  <Resource auth="Container" connectionFactoryClassName="oracle.jdbc.pool.OracleDataSource" connectionPoolName="UCP_UFM" description="Oracle UCP for UFM  - connection to DB" factory="oracle.ucp.jdbc.PoolDataSourceImpl" inactiveConnectionTimeout="20" maxPoolSize="5" minPoolSize="2" name="jdbc/UCP_UFM" password="europa" sqlForValidateConnection="select 1 from DUAL" type="oracle.ucp.jdbc.PoolDataSource" url="jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=h128serv.metro-dus.de)(PORT=15128))        (CONNECT_DATA=(SID=MD42DED)))" user="dbart" validateConnectionOnBorrow="true"/>  
+        -->
+       <!--    <Resource auth="Container" connectionFactoryClassName="oracle.jdbc.pool.OracleDataSource" connectionPoolName="UCP_UFM"
+         description="Oracle UCP for UFM  - connection to DB" factory="oracle.ucp.jdbc.PoolDataSourceImpl" 
+         inactiveConnectionTimeout="20" maxPoolSize="5" minPoolSize="2" name="jdbc/UCP_UFM" password="mms10#3ls13**" 
+         sqlForValidateConnection="select 1 from DUAL" type="oracle.ucp.jdbc.PoolDataSource" url="jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)   
+            (HOST=i125serv.metro-dus.de)(PORT=15125))     (CONNECT_DATA=(SID=MD01PLI)))"
+               user="tech_read_3ls" validateConnectionOnBorrow="true"/> --> 
+        
+   		<!--<Resource name="jdbc/UCP_UFM"
+      auth="Container"
+      type="oracle.ucp.jdbc.PoolDataSource"
+      description="Oracle UCP for UFM  - connection to DB" 
+      connectionFactoryClassName="oracle.jdbc.pool.OracleDataSource"
+      minPoolSize="2"
+      maxPoolSize="5"
+      inactiveConnectionTimeout="20"
+      user="DBART"
+      password="metro2007"
+      url="jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)
+      (HOST=h088serv.metro-dus.de)(PORT=15088))
+      	(CONNECT_DATA=(SID=MD11DEQ)))"
+      connectionPoolName="UCP_UFM"
+      validateConnectionOnBorrow="true"
+      sqlForValidateConnection="select 1 from DUAL" />-->
+      <!--<context-param>
+  			<param-name>userid</param-name>
+  			<param-value>UFMADMIN_PT_MCC_EW_121</param-value>
+			</context-param>-->
+
+      
+      
+      <!--<Resource name="jdbc/UCP_UFM"
+      auth="Container"
+      factory="oracle.ucp.jdbc.PoolDataSourceImpl"
+      type="oracle.ucp.jdbc.PoolDataSource"
+      description="Oracle UCP for UFM  - connection to DB" 
+      connectionFactoryClassName="oracle.jdbc.pool.OracleDataSource"
+      minPoolSize="2"
+      maxPoolSize="5"
+      inactiveConnectionTimeout="20"
+      user="nwe"
+      password="europa"
+      url="jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)
+      (HOST=h128serv.metro-dus.de)(PORT=15128))
+      	(CONNECT_DATA=(SID=MD13PLD)))"
+      connectionPoolName="UCP_UFM"
+      validateConnectionOnBorrow="true"
+      sqlForValidateConnection="select 1 from DUAL" />-->
+      
+      <!--<Resource name="jdbc/UCP_UFM"
+      auth="Container"
+      factory="oracle.ucp.jdbc.PoolDataSourceImpl"
+      type="oracle.ucp.jdbc.PoolDataSource"
+      description="Oracle UCP for UFM  - connection to DB" 
+      connectionFactoryClassName="oracle.jdbc.pool.OracleDataSource"
+      minPoolSize="2"
+      maxPoolSize="5"
+      inactiveConnectionTimeout="20"
+      user="zb"
+      password="metro2007"
+      url="jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)
+      (HOST=h088serv.metro-dus.de)(PORT=15080))
+      	(CONNECT_DATA=(SID=MDP31PTQ)))"
+      connectionPoolName="UCP_UFM"
+      validateConnectionOnBorrow="true"
+      sqlForValidateConnection="select 1 from DUAL" />-->
+    
+
+    <!-- Uncomment this to disable session persistence across Tomcat restarts -->
+    <!--
+    <Manager pathname="" />
+    -->
+
+    <!-- Uncomment this to enable Comet connection tacking (provides events
+         on session expiration as well as webapp lifecycle) -->
+    <!--
+    <Valve className="org.apache.catalina.valves.CometConnectionManagerValve" />
+    -->
+    
+    
+    <!-- DE_253 DEV DE OCI -->
+ 
+  <Resource auth="Container" connectionFactoryClassName="oracle.jdbc.pool.OracleDataSource" 
+			connectionPoolName="UCP_UFM" description="Oracle UCP for UFM - connection 
+			to DB" factory="oracle.ucp.jdbc.PoolDataSourceImpl" inactiveConnectionTimeout="20" 
+			maxPoolSize="25" minPoolSize="2" name="jdbc/UCP_UFM" password="europa" sqlForValidateConnection="select 
+			1 from DUAL" type="oracle.ucp.jdbc.PoolDataSource" url="jdbc:oracle:thin:@(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=mdexacs01-ohmwt-scan.exacli.prod1fra.oraclevcn.com)(PORT=1521)) 
+			(CONNECT_DATA=(SERVICE_NAME=MD23DED_APP.exacli.prod1fra.oraclevcn.com)))" user="dbart" validateConnectionOnBorrow="true"/> 
+
+</Context>

@@ -1,0 +1,76 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+	</head>
+	<wicket:panel>
+		<div>
+			<form wicket:id="pmForm">
+				<div wicket:id="Wmc">
+				<div wicket:id="modalPromo"></div>
+						<table class="ufmTable" id="parentHeaderTable" >
+							<thead>																	  
+								  <tr>
+								  	<th><a href="" wicket:id="sortgroupLnk" class="tableheaderlink"><span><wicket:message key="artInfo.sg"/></span></a></th>
+							      	<th><a href="" wicket:id="artNoLnk" class="tableheaderlink">   <span style="white-space:nowrap;"><wicket:message key="artInfo.artNo"/></span>     </a></th>
+							      	<th><a href="" wicket:id="varNoLnk" class="tableheaderlink"> <span style="white-space:nowrap;"><wicket:message key="artInfo.var"/></span>   </a></th> 
+							      	<th><a href="" wicket:id="bdleLnk" class="tableheaderlink"><span><wicket:message key="artInfo.bdle"/></span></a></th>
+							      	<th><a href="" wicket:id="subsysNumberLnk" class="tableheaderlink"><span><wicket:message key="artInfo.subsys"/></span></a></th>
+							       	<th><a href="" wicket:id="artDesLnk" class="tableheaderlink"> <span><wicket:message key="artInfo.description"/></span>   </a></th>	
+							       	<th><a href="" wicket:id="sortTextLnk" class="tableheaderlink"><span><wicket:message key="artInfo.sortText"/></span></a></th>
+						      		<th><a href="" wicket:id="sizeTextLnk" class="tableheaderlink"><span><wicket:message key="artInfo.sizeText"/></span></a></th>
+									<th><a href="" wicket:id="contentBuyingBundleLnk" class="tableheaderlink"><span><wicket:message key="artInfo.cbb"/></span></a></th>
+							       	<th><a href="" wicket:id="supNoLnk" class="tableheaderlink"> <span style="white-space:nowrap;"><wicket:message key="artInfo.supplierNumber"/></span>   </a></th>
+							       	<th><a href="" wicket:id="supNameLnk" class="tableheaderlink">  <span><wicket:message key="artInfo.supplierName"/></span> </a></th>
+							       	<th class="rightAligned"><a href="" wicket:id="bubpLink" class="tableheaderlink"><span><wicket:message key="artInfo.bubp"/></span>     </a></th>
+						       		<th><a href="" wicket:id="validFromLnk" class="tableheaderlink"> <span style="white-space:nowrap;"><wicket:message key="artInfo.validFrom"/></span>   </a></th>	
+						       		<th class="rightAligned"><a href="" wicket:id="validToLnk" class="tableheaderlink"> <span><wicket:message key="artInfo.validTo"/></span>   </a></th>
+						       		<th><a href="" wicket:id="promotionLnk" class="tableheaderlink"><span><wicket:message key="artInfo.promo" /></span></a></th>
+						       		<th><a href="" wicket:id="EditLink" class="tableheaderlink">  <span><wicket:message key="artInfo.edit"/></span> </a></th> 					             
+						     	</tr>								  
+							</thead>
+									
+							<tbody wicket:id="parentTable">
+								<tr wicket:id="RowWmc">
+									<td><div wicket:id="sortgroup" /></td>
+							        <td style="width:48px;" class="rightAligned"><span wicket:id="artNr" class="digitspan "/></td>
+							        <td style="width:51px;" class="rightAligned"><span wicket:id="varNr" class="digitspan "/></td>	
+							        <td><div wicket:id="bdle"></div></td>
+							        <td><div wicket:id="subsysNumber"  /></td>
+							        <td>&nbsp;<span wicket:id="artDesc"/></td>	
+							        <td><div wicket:id="sortText"/></td>
+									<td><div wicket:id="sizeText"/></td>
+									<td><div wicket:id="contentBuyingBundle"  /></td>
+							        <td style="width:64px;" class="rightAligned"><span wicket:id="supNo" class="digitspan "/></td>
+							        <td>&nbsp;<span wicket:id="supName"/></td>
+							        <td class="rightAligned"><span wicket:id="bubp" class="digitspan "/></td>
+							        <td class="width7em rightAligned"><span wicket:id="validFrom" class="digitspan "/></td>
+							        <td class="rightAligned"><span wicket:id="validTo" class="digitspan "/></td>
+							        <td class="rightAligned">
+										<a href="" wicket:id="promoDetailLink"	style="color: black; text-decoration: underline;"> 
+										<input wicket:id="promotion" type="checkbox" onclick="return false;" />
+										</a>
+									</td>		
+							        <td class="width3em centerAligned">
+							        	<div wicket:id="editHide"> 						         
+						      	   			<a href="#" wicket:id="pmEdit"><img src="./img/icons/edit.png" /></a>  
+						      	   			<a href="#" wicket:id="pmEdit_Dis"><img src="./img/icons/edit-disable.png" /></a> 
+						      	  		</div>
+						      	   	</td>
+							  </tr>	
+							</tbody>
+							
+							<tfoot>
+							<td colspan="16"><div wicket:id="pager"></div></td>
+							</tfoot>
+					
+						</table>
+					</div>
+				
+				
+				<div wicket:id="childModal"></div>
+				<div class="clearleft"></div>
+			</form>
+		</div>
+	</wicket:panel>
+</html>

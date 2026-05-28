@@ -1,0 +1,55 @@
+<html>
+	<body>
+		<wicket:panel><div align="center"><div  style="background-color:#ffffff">
+		<span style="font-size:13px" ><wicket:message key="Stockmessage"/></span>
+		</div>
+		<br>
+	<form wicket:id="dcDeldayHolidayForm">
+
+	<div wicket:id="dcDeldayHolidayWmc">
+			
+			<table  class="alignleft width90per valigncenter ufmTable"  id="pageList" >
+				<thead class="backgroundblue">
+					<th class="width10per"><a href="" wicket:id="dcNrLnk" class="tableheaderlink"><span><wicket:message key="dcNrLnk"/></span></a></th>
+					<th class="width15per"><a href="" wicket:id="delDayLnk" class="tableheaderlink"><span><wicket:message key="delDayLnk"/></span></a></th>
+				    <th align="left" width="30%"> <div wicket:id="headsupRadioGrp">
+                          <label ><input  wicket:id="headsupRadioBtntrue" type="radio" /><span><wicket:message key="yes"/></span></label>
+                          <label><input wicket:id="headsupRadioBtnfalse" type="radio" /><span><wicket:message key="no"/></span></label>
+                          </div></th>
+				</thead>
+				<tbody wicket:id="stockDcDataView">
+					
+						
+							<tr wicket:id="rowWmc">
+								<!-- radio button to select dc  delday -->
+								<td class="width10per" align ="right"><div wicket:id="dcNo"></div></td>
+								<td class="width15per" align="right"><div wicket:id="delDay"></div></td>
+								<td align="left" width="30%" > <div wicket:id="supRadioGrp">
+                          <label ><input wicket:id="supRadioBtntrue" type="radio" /><span><wicket:message key="yes"/></span></label>
+                          <label><input wicket:id="supRadioBtnfalse" type="radio" /><span><wicket:message key="no"/></span></label>
+                          </div>
+                              </td>
+							</tr>
+						</tbody>
+						<tfoot>
+							<td colspan="6">
+								<div wicket:id="pager"></div>
+							</td>
+						</tfoot>
+					
+				
+			</table>
+			
+		</div>
+	<table class="aligncenter width90per valigncenter ufmTable">
+ 		 <tr>
+ 		      		
+              <td align="center"> <a wicket:id="ok" href="#"> <img src="./img/icons/button_ok.png"/></a></td> 
+              
+            </tr>
+          </table>
+			</form>
+		</div>
+		</wicket:panel>
+		</body>
+		</html>

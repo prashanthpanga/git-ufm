@@ -1,0 +1,50 @@
+<html>
+<body>
+	<wicket:panel>
+		<div class="margin1em">
+			<form wicket:id="deldayvalForm" name="deldayvalForm">
+				<div wicket:id="wmc">
+				<table cellpadding="10" id="pageList">
+					<thead>
+						<tr class="height35"> 
+							<th class="width100per"><span class="b"><wicket:message key="OmDeldayValMsg"></wicket:message></span></th>
+						</tr>
+					</thead>
+					
+					<thead>
+            		<tr>
+					<th > 
+					<div style="margin-top: 15px;">
+					<label><span><wicket:message key="lgivenDelDate" style="margin-right: 29px;"/></span></label>
+        		    &nbsp &nbsp &nbsp &nbsp &nbsp 
+					<label> <span><wicket:message key="lcalDelDate" style="margin-right: 100px;"/></span> </label>
+					</div>
+					</th>
+           			</tr>
+					</thead>
+					
+					<tbody wicket:id="bcwmc" >
+                        <tr wicket:id="bcrwmc" >
+                        <td><div wicket:id="bodyRadioGrp">
+	       			    <label><input  name="bodyDate" type="radio" wicket:id="givenDelDatebody" /> <input type="text" wicket:id="givenDelDatetxt" /></label> &nbsp &nbsp &nbsp 
+             		    <label><input name="bodyDate" type="radio" wicket:id="calDelDatebody"/> <input wicket:id="omdelday" class="width100px" /></label>
+             		    </div>
+             		    </td>
+						</tr>
+					</tbody>
+					<br> 
+					<table class="alignleft width98per valigncenter ufmTable" style="margin-top: 37px;">
+						<tr>
+							<td>&nbsp;
+							<a wicket:id="update" href="#"><img src="./img/icons/button_ok.png" style="margin-left:163px;"/></a>
+							<a wicket:id="keep" href="#"><img src="./img/icons/button_cancel.png" style="margin-left: 23px;"/></a>
+							</td>
+						</tr>
+					</table>	
+					</table>
+				</div>
+			</form>
+		</div>
+	</wicket:panel>
+</body>
+</html>

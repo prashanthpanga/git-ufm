@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>de.mgi.mms</groupId>
+  <artifactId>components</artifactId>
+  <version>15</version>
+  <packaging>pom</packaging>
+  <name>components (local stub parent)</name>
+
+  <!--
+    Minimal local parent POM to allow building when the real parent
+    artifact is not available in remote repositories. Replace this
+    file with the real parent POM (or install the real parent to
+    your local repository) when possible.
+  -->
+
+</project>

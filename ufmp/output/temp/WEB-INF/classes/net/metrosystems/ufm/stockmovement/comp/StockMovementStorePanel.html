@@ -1,0 +1,74 @@
+<html>
+<body>
+<wicket:panel>
+	<form wicket:id="storeForm">
+	  <table class="ufmTable">
+	    <tr>
+	      <td> 
+  	      <b>
+  	         <span class="floatleft">
+		  	      <table class="ufmTable floatleft">  	         
+		  	         <a href="#" wicket:id="prevArtStoreInfo"><img src="./img/icons/go-previous.png" width="16" height="16"/></a>
+		  	         <a href="#" wicket:id="nextArtStoreInfo"><img src="./img/icons/go-next.png" width="16" height="16"/></a>  	         
+		  	      </table>
+	  	      </span>
+	  	      <span wicket:id="articleInfo"> </span>      
+  	      </b>
+  	    </td>
+  	  </tr>
+  	</table>
+  	<br/>
+  	
+  	<div>
+  	      <div wicket:id="wmc">
+          <table class="ufmTable "  id="StoreList">
+            <thead class="backgroundblue">
+              <tr>
+                <th><a href="" wicket:id="stIdLnk" class="tableheaderlink"><span><wicket:message key="storeId"/></span></a></th>
+                <th><a href="" wicket:id="stNameLnk" class="tableheaderlink"><span><wicket:message key="storeName"/></span></a></th>
+                <th><a href="" wicket:id="ordTypeLnk" class="tableheaderlink"><span><wicket:message key="ordTypeLnk"/></span></a></th>
+                <th><a href="" wicket:id="ordDayLnk" class="tableheaderlink"><span><wicket:message key="omOrdDay"/></span></a></th>
+		        <th><a href="" wicket:id="delDayLnk" class="tableheaderlink"><span><wicket:message key="omDelDay"/></span></a></th>
+                <th><a href="" wicket:id="wishQtyLnk" class="tableheaderlink"><span><wicket:message key="wishQtyLnk"/></span></a></th>
+		       	<th><a href="" wicket:id="orderQuantityLnk" class="tableheaderlink"> <span><wicket:message key="stDistQty"/></span> </a></th>
+		       	<th><a href="" wicket:id="stOrdNrLnk" class="tableheaderlink"> <span><wicket:message key="omSalesOrdNo"/></span> </a></th>
+		       	<th><a href="" wicket:id="transTimeLnk" class="tableheaderlink"> <span><wicket:message key="transTimeLnk"/></span> </a></th>
+		       	<th><a href="" wicket:id="expMDLSStatusLnk" class="tableheaderlink"> <span><wicket:message key="expMDLSStatusLnk"/></span> </a></th>
+		       	<th><a href="" wicket:id="expStoreStatusLnk" class="tableheaderlink"> <span><wicket:message key="expStoreStatusLnk"/></span> </a></th>
+		       	<th><a href="" wicket:id="wa_mengeLnk" class="tableheaderlink"> <span><wicket:message key="wa_mengeLnk"/></span> </a></th>
+		       	<th><a href="" wicket:id="wa_boxLnk" class="tableheaderlink"> <span><wicket:message key="wa_boxLnk"/></span> </a></th>
+              </tr>
+            </thead>
+
+            <tbody wicket:id="storeList">            
+              <tr wicket:id="wmc2">	              
+	              <td class = "textunderline">   <span wicket:id="stId"/></td>
+	              <td><span wicket:id="stName">Store Berlin West</span></td>
+	              <td class="width4em"><span wicket:id="ordType" /></td>
+	              <td  class="width4em rightAligned"><span wicket:id="ordDay" class="digitspan "/></td>
+				  <td  class="rightAligned" nowrap><span wicket:id="delDay" class="digitspan "/></td>
+	              <td class="width4em rightAligned"><span wicket:id="stWishQty" class="digitspan "/></td>	
+						<td class="width4em rightAligned"><span wicket:id="stOrdQty" class="digitspan "/></td>
+						<td class="width4em rightAligned"><span wicket:id="stOrdNr" class="digitspan "/></td>
+						<td class="width8em" nowrap><span wicket:id="transTime" /></td>
+						<td class="width4em rightAligned"><span wicket:id="mdlsExpStatus" /></td>
+						<td class="width4em rightAligned"><span wicket:id="storeExpStatus" /></td>
+						<td class="width4em rightAligned"><span wicket:id="wa_menge" class="digitspan " /></td>
+						<td class="width4em rightAligned"><span wicket:id="wa_box" class="digitspan "/></td>
+              </tr>
+            </tbody>
+            
+            <tfoot>
+              <tr>
+                <td colspan="16">
+                  <div wicket:id="pager"></div>
+                </td>
+              </tr>
+            </tfoot>              
+          </table>
+         </div>                
+  	</div>
+	</form>
+</wicket:panel>
+</body>
+</html>

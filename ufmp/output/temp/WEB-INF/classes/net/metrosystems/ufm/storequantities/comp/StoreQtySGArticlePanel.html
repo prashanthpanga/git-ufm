@@ -1,0 +1,87 @@
+
+<html>
+  <body>
+	  <wicket:panel>
+	  	<form wicket:id="sgartform" name="form">
+	  	
+	  		<div wicket:id="sgartmainwmc">		
+		      <table class="ufmTable width70em">
+			      <thead>
+			        <tr style="white-space: nowrap;">
+			            <th><span><wicket:message key="artnr"/></span></th>
+			            <th><span><wicket:message key="varnoLnk"/></span></th>
+			            <th ><span><wicket:message key="bundleNoLnk" /></span></th>
+			            <th><span><wicket:message key="subsysNumberLnk"/></span></th>
+				        <th><span nowrap><wicket:message key="arDesc"/></span></th>
+				        <th><span><wicket:message key="vardesc"/></span></th>
+				        <th><span><wicket:message key="space"/></span></th>
+	      			    <th><span wicket:id="storeqtymon" class="digitspan "/></th>
+	                    <th><span wicket:id="storeqtytue" class="digitspan "/></th>
+	      			    <th><span wicket:id="storeqtywed" class="digitspan "/></th>
+	     			    <th><span wicket:id="storeqtythurs" class="digitspan "/></th>
+	    			    <th><span wicket:id="storeqtyfri" class="digitspan "/></th>
+	     			    <th><span wicket:id="storeqtysat" class="digitspan "/></th>
+	     			    <th><span wicket:id="storeqtysun" class="digitspan "/></th>
+	     			    <div wicket:id = "15DayslWmc">
+	     			     <th><span wicket:id="storeqtymonday" class="digitspan "/></th>
+								<th><span wicket:id="storeqtytuesday" class="digitspan "/></th>
+							   <th><span wicket:id="storeqtywednesday" class="digitspan "/></th>
+							   <th><span wicket:id="storeqtythursday" class="digitspan "/></th>
+							   <th><span wicket:id="storeqtyfriday" class="digitspan "/></th>
+							   <th><span wicket:id="storeqtysaturday" class="digitspan "/></th>
+							   <th><span wicket:id="storeqtysunday" class="digitspan "/></th>
+							   <th><span wicket:id="storeqtymonday1" class="digitspan "/></th>
+							   </div>
+	     			    <th><span><wicket:message key="storeqtystock"/></span></th>
+	       
+			          	
+			        </tr>        
+			      </thead>
+			      
+			      <tbody  wicket:id="sqpdtable">
+	      			<tr  wicket:id="storesgartwmc">
+	      		    <td style="background-color: white; color: black; border: 0;"><span wicket:id="artNo"></span></td>
+	      		    <td style="background-color: white; color: black; border: 0;"><span wicket:id="varNo"></span></td>
+	      		    <td style="background-color: white; color: black; border: 0;"><span wicket:id="gebiNo"></span></td>
+	      		    <td style="background-color: white; color: black; border: 0;"><span wicket:id="subSysNo"></span></td>
+				    <td style="background-color: white; color: black; border: 0;"  nowrap><span wicket:id="desc" ></span></td>
+				    <td style="background-color: white; color: black; border: 0;" ><span wicket:id="varDesc"></span></td>
+				    <td class="leftAligned" nowrap><span wicket:id="salesType" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="monSale" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="tueSale" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="wedSale" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="thursSale" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="friSale" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="satSale" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="sunSale" class="digitspan "/></td>
+					<div wicket:id = "15DaysWmc">
+					<td class="rightAligned"><span wicket:id="mondaySale" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="tuesdaySale" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="wednesdaySale" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="thursdaySale" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="fridaySale" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="saturdaySale" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="sundaySale" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="moonday1sale" class="digitspan "/></td>
+					</div>
+					<td class="rightAligned"><span wicket:id="storeqtystock" class="digitspan "/></td>
+				       		       
+				     </tr>
+			      </tbody>
+			       <tfoot>
+				<td colspan="23"><div wicket:id="pager"></div></td>      
+			</tfoot>
+		      </table>
+		      <br/>
+		   	<table class="width90em">
+          		<tr class="centerAligned">                        
+            		<td class="centerAligned"> 
+              			<a wicket:id="ok" href="#"><img src="./img/icons/button_cancel.png"/> </a> &nbsp;&nbsp;  
+            		</td>
+          		</tr>       
+        	</table>
+	      </div>
+      </form>
+    </wicket:panel>
+  </body>
+</html>

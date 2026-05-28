@@ -1,0 +1,375 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<groupId>de.mgi.mms.ufm2</groupId>
+	<artifactId>ufm2.ear</artifactId>
+	<!-- default packaging is EAR for the module; use -Pwar to produce a WAR artifact in target -->
+	<!-- <packaging>ear</packaging> -->
+	<packaging>war</packaging>
+	<version>26.1.001.003-SNAPSHOT</version>
+	<description>UFM2 EAR</description>
+		<!-- <description>UFM2 EAR</description> -->
+
+	
+	<parent>
+		<groupId>de.mgi.mms.ufm2</groupId>
+        <artifactId>ufm2</artifactId>
+		<version>26.1.001.003-SNAPSHOT</version>
+	</parent>
+
+
+	<dependencies>
+		<dependency>
+			<groupId>log4j</groupId>
+			<artifactId>log4j</artifactId>
+			<version>1.2.13</version>
+            <scope>provided</scope>
+		</dependency>
+
+		<!--<dependency>
+			<groupId>de.mgi.mms.ufm2</groupId>
+			<artifactId>ufm2.business</artifactId>
+			<version>${pom.version}</version>
+            <scope>provided</scope>
+		</dependency>
+
+		<dependency>
+			<groupId>de.mgi.mms.ufm2</groupId>
+			<artifactId>ufm2.persistence</artifactId>
+			<version>${pom.version}</version>
+            <scope>provided</scope>
+		</dependency>
+		
+		<dependency>
+			<groupId>de.mgi.mms.ufm2</groupId>
+			<artifactId>ufm2.presentation</artifactId>
+			<version>${pom.version}</version>
+			<type>war</type>
+		</dependency> -->
+		
+		
+
+
+	</dependencies>
+	
+	
+	<properties>
+		<!--JBoss Migration: Datasource is deployed as a sepearte pack in Jboss, so the below code snippt commented	<datasources.fqn>/oracle/projects/iasde.mgi.shs.eb.iasversion/de.mgi.shs.eb.project/de.mgi.shs.eb.country/de.mgi.shs.eb.salesline/de.mgi.shs.eb.version/iasconfig/data-sources.xml</datasources.fqn> -->
+		<context.root>/de.mgi.shs.eb.project/de.mgi.shs.eb.country/de.mgi.shs.eb.salesline/de.mgi.shs.eb.version</context.root>
+	<!-- Default Tomcat webapps directory for local auto-deploy; override with -Dtomcat.webapps.dir=... -->
+	<tomcat.webapps.dir>C:/apps/Apache-tomcat-7/webapps</tomcat.webapps.dir>
+	</properties>
+	
+	<!-- Für das lokale Deployment, dann mittels aufruf mvn clean install -Plocal  -->
+	<profiles>
+		<profile>
+			<id>local</id>
+			<properties>
+				<datasources.fqn>l:/data-sources.xml</datasources.fqn>
+				<context.root>/de</context.root>
+			</properties>
+		</profile>
+
+		<!-- Profile to build a WAR file instead of the EAR. Use -Pwar to create a WAR named target/ufm2.ear.war -->
+		<profile>
+			<id>war</id>
+			<build>
+				<!-- when building with -Pwar produce a war with this finalName so the file becomes ufm2.ear.war -->
+				<finalName>ufm2.ear</finalName>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-war-plugin</artifactId>
+						<version>3.4.0</version>
+						<executions>
+							<execution>
+								<id>package-war</id>
+								<phase>install</phase>
+								<goals>
+									<goal>war</goal>
+								</goals>
+							</execution>
+						</executions>
+						<configuration>
+							<warSourceDirectory>${basedir}/../ufmp/output/war</warSourceDirectory>
+							<failOnMissingWebXml>false</failOnMissingWebXml>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+
+		<!-- Profile to run the full (slow) Ant-based UFMP compile. Disabled by default.
+		     Enable with -Pfull-build -->
+		<profile>
+			<id>full-build</id>
+			<build>
+				<plugins>
+
+				<!-- WAR FILE GENERATION -->
+
+				 <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-war-plugin</artifactId>
+                <version>3.3.2</version>
+                <configuration>
+                     <warSourceDirectory>../ufmp/output/war</warSourceDirectory>
+                    <failOnMissingWebXml>false</failOnMissingWebXml>
+                </configuration>
+            </plugin> 
+
+
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-antrun-plugin</artifactId>
+						<version>3.1.0</version>
+						<executions>
+
+<!-- 
+							<execution>
+                        <id>deploy-ear-to-tomcat</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target name="deploy-ear">
+                                 <delete failonerror="false">
+                                    <fileset dir="${tomcat.webapps.dir}" includes="*.war"/>
+                                </delete>
+                                <copy todir="${tomcat.webapps.dir}" overwrite="true">
+                                    <fileset dir="${basedir}/target" includes="*.war"/>
+                                </copy>
+                                <echo>WAR file successfully copied to Tomcat webapps folder</echo>
+                                
+           
+                            </target>
+                        </configuration>
+                    </execution> -->
+
+
+
+							<execution>
+								<id>compile-ufmp</id>
+								<phase>compile</phase>
+								<goals>
+									<goal>run</goal>
+								</goals>
+								<configuration>
+									<target name="compile-ufmp">
+										<property name="project.version" value="${project.version}" />
+										<property name="scala.version" value="2.10.2" />
+										<property name="build.compiler" value="extJavac" />
+										<ant target="build" dir="${basedir}/../ufmp" antfile="buildufmp.xml" />
+										<echo>BUILD OF UFMPlus war archive was SUCCESSFUL</echo>
+									</target>
+								</configuration>
+							</execution>
+						</executions>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
+	
+	
+	
+	
+	<build>
+		<finalName>ufm2</finalName>
+
+		<resources>
+			<resource>
+        		<directory>src/main/application</directory>
+				<filtering>true</filtering>
+      		</resource>
+		</resources>
+		<plugins>
+			<!-- Replace tags  -->
+			<!-- JBoss Migration: The below plugin snippet does not require anymore as the file 'orion-application.xml' not valid in jboss
+			<plugin>
+				<groupId>com.google.code.maven-replacer-plugin</groupId>
+				<artifactId>maven-replacer-plugin</artifactId>
+				<version>1.3.1</version>
+				<executions>
+					<execution>
+						<phase>compile</phase>
+						<goals>
+							<goal>replace</goal>
+						</goals>
+					</execution>
+				</executions>
+				<configuration>
+					<file>target/classes/META-INF/orion-application.xml</file>
+					<replacements>
+						<replacement>
+							<token>#DATASOURCE#</token>
+							<value>${datasources.fqn}</value>
+						</replacement>
+					</replacements>
+				</configuration>
+			</plugin> -->
+			
+			<!-- Configure WAR plugin so packaging=war assembles from UFMP output and doesn't require web.xml -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-war-plugin</artifactId>
+				<version>3.4.0</version>
+				<configuration>
+					<warSourceDirectory>${basedir}/../ufmp/output/war</warSourceDirectory>
+					<failOnMissingWebXml>false</failOnMissingWebXml>
+				</configuration>
+			</plugin>
+
+			<!-- Consolidated maven-antrun-plugin: compile ufmp and deploy WAR to Tomcat -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-antrun-plugin</artifactId>
+				<version>3.1.0</version>
+				<executions>
+					<!-- Auto-deploy any WARs produced by the UFMP Ant build into Tomcat (package phase) -->
+					<execution>
+						<id>auto-deploy-ufmp</id>
+						<phase>package</phase>
+						<configuration>
+							<target name="auto-deploy-ufmp">
+								<!-- copy any WAR produced by the UFMP ant build into Tomcat webapps -->
+								<copy todir="${tomcat.webapps.dir}" failonerror="false" preservelastmodified="true">
+									<fileset dir="${basedir}/../ufmp/output/war" includes="**/*.war"/>
+								</copy>
+							</target>
+						</configuration>
+						<goals>
+							<goal>run</goal>
+						</goals>
+					</execution>
+					<!-- Note: the heavy Ant-based UFMP compile has been moved into a non-default
+					     profile named 'full-build' to speed up iterative development. By
+					     default builds will skip this step and package the EAR from the
+					     existing UFMP output (../ufmp/output/war). To run the full compile,
+					     enable the profile: -Pfull-build
+					-->
+
+					<execution>
+						<id>deploy-artifact-to-tomcat</id>
+						<phase>package</phase>
+						<goals>
+							<goal>run</goal>
+						</goals>
+						<configuration>
+							<target name="deploy-artifact">
+								<!-- delete any previous artifact matching finalName (war/ear) -->
+								<delete failonerror="false">
+									<fileset dir="${tomcat.webapps.dir}" includes="${project.build.finalName}.*"/>
+								</delete>
+
+								<!-- set a property if the WAR exists in the build directory -->
+								<available file="${project.build.directory}/${project.build.finalName}.war" property="war.exists"/>
+
+								<!-- If WAR exists copy it, otherwise copy the EAR -->
+								<antcall target="copy-war"/>
+								<antcall target="copy-ear"/>
+							</target>
+
+							<target name="copy-war">
+								<!-- copy any war matching finalName pattern (covers ufm2.ear.war and similar) -->
+								<copy todir="${tomcat.webapps.dir}" overwrite="true" failonerror="false">
+									<fileset dir="${project.build.directory}" includes="${project.build.finalName}*.war"/>
+								</copy>
+								<echo>WAR (if any) copied to Tomcat webapps folder</echo>
+							</target>
+
+							<target name="copy-ear">
+								<!-- copy any ear matching finalName pattern; tolerate missing file -->
+								<copy todir="${tomcat.webapps.dir}" overwrite="true" failonerror="false">
+									<fileset dir="${project.build.directory}" includes="${project.build.finalName}*.ear"/>
+								</copy>
+								<echo>EAR (if any) copied to Tomcat webapps folder</echo>
+							</target>
+						</configuration>
+						</execution>
+				</executions>
+				<dependencies>
+					<dependency>
+						<groupId>org.apache.ant</groupId>
+						<artifactId>ant-nodeps</artifactId>
+						<version>1.8.1</version>
+					</dependency>
+					<dependency>
+						<groupId>org.apache.ant</groupId>
+						<artifactId>ant</artifactId>
+						<version>1.8.1</version>
+					</dependency>
+				</dependencies>
+			</plugin>
+
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>build-helper-maven-plugin</artifactId>
+				<version>1.2</version>
+				<executions>
+					<execution>
+						<id>add-war</id>
+						<phase>install</phase>
+						<goals>
+							<goal>attach-artifact</goal>
+						</goals>
+						<configuration>
+							<artifacts>
+								<artifact>
+									<file>../ufmp/output/war/ufmp.war</file>
+									<type>war</type>
+									<classifier>yes</classifier>
+								</artifact>
+							</artifacts>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+
+
+		
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+					<artifactId>maven-ear-plugin</artifactId>
+					<version>3.1.0</version>
+				<configuration>
+					<displayName>UFM</displayName>
+					<description>
+						UFM - Ultra Fresh Management Console
+					</description>
+					<version>1.4</version>
+					<applicationXml>application.xml</applicationXml>
+					<resourcesDir>target/classes</resourcesDir>
+					<earSourceDirectory>../ufmp/output/war</earSourceDirectory>
+				<!--	<modules>
+						<javaModule>
+							<groupId>de.mgi.mms.ufm2</groupId>
+							<artifactId>ufm2.business</artifactId>
+							<includeInApplicationXml>true</includeInApplicationXml>
+                            <excluded>true</excluded>
+						</javaModule>
+						<javaModule>
+							<groupId>de.mgi.mms.ufm2</groupId>
+							<artifactId>ufm2.persistence</artifactId>
+							<includeInApplicationXml>true</includeInApplicationXml>
+                            <excluded>true</excluded>
+						</javaModule>
+						<webModule>
+							<groupId>de.mgi.mms.ufm2</groupId>
+							<artifactId>ufm2.presentation</artifactId>
+							<contextRoot>${context.root}</contextRoot>
+						</webModule>
+					</modules> -->
+				</configuration>
+			</plugin>
+
+
+			
+	
+			
+		</plugins>
+	</build>
+
+
+	
+</project>

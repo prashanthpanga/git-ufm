@@ -1,0 +1,91 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+	<wicket:panel>
+		<form wicket:id="proListForm">
+			<div wicket:id="mainwmc">
+ 
+				<table class="width70per ufmTable" id="pageList">
+					
+					<thead class="backgroundblue">
+						<tr>
+							<th><a href="" wicket:id="execLnk" >
+							<span><wicket:message key="execLnk" /></span></a></th>
+							
+							<th><a href="" wicket:id="fileNameLnk" ><span>
+								<wicket:message key="fileNameLnk" /></span></a></th>
+								
+							<th ><a href="" wicket:id="startDateLnk" ><span>
+								<wicket:message key="startDateLnk" /></span></a></th>
+
+							<th ><a href="" wicket:id="endDateLnk" ><span>
+								<wicket:message key="endDateLnk" /></span></a></th>
+
+							<th ><a href="" wicket:id="staLnk" ><span>
+								<wicket:message key="staLnk" /></span></a></th>
+								
+							<th ><a href="" wicket:id="userLnk" ><span>
+								<wicket:message key="userLnk" /></span></a></th>
+								
+							<th><a href="" wicket:id="errorLnk" ><span>
+							<wicket:message key="errorLnk" /></span></a></th>
+							<th class="width8em"><a href="" class=""><span><wicket:message key="dateChangeLnk" /></span></a></th>
+							<th class="width8em"><a href="" class=""><span><wicket:message key="osValCheck" /></span></a></th>
+							<th class="width8em"><a href="" class=""><span></span></a></th>
+						</tr>
+					</thead>
+
+					<tbody wicket:id="projectList">
+						<tr wicket:id="wmc">
+							<td><span wicket:id="execId" /></td>
+							
+							<td  class="width16em no_wrap"><span wicket:id="fileName" class="digitspan "/></td>
+							
+							<td class="width16em no_wrap"><span wicket:id="startDate"  /></td>
+							<td class="width16em no_wrap"><span wicket:id="endDate"  /></td>
+							 
+							<td class="width5em "><span wicket:id="status"  /></td>
+							
+							<td ><span wicket:id="createdBy"  /></td>
+												
+							<td class=""> 						         
+	      	   				<a href="#" wicket:id="exp"><img src="./img/icons/download.png"  width=20 height=20 /></a>
+	      	   				<a href="#" wicket:id="expDisable"><img src="./img/icons/download_disabled.png"  width=20 height=20 /></a>
+	      	   				</td> 	
+	      	   				<td class=""> 						         
+	      	   				<a href="#" wicket:id="chdelday"><img src="./img/icons/datepicker.png"  width=20 height=20 /></a>
+	      	   				<a href="#" wicket:id="chdeldayDisable"><img src="./img/icons/datepicker_diasble.png"  width=20 height=20 /></a>
+	      	   				</td> 
+	      	   				<td class="centerAligned"><input wicket:id="osDeldayCheck" type="checkbox"/></td>
+	      	   							
+	      	   				<td>
+	      	   				   <a href="#" wicket:id="sendOrder"> <img
+								src="./img/icons/stock_order.png" width="25" height="25" /></a> 
+								<a href="#" wicket:id="sendOrderDisable"> <img
+								src="./img/icons/fileupload_disabled.png" width="25" height="25" /></a>
+								<a href="#" wicket:id="sendOrderInWork"> <img
+								src="./img/icons/stock_order_disabled.png" width="25" height="25" /></a>
+								</td>  	   	
+											
+						</tr>
+					</tbody>
+
+					<tfoot>
+						<td colspan="11"><div wicket:id="pager"></div></td>
+					</tfoot>
+
+				</table>
+				<br/>
+				<br/>
+				<br/>
+				<br/>
+			</div>
+		</form>
+		
+	
+	</wicket:panel>
+</body>
+</html>

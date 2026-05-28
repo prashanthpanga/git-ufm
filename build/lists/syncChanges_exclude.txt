@@ -1,0 +1,14 @@
+#-------------------------------------------------------------------------------
+# No revision control in the project repository for these files,
+# e.g. compilations, executables
+#-------------------------------------------------------------------------------
+#
+app/forms/10g_11g_lx/**
+app/forms/10g_11g_xp/**
+
+#
+#-------------------------------------------------------------------------------
+# If you need to exclude multiple files or folders then see
+# L:\ant\template\lists\example_patterns.doc
+#-------------------------------------------------------------------------------
+#

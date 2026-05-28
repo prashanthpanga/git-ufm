@@ -1,0 +1,37 @@
+<wicket:panel>
+	<form wicket:id="supRsltForm">
+		<div wicket:id="supRsltWmc">
+			<br />
+			<table class="ufmTable width99per">
+				<thead class="backgroundblue">
+					<th class="centerAligned"><input type="checkbox" wicket:id="headcheck"></th>
+					<th><span class="centerAligned"><a href="" wicket:id="supNoLnk" class="tableheaderlink"><span><wicket:message key="supNo" /></span></a></span></th>
+					<th><a href="" wicket:id="supNameLnk" class="tableheaderlink"><span><wicket:message key="supName" /></span></a></th>
+				</thead>
+					<tbody wicket:id="supDataView">
+						<tr wicket:id="rowWmc">
+							<td><input type="checkbox" wicket:id="check" class="centerAligned" /></td>
+							<td class="width30per centerAligned"><div wicket:id="supNo"></div></td>
+							<td class="width64per pad10px_lt"><div wicket:id="supName"></div></td>
+
+						</tr>
+					</tbody>
+					<tfoot>
+					<td colspan="3">
+						<div wicket:id="pager"></div>
+					</td>
+				</tfoot>
+			</table>
+		</div>
+		<div>
+<table class="ufmTable width99per">
+	  <tr>
+	  	<td class="centerAligned">
+	  		<a href = "#" wicket:id="ok"><img src="./img/icons/button_ok.png" /></a> &nbsp;&nbsp; 		   	     
+	  		<a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a>
+	    </td>
+	  </tr>
+ </table>
+</div>
+	</form>
+</wicket:panel>

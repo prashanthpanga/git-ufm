@@ -1,0 +1,40 @@
+<!-- a big no of StoreViews have to be displayed - ten per line with a line description at the Beginnning
+it is build as  
+    <FlexibleOrderStoreOverview (listview of StoreOrderRowViews)>
+    <storeorderrowview as Listview of StoreOrderviews>
+       Desc       |  Storeview10     ...   Storeview19
+           line1  |    BKZ1                  BKZ1
+           line2  |    quantity     ...        quantity
+           line3  |    orderno               orderno
+    </storeorderrowview>
+    ...                 
+    <storeorderrowview as Listview of StoreOrderviews>
+       Desc       |  Storeview1X0     ...   StoreviewX9
+           line1  |    BKZ1                  BKZ1
+           line2  |    quantity     ...        quantity
+           line3  |    orderno               orderno
+    </storeorderrowview>
+    </FlexibleOrderStoreOverview>s
+ -->
+<wicket:panel>
+	<div style="float: right">
+	<fieldset><!-- <legend>Store Overview</legend> -->
+	<form id="storeordersdetail">
+	<div  id="wmcstoreorderlv">
+	
+	</div>
+	</form>
+	</fieldset>
+	</div>
+	<div class="flexorderbuttonlist">
+	<table>
+		<tr><td><input type="button" value="Speichern" class="btn" /></td></tr>		
+		<tr><td><input type="button" value="Lieferant" class="btn" /></td></tr>
+		<tr><td><input type="button" value="Bestellung" class="btn" /></td></tr>
+		<tr><td><input type="button" value="Preis" class="btn" /></td></tr>
+		<tr><td><input type="button" value="Menge" class="btn" /></td></tr>
+		<tr><td><input type="button" value="Abbrechen" class="btn" /></td></tr>
+		<tr><td><input type="button" value="Schlie&szlig;en" class="btn" /></td></tr>
+	</table>
+	</div>
+</wicket:panel>

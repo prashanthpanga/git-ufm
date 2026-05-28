@@ -1,0 +1,6 @@
+<custom-properties>
+  <file name="ufmp.war!/WEB-INF/web.xml">
+    <property key="development"/>
+  </file>
+</custom-properties>
+

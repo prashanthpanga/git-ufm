@@ -1,0 +1,106 @@
+<html>
+<head>
+</head>
+<wicket:panel>
+	<div class="tabPanelBody">
+		<form wicket:id="RowSelectorForm">
+			<div wicket:id="mainwmc">
+
+				<table width="95%">
+					<tr class="valigntop">
+						<td wicket:id="minmaxid">
+							<div class="floatleft">
+								&nbsp;<b> <span style="font-size: 10pt;" nowrap><wicket:message
+											key=mainmenu_storeorderquantity /></span></b>&nbsp; 
+								<a href="#"
+									wicket:id="collapseLnk"> <img
+									src="./img/icons/collapse2.png" width="12" height="12" />
+								</a> <a href="#" wicket:id="expandLnk"> <img
+									src="./img/icons/expand2.png" width="12" height="12" />
+								</a>
+							</div>
+							<div wicket:id="wmc">
+								<br />
+								<table class="tabPanelLvlTable" width="90%">
+									<!-- BGCOLOR=#FDC31A -->
+
+									<tr class="valigntop">
+										<td>
+											<table class="tabPanelLvlTable" width="85%">
+												<!-- BGCOLOR=#FDC31A -->
+												<caption>
+													<span style="font-size: 10pt;" nowrap><wicket:message
+															key="additionalordinfo" /></span>
+												</caption>
+												<tr>
+													<td width="25%"><input wicket:id="commercialSupplier"
+														value="Commercial Supplier" type="checkbox"
+														name="commercialSuppliercb"> <span><wicket:message
+																key="commercialsupplier" /></span></td>
+													<td align="left"><input wicket:id="orderdays"
+														value="Order Days" type="checkbox" name="OrderDayCb">
+														<span><wicket:message key="orderdays" /></span></td>
+													<td align="left"><input wicket:id="leadTime"
+														value="LeadTime" type="checkbox" name="LeadTimeCb">
+														<span><wicket:message key="leadtime" /></span></td>
+
+												</tr>
+												<tr>
+													<td width="25%"><input wicket:id="DelieveryDays"
+														value="Delievery Days" type="checkbox"
+														name="DelieveryDaysCb"> <span><wicket:message
+																key="delieverydays" /></span></td>
+													<td align="left"><input wicket:id="NextOrderDay"
+														value="Next OrderDay" type=checkbox name="NextOrderDaycb">
+														<span><wicket:message key="nextorder" /></span></td>
+													<td align="left"><input wicket:id="NextDelieveryDay"
+														value="Next Delievery Days" type="checkbox"
+														name="NextDelieveryDayCb"> <span><wicket:message
+																key="nextdelievery" /></span></td>
+
+												</tr>
+												<tr>
+
+													<td align="left"><input wicket:id="overnxtordday"
+														value="Over Next OrderDay" type=checkbox
+														name="overnxtorddayCb"> <span><wicket:message
+																key="overnextorder" /></span></td>
+													<td align="left"><input wicket:id="overnxtdeldate"
+														value="Over Next Delievery Days" type="checkbox"
+														name="overnxtdeldateCb"> <span><wicket:message
+																key="overnextdelievery" /></span></td>
+												</tr>
+											</table>
+										</td>
+									</tr>
+									<tr class="valigntop">
+										<td>
+											<table class="tabPanelLvlTable" width="85%">
+												<caption>
+													<span style="font-size: 10pt;" nowrap><wicket:message
+															key="salesinfoHistory" /></span>
+												</caption>
+												<tr>
+
+													<td align="left"><input wicket:id="monsellout"
+														value="mon sellout" type=checkbox name="monselloutcb">
+														<span><wicket:message key="monsellout" /></span></td>
+													<td align="left"><input wicket:id="sellout"
+														value="sell out" type="checkbox" name="selloutcb">
+														<span><wicket:message key="sellout" /></span></td>
+												</tr>
+
+											</table>
+										</td>
+									</tr>
+								</table>
+							</div>
+						</td>
+					</tr>
+				</table>
+
+			</div>
+		</form>
+	</div>
+</wicket:panel>
+</html>

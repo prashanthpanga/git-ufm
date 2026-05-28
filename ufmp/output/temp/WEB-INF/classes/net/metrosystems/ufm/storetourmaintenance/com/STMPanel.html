@@ -1,0 +1,55 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+	<wicket:panel>
+		<form wicket:id="storeLsForm">
+			<div wicket:id="mainwmc">
+			<div wicket:id="modals"></div>
+
+				<table class="ufmTable" id="pageList">
+
+					<thead class="backgroundblue">
+						<tr>
+							<th><a href="" wicket:id="grpBkzLnk"> <span><wicket:message
+											key="storeId" /></span></a></th>
+							<th><a href="" wicket:id="grpStoreDescLnk"> <span><wicket:message
+											key="store_description" /></span></a></th>
+							<th><a href="" wicket:id="storetourlink1"> <span><wicket:message
+											key="storeTour1" /></span></a></th>
+							<th><a href="" wicket:id="storetourlink2"> <span><wicket:message
+											key="storeTour2" /></span></a></th>
+							<th><a href="" wicket:id=storetourlink3> <span><wicket:message
+											key="storeTour3" /></span></a></th>
+							<th><a href="" wicket:id="storetourlink4"> <span><wicket:message
+											key="storeTour4" /></span></a></th>								
+
+						</tr>
+					</thead>
+
+					<tbody wicket:id="storeList">
+						<tr wicket:id="wmc">
+
+							<td><span wicket:id="grpBkz" /></td>
+							<td><span wicket:id="grpStoreDesc" /></td>
+							<td><span> <input wicket:id="Stcheck1" type="checkbox" /></span></td>
+							<td><span> <input wicket:id="Stcheck2" type="checkbox" /></span></td>
+							<td><span> <input wicket:id="Stcheck3" type="checkbox" /></span></td>
+							<td><span> <input wicket:id="Stcheck4" type="checkbox" /></span></td>
+
+						</tr>
+					</tbody>
+					<tfoot>
+						<td colspan="15"><div wicket:id="pager"></div></td>
+					</tfoot>
+
+				</table>
+			</div>
+
+
+		</form>
+	</wicket:panel>
+</body>
+</html>

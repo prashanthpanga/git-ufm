@@ -1,0 +1,65 @@
+<wicket:panel>
+<form wicket:id="osArticleForm">
+<div wicket:id="maingroupwmc">
+<table>
+<tr> <td>
+<table class="ufmTable width100em" id="artTab">
+	<thead>
+			<th><input type="checkbox" wicket:id="headcheck"></th>
+			<th><a href="" wicket:id="sortgroupLnk" class="tableheaderlink tableheader"><span><wicket:message key="sortGroup_short"/></span></a></th>
+			<th><a href="" wicket:id="artnoLnk" class="tableheaderlink tableheader"><span><wicket:message key="osAsArtno"/></span></a></th>
+			<th><a href="" wicket:id="varLnk" class="tableheaderlink tableheader"><span><wicket:message key="osAsVar"/></span></a></th>
+			<th><a href="" wicket:id="bdleLnk" class="tableheaderlink tableheader"><span><wicket:message key="osAsBdle"/></span></a></th>
+			<th><a href="" wicket:id="subsysNumberLnk" class="tableheaderlink tableheader"><span><wicket:message key="saSubsysNumber"/></span></a></th>
+			<th><a href="" wicket:id="artdescLnk" class="tableheaderlink tableheader"><span><wicket:message key="osAsDesc"/></span></a></th>
+			<th><a href="" wicket:id="sortTextLnk" class="tableheaderlink tableheader"><span><wicket:message key="sortText"/></span></a></th>
+      		<th><a href="" wicket:id="sizeTextLnk" class="tableheaderlink tableheader"><span><wicket:message key="sizeText"/></span></a></th>
+			<!-- <th><a href="" wicket:id="var-noLnk" class="tableheaderlink tableheader"><span><wicket:message key="osAsVarNo"/></span></a></th> -->
+			<th><a href="" wicket:id="contentBuyingBundleLnk" class="tableheaderlink tableheader"><span><wicket:message key="contentBuyingBundle_short"/></span></a></th>
+			
+			
+	</thead>
+	<tbody wicket:id="listview">
+		<tr wicket:id="wmc">
+			<td><input type="checkbox" wicket:id="check" /></td>
+			<td><div wicket:id="sortgroup" /></td>
+			<td><div wicket:id="artno"></div></td>
+			<td><div wicket:id="var"></div></td>
+			<td><div wicket:id="bdle"></div></td>
+			<td><div wicket:id="subsysNumber"  /></td>
+			<td><div wicket:id="artdesc"></div></td>
+			<td><div wicket:id="sortText"/></td>
+			<td><div wicket:id="sizeText"/></td>
+			<td><div wicket:id="contentBuyingBundle"  /></td>
+			
+			
+			<!-- <td><div wicket:id="var-no"></div></td> -->
+				
+		</tr>
+	</tbody>
+	<tfoot>
+	<td colspan="11">
+		<div wicket:id="pager"></div>
+	</td>
+	</tfoot>
+</table>
+</td>
+</tr>
+<tr> <td>
+ <table class="ufmTable width100em">
+	  <tr>
+	  	<td class="rightAligned">
+	  		<a class="clearTab" href="#" wicket:id="ChngOS"><img src="./img/icons/agt_reload.png" class="width25px height25px"/></a>  		   	     
+	  		<a class="clearTab" href="#" wicket:id="AddArticle"><img src="./img/icons/edit_add.png" class="width25px height25px"/></a>
+	  		<a class="clearTab" href="#" wicket:id="DeleteArticle"><img src="./img/icons/rec_delete.png" class="width25px height25px"/></a> 
+	    </td>
+	  </tr>
+ </table>
+ </td>
+ </tr>
+ </table>
+ <br/>
+ <br/>	
+</div>
+</form>
+</wicket:panel>

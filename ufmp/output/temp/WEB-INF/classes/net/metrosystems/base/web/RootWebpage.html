@@ -1,0 +1,171 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<title wicket:id="title"></title>
+</head>
+<body>
+
+	<!-- used for Implementation of AjaxIndicatorAware IF-->
+		<div wicket:id="modalsp"></div>	
+		
+	<div id="allpage">
+		<div id="headercols">
+			<div id="left">
+				<div id="left_l">
+					<p id="left_text" wicket:id="pagecaption">Flexible Order Screen</p>
+				</div>
+			</div>
+			<div id="right">
+				<div id="rightimg">&nbsp;</div>
+				<div id="rightcorner">&nbsp;</div>
+			</div>
+			<div id="menu">
+				<div id="leftcorner">&nbsp;</div>
+				<div wicket:id="wmc">
+					<div id="menubar">
+						<!-- style="position: fixed; z-index: 5; margin: 1em" -->
+						<ul class="cssmenu">
+							<li wicket:id="menu">
+								<div wicket:id="fragmentplaceholder"></div>
+							</li>
+						</ul>
+						&nbsp;&nbsp;
+					</div>
+				</div>
+				<div class="userinfo">
+					<p wicket:id="userinfo" id="userinfo"></p>
+					<p wicket:id="usertimerOn" id="usertimerOn" style="display: none;"></p>
+					<p wicket:id="usertimezone" id="usertimezone" style="display: none;"></p>
+				</div>
+				<div wicket:id="messageWC" align="right">
+                                 			
+                                 			 <a href="b"  wicket:id="lowPrio" class="notificationgreen">
+  <!-- <span wicket:id="mediumPrioCount">Inbox</span> -->
+  <span  wicket:id="lowPrioCount" class="badgegreen"></span>
+</a>&nbsp;&nbsp;
+ <a href="b"  wicket:id="mediumPrio" class="notificationyellow">
+  <!-- <span wicket:id="mediumPrioCount">Inbox</span> -->
+  <span  wicket:id="mediumPrioCount" class="badgeyellow"></span>
+</a>&nbsp;&nbsp;
+<a href="b"  wicket:id="highPrio" class="notification">
+  <!-- <span wicket:id="highPrioCount">Inbox</span> -->
+  <span  wicket:id="highPrioCount" class="badge"></span>
+</a>
+                   
+                     </div>
+				<div>
+					<p wicket:id="repMsg" id="repMsg"></p>
+				</div>
+			</div>
+			<div wicket:id="yellowPanel" id="yellowPanel"></div>
+		</div>
+
+		<div id="pagecontent">
+
+			<div wicket:id="buttonPanel" id="buttonPanel"></div>
+			<div class="leftcolumn"></div>
+			<div class="rightcolumn"></div>
+			<div class="middlecolumn">
+				<div wicket:id="feedback" id="feedback"></div>
+				<!--  panel for the feedback messages -->
+				<div class="content">
+					<!--  panel for the whole content -->
+					<wicket:child>CONTENT</wicket:child>
+				</div>
+			</div>
+
+		</div>
+		<div class="footer"></div>
+
+	</div>
+	<div style="visibility: hidden;">
+		<div style="visibility: hidden;">
+			<wicket:fragment wicket:id="menuitemlist">
+				<a href="#"><span wicket:id="submenucaption"></span> </a>
+				<ul>
+					<li wicket:id="submenu"><div wicket:id="fragmentplaceholder"></div></li>
+				</ul>
+
+			</wicket:fragment>
+
+			<wicket:fragment wicket:id="menuitemlink">
+				<a href="b" wicket:id="menulink"><span wicket:id="menulinklabel"></span>
+				</a>
+			</wicket:fragment>
+		</div>
+	</div>
+	<div id="myModal" class="modal" style="display: none;">
+		<p>
+			<wicket:message key="tabChangeWithoutSaveMsg"></wicket:message>
+		</p>
+		<!-- Modal content -->
+		<div id="id_confrmdiv">
+			<a href="#" id="myModalOk"><button>Yes</button></a> <a href="#"
+				id="myModalCancle"><button>No</button></a>
+		</div>
+
+	</div>
+	
+	<script type="text/javascript">
+
+	$(document).ready(
+		function() {
+							var userinfo = $("#userinfo").html();
+							var usertimerOn = $("#usertimerOn").html();
+							if (usertimerOn == "J") {
+								setInterval(
+										function() {
+											var estTime = new Date();
+											var usertimezone = $(
+													"#usertimezone").html();
+											var currentDateTimeCentralTimeZone = new Date(
+													estTime
+															.toLocaleString(
+																	"en",
+																	{
+																		timeZone : usertimezone
+																	}));
+											var seconds = currentDateTimeCentralTimeZone
+													.getSeconds();
+											var minutes = currentDateTimeCentralTimeZone
+													.getMinutes();
+											var hours = currentDateTimeCentralTimeZone
+													.getHours();
+											var dd = currentDateTimeCentralTimeZone
+													.getDate();
+
+											var mm = currentDateTimeCentralTimeZone
+													.getMonth() + 1;
+											var yyyy = currentDateTimeCentralTimeZone
+													.getFullYear();
+											if (hours < 10) {
+												hours = "0" + hours;
+											}
+
+											if (minutes < 10) {
+												minutes = "0" + minutes;
+											}
+											if (seconds < 10) {
+												seconds = "0" + seconds;
+											}
+											if (dd < 10) {
+												dd = '0' + dd;
+											}
+											if (mm < 10) {
+												mm = '0' + mm;
+											}
+											//Add userinfo + date and time
+											var x3 = userinfo
+													+ '&nbsp;&nbsp;&nbsp;&#128197;&nbsp;<b>'
+													+ dd+ '.'+ mm+ '.'+ yyyy
+													+ '&nbsp;&nbsp;&nbsp;&#128337;&nbsp;'
+													+ hours + ':' + minutes+ ':' + seconds + '</b>'
+											$("#userinfo").html(x3);
+										}, 1000);
+							}
+
+						});
+	</script>
+</body>
+</html>

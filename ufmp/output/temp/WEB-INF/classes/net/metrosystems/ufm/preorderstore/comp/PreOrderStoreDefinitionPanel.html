@@ -1,0 +1,65 @@
+<wicket:panel>
+	<form wicket:id="form" name="form">
+		<div wicket:id="wmc">
+			<table class="ufmTable" id="storeDef">
+				<thead class="backgroundblue">
+					<tr>
+						<th colspan="2" style="text-align: center; padding-right: 6%;"><label
+							class="tableheaderlink"><span><wicket:message
+										key="preSalesDate" /></span></label></th>
+						<th><a href="" wicket:id="cwLnk" class="tableheaderlink"><span><wicket:message
+										key="precw" /></span></a></th>
+						<th colspan="2"><label class="tableheaderlink"><span><wicket:message
+										key="preStoreCapturing" /></span></label></th>
+						<th><a href="" wicket:id="cotLnk" class="tableheaderlink"><span><wicket:message
+										key="preCOT" /></span></a></th>
+						<th><a href="" wicket:id="descriptionLnk"  class="tableheaderlink"><span><wicket:message
+										key="preDescription" /></span></a></th>
+						<th><a href="" wicket:id="periodIdLnk" class="tableheaderlink"><span><wicket:message
+										key="preID" /></span></a></th>
+						<th><a href="" wicket:id="statusLnk" class="tableheaderlink"><span><wicket:message
+										key="preStatus" /></span></a></th>
+					    <th><a href="" wicket:id="commentLnk" class="tableheaderlink"><span><wicket:message
+										key="info" /></span></a></th>
+					</tr>
+					<tr>
+						<th><a href="" wicket:id="salesPeriodFromLnk" class="tableheaderlink"><span><wicket:message
+										key="prefrom" /></span></a></th>
+						<th><a href="" wicket:id="salesPeriodToLnk"
+							class="tableheaderlink"><span><wicket:message
+										key="preto" /></span></a></th>
+						<th></th>
+						<th><a href="" wicket:id="capturePeriodFromLnk" class="tableheaderlink"><span><wicket:message
+										key="prefrom" /></span></a></th>
+						<th><a href="" wicket:id="capturePeriodToLnk" class="tableheaderlink"><span><wicket:message
+										key="preto" /></span></a></th>
+
+						<th></th>
+						<th></th>
+						<th></th>
+						<th></th>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody wicket:id="storeList">
+					<tr wicket:id="wmc2">
+						<td class="rightAligned"><label wicket:id="salesPeriodFrom" /></td>
+						<td class="rightAligned"><label wicket:id="salesPeriodTo" /></td>
+						<td class="rightAligned"><span wicket:id="number"></span></td>
+						<td class="rightAligned"><label wicket:id="capturePeriodFrom" /></td>
+						<td class="rightAligned"><label wicket:id="capturePeriodTo" /></td>
+						<td class="rightAligned"><label wicket:id="cot" disabled /></td>
+						<td class="leftAligned"><span wicket:id="description"></span></td>
+						<td class="rightAligned"><a style="color:black;text-decoration: underline;"  href="#" wicket:id="callArtPanelLink"> <span wicket:id="id"></span></a></td>
+						<!-- <td class="rightAligned"><span wicket:id="id"></span></td> -->
+						<td class="leftAligned"><span wicket:id="store"></span></td>
+						<td class="leftAligned"><span wicket:id="comment"></span></td>
+					</tr>
+				</tbody>
+				<tfoot>
+					<td colspan="16"><div wicket:id="pager"></div></td>
+				</tfoot>
+			</table>
+		</div>
+	</form>
+</wicket:panel>

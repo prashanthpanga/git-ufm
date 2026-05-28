@@ -1,0 +1,40 @@
+<html>
+<body>
+	<wicket:panel>
+
+		<!-- Delivery Day Selection form -->
+		<div class="margin1em">
+			<form wicket:id="sqpform" name="form">
+				<div wicket:id="wmc">
+					<!-- Filter criteria selection -->
+
+					<table class="alignleft width85per valigncenter ufmTable"
+						cellpadding="10">
+						<!--	<tr class="height35">
+						<td><span>text box</span></td>
+						<td><span wicket:id="filterName12456"></span></td>
+					</tr>-->
+						<tr class="height35">
+							<!--<td><span>filte Name</span></td>-->
+							<td class="width40per"><span class="b"><wicket:message
+										key="filterName"></wicket:message></span></td>
+							<td><input wicket:id="filterName" class="width220px"></input>
+							</td>
+						</tr>
+					</table>
+
+					<table class="alignleft width85per valigncenter ufmTable"
+						cellpadding="10">
+						<tr class="height35">
+							<td class="width40per"><a wicket:id="ok" href="#"> <img
+									src="./img/icons/button_ok.png" /></a></td>
+							<td class="width40per"><a href="#" wicket:id="cancel"><img
+									src="./img/icons/button_cancel.png"></a></td>
+						</tr>
+					</table>
+				</div>
+			</form>
+		</div>
+	</wicket:panel>
+</body>
+</html>

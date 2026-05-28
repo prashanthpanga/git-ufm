@@ -1,0 +1,101 @@
+<html>
+<head>
+</head>
+<wicket:panel>
+<div class="tabPanelBody">
+	<form wicket:id="OrderReportsTabForm">
+		<div wicket:id="mainwmc">						
+      <table width="70%" CELLSPACING="20">
+        <tr>
+          <td> <input wicket:id="PrintForeignCorrency" value="Print Foreign Corrency" type="checkbox" name=cbPrintForeignCorrency> <span><wicket:message key="printForeignCurrency"/></span> &nbsp;&nbsp;&nbsp;
+               <input wicket:id="PriceOnOrders" value="Price On Orders"  type=checkbox name=cbPriceOnOrders> <span><wicket:message key="priceOnOrders"/></span> </td>
+          <td> <input wicket:id="TitlePrintOnLocaeAndEnglishLanguage" value="Title Print On Locae And English Language" type=checkbox name=cbTitlePrintOnLocaeAndEngishLang> <span><wicket:message key="titlePrintOnLocalAndEng"/></span> </td>  
+        </tr>
+      
+        <tr>                        
+          <td> <input wicket:id="ConsiderationOfSundayForLeadtimeCorrection" value="Consideration Of Sunday For Leadtime Correction" type="checkbox" name=cbConsiderationOfSundayForLeadTimeCorrection> <span><wicket:message key="consOfSunForLeadTimeCorr"/></span> </td>     
+          <td> <input wicket:id="PrintTotalOrderValue"  value="Print Total Order Value" type=checkbox name=cbPrintTotalOrderValue> <span><wicket:message key="printTotalOnOrderValue"/></span> </td>
+        </tr>
+			
+			  <tr>
+          <td> <span><wicket:message key="corrLeadTimeForBBXDOrder"/></span> <input wicket:id="CorrectionLeadTimeForBBXD"  class="txtRightAlign" style="WIDTH: 45px; size=11" name="tbCorrectionLeadtime"> </td>
+        </tr>
+             
+			  <tr>
+          <td> 
+            <span style="font-size: 10pt;"><wicket:message key="orderCommentField"/></span>
+            <textarea wicket:id="OrderCommentField" style="WIDTH: 294px; HEIGHT: 100px" rows="4" cols="25" name="taOrderCommentFieldrr"> </textarea> 
+          </td>
+		  
+		  <td> 
+            <span style="font-size: 10pt;"><wicket:message key="orderCommentFieldForForeign"/></span>
+            <textarea wicket:id="orderCommentFieldForForeign" style="WIDTH: 294px; HEIGHT: 100px" rows="4" cols="25" name="taorderCommentFieldForForeign"> </textarea> 
+          </td>
+          <td>
+            <span style="font-size: 10pt;"><wicket:message key="eMailLov"/></span> 
+            <textarea wicket:id="EmailLOV"          style="WIDTH: 294px; HEIGHT: 100px" rows="4" cols="25" name="taEmailLov"> </textarea>
+          </td>  
+        </tr>	 
+        <tr>
+          <td> 
+            <span id="orderComment" style="color: red; display: none;"><wicket:message key="orderCommentErrorMsg"/></span>
+          </td>
+		  
+		  <td> 
+            <span id="orderCommentForEng" style="color: red; display: none;"><wicket:message key="orderCommentErrorMsg"/></span>
+          </td>
+          <td>
+          </td>  
+        </tr>	       
+			</table>			
+		</div>
+		<script type="text/javascript">
+	$(document).ready(function(){textboxLengthCheck();});
+	function textboxLengthCheck() {
+		/* Order comment field in local */
+		var lines = 8;
+		var chars=1000;
+	    var linesUsed = $('#orderComment');
+    $('.orderCommentID').keypress(function(e) {
+        charcount=$(this).val().replace(/(\r\n|\n|\r)/g, '').length;
+        newLines = $(this).val().split('\n').length;
+       if((e.keyCode == 13 && newLines >= lines )|| (charcount>=chars)) {
+    	   if(e.keyCode==8){
+	    	   return true;
+	       }else{
+	    	   linesUsed.css('display', 'block');
+		        //linesUsed.text('Max Lines=8 & Max Characters=1000');
+		            return false;  
+	       }
+        }
+        else {
+        	linesUsed.css('display', 'none');
+        	//linesUsed.text('');
+        }
+    });
+    /* Order comment field in English */
+    var linesUsedForEng = $('#orderCommentForEng');
+    $('.orderCommentIDForEng').keypress(function(e) {
+        charcount=$(this).val().replace(/(\r\n|\n|\r)/g, '').length;
+        newLines = $(this).val().split('\n').length;
+       if((e.keyCode == 13 && newLines >= lines )|| (charcount>=chars)) {
+    	   if(e.keyCode==8){
+	    	   return true;
+	       }else{
+	    	   linesUsedForEng.css('display', 'block');
+		        //linesUsedForEng.text('Max Lines=8 & Max Characters=1000');
+		            return false;  
+	       }
+        }
+        else {
+        	linesUsedForEng.css('display', 'none');
+        	//linesUsedForEng.text('');
+        }
+    });
+	}
+	</script>
+	</form>
+</div>
+</wicket:panel>
+
+</html>

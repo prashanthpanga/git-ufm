@@ -1,0 +1,67 @@
+
+<wicket:panel>
+		
+<form wicket:id="asopForm">
+	<div wicket:id="Wmc">
+	
+		<table class="ufmTable" id="parentHeaderTable" >
+			<thead class="backgroundblue">																	  
+				  <tr>
+			      	<th class="rightAligned"><a href="" wicket:id="sortNoLnk" >
+			      		<span><wicket:message key="artInfo.sg"/></span></a></th>
+			      	<th class="rightAligned"><a href="" wicket:id="artNoLnk" >
+			      		<span><wicket:message key="artInfo.artNo"/></span></a></th>
+			       	<th><a href="" wicket:id="varNoLnk" >
+			       		<span><wicket:message key="artInfo.var"/></span></a></th> 
+			       	<th><a href="" wicket:id="bdleLnk" >
+			       		<span><wicket:message key="artInfo.bdle"/></span></a></th>
+			       	<th><a href="" wicket:id="subsysLnk" >
+			       		<span><wicket:message key="artInfo.subsys"/></span></a></th>
+					<th><a href="" wicket:id="artDescLnk">
+						<span><wicket:message key="artInfo.description" /></span></a></th>
+					<th><a href="" wicket:id="sortTextLnk">
+						<span><wicket:message key="artInfo.sortText" /></span></a></th>
+					<th><a href="" wicket:id="sizeTextLnk">
+						<span><wicket:message key="artInfo.sizeText" /></span></a></th>
+					<th><a href="" wicket:id="cbbLnk">
+						<span><wicket:message key="artInfo.cbb" /></span></a></th>
+			       	<th><a href="" wicket:id="asrtLnk" >
+			       		<span><wicket:message key="lAssortment"/></span></a></th>
+			       	<th><a href="" wicket:id="asrtValidLnk" >
+			       		<span style="white-space:nowrap;"><wicket:message key="lAssortmentValidity"/></span></a></th>
+			       	<th><a href="" wicket:id="OSLnk" >
+			       		<span><wicket:message key="lOrderSchema"/></span></a></th>
+			       	<th><a href="" wicket:id="OSValidLnk" >
+			       		<span><wicket:message key="lOSValidity"/></span></a></th>
+		     	</tr>								  
+			</thead>
+					
+			<tbody wicket:id="parentTable">
+				<tr wicket:id="RowWmc">
+	        		<td  class="width3em rightAligned"><span wicket:id="sortNo" class="digitspan "/></td>
+			        <td class="width3em rightAligned"><span wicket:id="artNr"/></td>
+			        <td class="width3em rightAligned"><span wicket:id="varNr"/></td>	
+			        <td class="width3em rightAligned"><span wicket:id="bdleNr"/></td>
+					<td class="width3em rightAligned"><span wicket:id="artSubSysNo"/></td>
+					<td class="width20em leftAligned"><span wicket:id="artDesc"/></td>
+					<td><span wicket:id="artSort"/></td>
+					<td><span wicket:id="artSize"/></td>
+					<td><span wicket:id="cbb"/></td>
+			        <td class="width10em leftAligned"><span wicket:id="assortName"/></td>	
+			        <td class="width16em"><span wicket:id="assortValidity"/></td>
+			        <td class="width14em"><span wicket:id="osGroup"/></td>
+			        <td class="width16em"><span wicket:id="osValidity"/></td>
+			      </tr>	
+			</tbody>
+			
+			<tfoot>
+				<td colspan="13"><div wicket:id="pager"></div></td>
+			</tfoot>
+	
+		</table>
+	</div>
+</form>
+
+</wicket:panel>
+
+

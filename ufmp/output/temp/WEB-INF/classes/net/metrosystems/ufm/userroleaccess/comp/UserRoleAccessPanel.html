@@ -1,0 +1,41 @@
+
+
+ <html>
+<body>
+	<wicket:head></wicket:head>
+	<wicket:panel>
+	 <div class="tabPanelBody">
+		<form wicket:id="UserRoleTapPanelForm">		
+		<div wicket:id="mainwmc">
+			<table class="ufmTable" id="userRoleList" style="width: auto;">
+				<thead class="backgroundblue">
+				<tr> <th><a href="" wicket:id="ScreenNameLnk" class="tableheaderlink"> <span><wicket:message key="screenName"/></span> </a></th>  
+ 				
+ 				<th wicket:id ="suphrv" rowspan="2"><div style="width:13em;"><span><input wicket:id="stgcheckbox" type="checkbox" /></span>
+ 				<span  wicket:id="PuarCheck" class="tableheaderlink"></span>
+ 				</div>
+ 				</th>
+             
+				</tr>
+				</thead>
+					
+					<tbody wicket:id="PUARTable" >
+					     <tr wicket:id="wmc">
+					     <td class=""><span wicket:id="screenName" /></td>
+					       <td wicket:id="puarvrv"><span><input wicket:id="usercheck" value="userList" type="checkbox" name=userList/></span></td>
+					     </tr>
+					    
+					     </tbody>
+					
+					<tfoot>
+				<td colspan="34"><div wicket:id="pager"></div></td>      
+			</tfoot>
+			</table>
+		</div>
+			<div wicket:id="modal"></div>
+</form>
+</div>
+	</wicket:panel>
+</body>
+</html>			   
+		    

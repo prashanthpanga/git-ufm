@@ -1,0 +1,64 @@
+<html>
+<head>
+</head>
+
+<wicket:panel>
+  <div class="tabPanelBody">
+		<form wicket:id="PAXDSuppTabForm">			
+			<div wicket:id="mainwmc">	
+			  <p align="left">&nbsp;</p>			
+		    <table class="ufmTable" width="70%" id="paxdsupptable">		
+		        
+		      <!-- <script type="text/javascript">
+			      $(function() {
+			        $("#paxdsupptable>tbody>tr").click(function() {
+			          $(".selected").removeClass("selected");
+			          $(this).addClass("selected");
+			           $(this).focus();
+			        });
+			      })
+			      $(function() {
+			                $("#paxdsupptable>tbody>tr").hover(function() {
+			                    $(this).addClass("highlight");
+			                    
+			                }, function() {
+			                    $(this).removeClass("highlight");
+			                });
+			            })
+			    </script> -->
+		    
+			    <thead>
+			      <tr>
+			      	<th><a href="" wicket:id="PaxdSuppNoLink" class="tableheaderlink"> <span><wicket:message key="supplierNo"/></span> </a></th>
+			       	<th><a href="" wicket:id="PaxdSuppNameLink" class="tableheaderlink"> <span><wicket:message key="supplierName"/></span> </a></th>
+			       	<th><a href="" wicket:id="DelButtonLink" class="tableheaderlink"> <span><wicket:message key="delete"/></span> </a></th>       
+			     	</tr>
+			    </thead>			   
+			    
+					<tbody wicket:id="PAXDSupplierTable">
+					     <tr wicket:id="wmc">
+					       <td><span wicket:id="PaxdSuppNo"/></td>
+					       <td><span wicket:id="PaxdSuppName"/></td>					       
+					       <td> 
+					         <a href="#" wicket:id="DelButton"><img src="./img/icons/rec_delete.png" /></a>  
+					       </td>
+					     </tr>		 
+					</tbody>
+					
+					<tfoot>
+				  	<td colspan="12"> <div wicket:id="pager"> </div></td>    
+			    </tfoot>			    
+		   	</table>
+		   	
+		   	<table class="ufmTable" width="70%">
+		   	  <tr>
+		   	    <!-- <td align="LEFT"> Number:&nbsp;&nbsp; <input wicket:id="TxtSuppNo" style="WIDTH: 80px" name="tbSuppNo"> </td> -->
+		   	    <td align="RIGHT"><a href="#" wicket:id="AddPAXDSupp"> <img src="./img/icons/edit_add.png" /> </a></td>  		   	     
+		   	  </tr>
+		   	</table>		   			   		          		   							  
+			</div>
+			<div wicket:id="modal"></div>
+		</form>
+	</div>
+	</wicket:panel>
+</html>

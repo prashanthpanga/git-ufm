@@ -1,0 +1,28 @@
+<wicket:panel>
+	<div class="togglepanel">
+		
+		<form wicket:id="mform">
+			<div wicket:id="wmc">
+				<table border="11" cellspacing="10" cellpadding="*" style="width: 100%; overflow: hidden">
+					<tr wicket:id="rows">
+						<td wicket:id="rowitems"><div wicket:id="togglecell"  class="toggleon">
+								<span wicket:id="caption" class="togglecaption">aa</span>
+							</div></td>
+					</tr>
+				</table>
+				<div>
+				<!-- <a href="" wicket:id="none"><wicket:link><img src="../images/none.png" alt="none" /></wicket:link></a>
+				<a href="" wicket:id="all"><wicket:link><img src="../images/all.png" alt="all"  /></wicket:link></a>
+				<a href="" wicket:id="viceversa"><wicket:link><img src="../images/viceversa.png" alt="viceversa" /></wicket:link></a> -->
+				<input type="image" wicket:id="none" src="../images/none.png"  class="linkasbutton" value="0" >
+                <input type="image" wicket:id="all" src="../images/all.png" class="linkasbutton" value="*" >
+                <input type="image" wicket:id="viceversa" src="../images/viceversa.png" class="linkasbutton" value="-1" >
+                <div style="float: right;  top: -1px; right: 5px; z-index: 9999; font-size: large; font-weight: bold;">
+                <input type="image" wicket:id="submit" src="../images/ok.png" class="linkasbutton" value="OK" > 
+                </div>
+                </div>
+				
+			</div>
+		</form>
+	</div>
+</wicket:panel>

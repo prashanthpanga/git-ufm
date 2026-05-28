@@ -1,0 +1,91 @@
+<html>
+<body>
+	<wicket:panel>
+		<div class="margin1em">
+			<form wicket:id="form" name="form">
+				<!-- puar and Assortment Selection -->
+				<table class="alignleft width98per valigncenter ufmTable" cellpadding="10">
+				<!-- artNR,subArt_nr,Supplier_nr -->
+				<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="searchartno"></wicket:message></span></td>
+						<td><input wicket:id="artNR" class="width220px"></input></td>
+					</tr>
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="lsubsysArtNr"></wicket:message></span></td>
+						<td><input wicket:id="subArt_nr" class="width220px"></input></td>
+					</tr>
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="dsdSupNo"></wicket:message></span></td>
+						<td><input wicket:id="Supplier_nr" class="width220px"></input></td>
+					</tr>
+				
+					
+					
+					
+				</table>
+				
+				
+				<table class="alignleft width98per valigncenter ufmTable">
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="lorderDayUntil"></wicket:message></span></td>
+						<td><input wicket:id="orderDayUntil"></input></td>
+					</tr>
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="lorderDayFrom"></wicket:message></span></td>
+						<td><input wicket:id="orderDayFrom"></input></td>
+					</tr>
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="lStOSDelDayFrom"></wicket:message></span></td>
+						<td><input wicket:id="delDayFrom"></input></td>
+					</tr>
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="lStOSDelDayUntil"></wicket:message></span></td>
+						<td><input wicket:id="delDayUntil"></input></td>
+					</tr>
+
+					<tr class="height35">
+						<td class="width35per"><span class="b"><wicket:message key="omDc"></wicket:message></span></td>
+						<td><select wicket:id="dc" class="width200px">
+								<option value="Peixe fresco-118" selected>Peixe fresco-118</option>
+								<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+								<option value="Plantas-119">Plantas-119</option>
+						</select></td>
+					</tr>
+				
+					
+
+					</table>
+					
+					<div wicket:id="stIdCompWmc"  class="OMFPDiv">
+
+					<span style="left: 2%;" class="b OMFPSpan"><wicket:message
+							key="omStId"></wicket:message></span> <input
+						style="left: 9%; width: 200px; vertical-align: middle;"
+						class="OMFPInput" wicket:id="storeID"></input> <a href="#"
+						 wicket:id="showStSearchBtn" style="left: 51%;" class="OMFPInput"><img
+						height="14" width="14" src="./img/icons/filter_sid.png" /></a> <a
+						style="left: 56%;" class="OMFPSpan" wicket:id="showStSearchLnk" ><span
+						 wicket:id="stIDLabel" style="font-weight: bold; color: black">
+							<b>several</b></span></a>
+					</div>
+					
+					<div class="floatleft" wicket:id="stViewCompWmc" > 
+						<span wicket:id="StSearchComp" > </span>
+					</div> 
+					
+				<br /> 
+				<table class="alignleft width98per valigncenter ufmTable">
+				
+					<tr>
+						<td class="width49per rightAligned"><a href="#" wicket:id="ok"> <img src="./img/icons/button_ok.png"/> </a></td>
+						<td><a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a></td>
+					</tr>
+					
+				</table>
+				<br/>
+				<br/>
+			</form>
+		</div>
+	</wicket:panel>
+</body>
+</html>

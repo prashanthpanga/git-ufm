@@ -1,0 +1,57 @@
+<wicket:panel>
+<form wicket:id="jobConfigForm">
+	<div wicket:id="mainwmc">
+	<span><h3><wicket:message key="jobConfigPanel_configTableHeader_jobPlanHeader"/></h3></span>
+    <table class="ufmTable width99per" id="configTable" > 
+      <thead class="backgroundblue">
+	     <tr>
+	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_reportnameLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_reportnameLnk"/></span></a></th>
+	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_runtimeLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_runtimeLnk"/></span></a></th>
+	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_mondayLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_mondayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_tuesdayLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_tuesdayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_wednesdayLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_wednesdayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_thursdayLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_thursdayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_fridayLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_fridayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_saturdayLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_saturdayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_sundayLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_sundayLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_emailToLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_emailToLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_emailCCLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_emailCCLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_dataAsAttachmentLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_dataAsAttachmentLnk"/></span></a></th>
+  	       <th><a href="" wicket:id="jobConfigPanel_configTableHeader_filenameLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_filenameLnk"/></span></a></th>
+		   <th><a href="" wicket:id="jobConfigPanel_configTableHeader_deleteJobLnk" class="tableheaderlink"><span><wicket:message key="jobConfigPanel_configTableHeader_deleteJobLnk"/></span></a></th>  	       
+	     </tr>
+	    </thead>
+		<tbody wicket:id="jobConfigList">	       
+			<tr wicket:id="wmc">   
+				<td><span wicket:id="reportname"/></td>
+				<td><input wicket:id="runtime" class="width50pxImp" type="text"/></td>  
+				<td><input wicket:id="monday" value="monday" type="checkbox" name=cbmonday/></td>
+				<td><input wicket:id="tuesday" value="tuesday" type="checkbox" name=cbtuesday/></td>
+				<td><input wicket:id="wednesday" value="wednesday" type="checkbox" name=cbwednesday/></td>
+				<td><input wicket:id="thursday" value="thursday" type="checkbox" name=cbthursday/></td>
+				<td><input wicket:id="friday" value="friday" type="checkbox" name=cbfriday/></td>
+				<td><input wicket:id="saturday" value="saturday" type="checkbox" name=cbsaturday/></td>
+				<td><input wicket:id="sunday" value="sunday" type="checkbox" name=cbsunday/></td>
+				<td><input wicket:id="emailTo" class="width220pxImp" type="text"/></td>
+				<td><input wicket:id="emailCC" class="width220pxImp" type="text"/></td>
+				<td><input wicket:id="dataAsAttachment" value="dataAsAttachment" type="checkbox" name=cbattachment/></td>
+				<td><input wicket:id="filename" class="width220pxImp" type="text"/></td>
+  				<td class="width3em"> 						         
+  	            	<a href="#" wicket:id="deletejob"><img src="./img/icons/rec_delete.png" /></a>  
+		       	</td> 
+			</tr>
+		</tbody>
+		<tfoot>
+			<td colspan="15"><div wicket:id="pager"></div></td>      
+		</tfoot>
+    </table>
+    <table class="ufmTable width99per">		   	  	   			   		
+	  <tr> 
+	    <td ALIGN="RIGHT"><a wicket:id="addJobConfig" href="#"><img src="./img/icons/edit_add.png" /> </a> </td>				    
+	  </tr>
+	</table>	
+    
+  </div>
+  <div wicket:id="modal"></div>
+</form>
+</wicket:panel>

@@ -1,0 +1,48 @@
+ <wicket:panel>
+<form wicket:id="multiSaArtListForm">
+	<div wicket:id="mainwmc" style="width:auto;height:auto;">
+		<table class="ufmTable" id ="pageList" name="artDcSuppList" >
+			<thead style="white-space: nowrap;">
+			    <th class="width4em"><a href="" wicket:id="artNoLnk" class=""><span><wicket:message key="artInfo.artNo"/></span></a></th>
+	       <th class=""><a href="" wicket:id="varnoLnk" class=""><span><wicket:message key="artInfo.var"/></span></a></th>
+	       <th class="width2em"><a href="" wicket:id="bundleNoLnk" class=""><span><wicket:message key="bundleNumberLnk"/></span></a></th>
+	       <th class=""><a href="" wicket:id="articleDescriptionLink" class=""><span><wicket:message key="artInfo.description"/></span></a></th>
+	       <th class=""><a href="" wicket:id="dcNumberLink" class=""><span><wicket:message key="dcNrLnk"/></span></a></th>
+	       <th><a href="" wicket:id="suppAssignPerCheckLnk" class="tableheaderlink"><span><wicket:message key="suppAssignPerCheck"/></span></a></th>
+	        <th wicket:id ="suphrv" rowspan="2"><div style="width:13em;"><a href="" wicket:id="supNoLnk" class="tableheaderlink"><span><wicket:message key="commSuppPercentage"/></span></a></div></th>
+             
+		              		        		        
+		      </thead>
+			<tbody wicket:id="artList">
+			<tr wicket:id="wmc">
+				<td class=""><span wicket:id="artnr"  /></td>
+		        <td class="" ><span wicket:id="varNr"  /></td>
+		        <td class="width6em"><span wicket:id="gebiNr"></span></td>
+				<td style="white-space: nowrap;"><span wicket:id="articleDescription"/></td>
+		    	<td class=""><span wicket:id="dcNo"></span></td>
+		    	<td class=" rightAligned imgcell no_wrap">
+		    	<a href="#" wicket:id="img_green_circle"><img src="./img/icons/green-traff.png" /></a>
+		    	<a href="#" wicket:id="img_green_circleWithZero"><img src="./img/icons/green-traff.png" /></a>
+			    <a href="#" wicket:id="img_red_circle"><img src="./img/icons/red-traff.png" /></a>
+			    <a href="#" wicket:id="img_yellow_circle"><img src="./img/icons/yellow-circle.png" /></a>  
+			       </td>
+			    
+			   <!--  <td class="imgcell" style="width:8em;">
+             				<div wicket:id="taffLight" class="width10px height10px floatleft paddingleft3pt"/>
+          					  <div style="clear:left;"></div>                                                  
+         			</td> -->
+			
+		    	<td  wicket:id ="suprv" class="width8em centerAligned"><span wicket:id="suppNameWmc"><span wicket:id="supNum" class="digitspan " style="padding-right:5px;float:left;">10</span></span><input wicket:id="supplierPercentage" maxlength="3" class="inputdefault width70px" style="float:right;" autofocus /></td>
+	           
+				
+			</tr>
+			
+			</tbody>
+			<tfoot>
+				<td colspan="34"><div wicket:id="pager"></div></td>      
+			</tfoot>
+		</table>
+		</div>
+		</form>
+		
+</wicket:panel>

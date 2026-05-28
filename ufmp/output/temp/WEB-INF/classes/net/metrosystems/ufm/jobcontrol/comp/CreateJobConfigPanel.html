@@ -1,0 +1,75 @@
+<html>
+<body>
+<wicket:panel>
+	<div style="margin: 1em">
+		<form wicket:id="createJobConfigForm" name="form">
+			<table>
+	        	<tr>
+	        		<td width="160px"><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_reportnameLnk"> </wicket:message></span></td>				
+	        		<td><select wicket:id="reportNameDropDown" class="width130px"></select></td>
+	      		</tr>
+	      		&nbsp;
+	        	<tr>
+	        		<td><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_runtimeLnk"> </wicket:message> </span></td>				
+	        		<td><input type="text" wicket:id="runtimeField" size="128" /></td>
+	      		</tr>
+	      		&nbsp;
+	        	<tr>
+	        		<td><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_emailToLnk"> </wicket:message> </span></td>				
+	        		<td><input wicket:id="emailTo" class="inputdefault width300px marginright1_6em" type="text"/></td>
+	      		</tr>
+	      		&nbsp;
+	        	<tr>
+	        		<td><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_emailCCLnk"> </wicket:message> </span></td>				
+	        		<td><input wicket:id="emailCC" class="inputdefault width300px marginright1_6em" type="text"/></td>
+	      		</tr>
+	      		&nbsp;
+	        	<tr>
+	        		<td><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_dataAsAttachmentLnk"> </wicket:message> </span></td>				
+	        		<td><input wicket:id="dataAsAttachment" value="dataAsAttachment" type="checkbox" name=cbattachment style="margin-left: 2px;"/></td>
+	      		</tr>
+	      		&nbsp;
+	        	<tr>
+	        		<td><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_filenameLnk"> </wicket:message> </span></td>				
+	        		<td><input wicket:id="filename" class="inputdefault width300px marginright1_6em" type="text"/></td>
+	      		</tr>
+	      		&nbsp;	      		
+		</table>
+		<table>
+	   		&nbsp;
+      		<tr>
+      			<td width="160px">&nbsp;</td>
+        		<td width="40px"><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_mondayLnk"></wicket:message></span></td>				
+        		<td width="40px"><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_tuesdayLnk"></wicket:message></span></td>
+        		<td width="40px"><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_wednesdayLnk"></wicket:message></span></td>	        			        		
+        		<td width="40px"><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_thursdayLnk"></wicket:message></span></td>
+        		<td width="40px"><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_fridayLnk"></wicket:message></span></td>
+        		<td width="40px"><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_saturdayLnk"></wicket:message></span></td>
+        		<td width="40px"><span class="b"> <wicket:message key="jobConfigPanel_configTableHeader_sundayLnk"></wicket:message></span></td>
+      		</tr>
+      		&nbsp;
+      		<tr>
+      			<td><span class="b"> <wicket:message key="createJobConfigPanel_plannedDays"> </wicket:message> </span></td>
+        		<td><input wicket:id="monday" value="monday" type="checkbox" name=cbmonday style="margin-left: 2px;"/></td>				
+        		<td><input wicket:id="tuesday" value="tuesday" type="checkbox" name=cbtuesday style="margin-left: 2px;"/></td>
+        		<td><input wicket:id="wednesday" value="wednesday" type="checkbox" name=cbwednesday style="margin-left: 2px;"/></td>
+        		<td><input wicket:id="thursday" value="thursday" type="checkbox" name=cbthursday style="margin-left: 2px;"/></td>
+        		<td><input wicket:id="friday" value="friday" type="checkbox" name=cbfriday style="margin-left: 2px;"/></td>
+        		<td><input wicket:id="saturday" value="saturday" type="checkbox" name=cbsaturday style="margin-left: 2px;"/></td>
+        		<td><input wicket:id="sunday" value="sunday" type="checkbox" name=cbsunday style="margin-left: 2px;"/></td>
+      		</tr>
+		</table>
+		<table width="98%">
+			<tr>
+				<td align="center">
+				<a href="#" wicket:id="ok"><img src="./img/icons/button_ok.png" ></a>
+	            &nbsp;&nbsp; 
+	            <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" ></a>
+				</td>
+			</tr>
+		</table>
+	</form>
+	</div>
+</wicket:panel>
+</body>
+</html>

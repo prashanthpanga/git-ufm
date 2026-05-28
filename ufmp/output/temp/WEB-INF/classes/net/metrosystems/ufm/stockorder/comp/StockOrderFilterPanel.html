@@ -1,0 +1,144 @@
+<html>
+	<body>
+		<wicket:panel>
+			<div class="margin1em" >				
+				<!-- Delivery Day Selection form -->
+				<form wicket:id="form" name="form">
+					<!-- puar and Assortment Selection -->
+						<div wicket:id="modals"></div>
+					<table class="alignleft width85per valigncenter ufmTable" cellpadding="10" >
+							<tr class="height50">
+								<td class="width40per"><span class="b"><wicket:message key="lStOSPuar"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="puar" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>	
+							
+							<tr class="height50">
+								<td class="width40per"><span class="b"><wicket:message key="lStOSAssortment"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="assrt-name" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>	
+
+							
+					</table>
+					
+					<!-- Filter criteria selection -->
+					<table  class="alignleft width85per valigncenter ufmTable" cellpadding="10">						
+
+					 <tr class="height35">
+		              <td class="width40per"><span class="b"><wicket:message key="lStOSDCList"></wicket:message></span></td>
+		              <td>  
+		               <select wicket:id="dcList" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >42200</option>
+  				    			 	<option value="Bacalhau seco-120">42100</option>
+								  </select>
+		               </td>
+		            </tr>
+
+
+						<!-- Disabled the order day in the UI as the New mode does not need the order day search --> 
+
+						<tr class="height35">
+							<td class="width40per"><span class="b"><wicket:message key="lStOSDelDayFrom"></wicket:message></span></td>
+						 	<td>  <input wicket:id="delDayFrom"></input> </td>
+						</tr>
+
+						<tr class="height35">
+							<td class="width40per"><span class="b"><wicket:message key="lStOSDelDayUntil"></wicket:message></span></td>
+						 	<td>  <input wicket:id="delDayUntil"></input> </td>
+						</tr>
+
+						<tr  class="height35" > 
+								<!--  <td><input type="checkbox" wicket:id="checkAll"> <span class="b"><wicket:message key="lStOSCheckAll"></wicket:message></span> </input> </td>  -->
+								<!-- <td width="0%"></td>  -->
+								<td colspan="2" class="width100per" wicket:id="daywmc">
+									<span class="b"><wicket:message key="lStOSMon"></wicket:message></span> <input type="checkbox" wicket:id="mon"/>   
+									<span class="b"><wicket:message key="lStOSTue"></wicket:message></span> <input type="checkbox" wicket:id="tue"/> 
+									<span class="b"><wicket:message key="lStOSWed"></wicket:message></span> <input type="checkbox" wicket:id="wed"/>   
+									<span class="b"><wicket:message key="lStOSThu"></wicket:message></span> <input type="checkbox" wicket:id="thu"/>   
+									<span class="b"><wicket:message key="lStOSFri"></wicket:message></span> <input type="checkbox" wicket:id="fri"/>   
+									<span class="b"><wicket:message key="lStOSSat"></wicket:message></span> <input type="checkbox" wicket:id="sat"/>   
+									<span class="b"><wicket:message key="lStOSSun"></wicket:message></span> <input type="checkbox" wicket:id="sun"/>
+									
+								</td>
+     				    </tr>
+					</table>
+					<table  class="alignleft width85per valigncenter ufmTable" cellpadding="10">
+					   <tr  class="height35" > 
+					    <td colspan="2" class="width100per" wicket:id="daywmcsale">
+					       <span class="b"><wicket:message key="lStOSSalesInfo"></wicket:message></span> <input type="checkbox" wicket:id="SalesInfo"/>
+					    </td>
+					   </tr>
+					</table>
+
+          <!-- Additional filter criteria selection -->
+          <table  class="alignleft width85per valigncenter ufmTable" cellpadding="10">            
+          
+           <tr class="height35">
+		       <td class="width40per"><span class="b"><wicket:message key="lStOSSupplier"></wicket:message></span></td>
+		       <td>  <input wicket:id="suppNr" class="width220px"></input> </td>
+		   </tr>
+
+		    <tr class="height35">
+		      <td class="width40per"><span class="b"><wicket:message key="lStOSSupplierName"></wicket:message></span></td>
+		      <td>  <input wicket:id="suppName" class="width220px"></input> </td>
+		    </tr>          
+          
+          
+            <tr class="height35">
+              <td class="width40per"><span class="b"><wicket:message key="lStOSSgNr"></wicket:message></span></td>
+              <td>  <input wicket:id="sgNr" class="width220px"></input> </td>
+            </tr>
+            
+            <tr class="height35">
+              <td class="width40per"><span class="b"><wicket:message key="lStOSArtNr"></wicket:message></span></td>
+              <td>  <input wicket:id="artNr" class="width220px"></input> </td>
+            </tr>
+            
+            <tr class="height35">
+              <td class="width40per"><span class="b"><wicket:message key="lStOSSubsysNr"></wicket:message></span></td>
+              <td>  <input wicket:id="subsysNr" class="width220px"></input> </td>
+            </tr>
+            
+            <tr class="height35">
+              <td class="width40per"><span class="b"><wicket:message key="lStOSArtDesc"></wicket:message></span></td>
+              <td>  <input wicket:id="artDesc" class="width220px"></input> </td>
+            </tr>
+           <tr class="height35">
+		       <td class="width40per"><span class="b"><wicket:message key="lStOSMerchGrp"></wicket:message></span></td>
+		       <td>  <input wicket:id="merchGrp" class="width220px"></input> </td>
+		   </tr>   
+            <tr class="height35">
+              <td class="width40per"><span class="b"><wicket:message key="lStOSRemQty"></wicket:message></span></td>
+              <td><select wicket:id="remStockCriteria" class="width50px"></select></td>
+            </tr>                               
+
+
+          </table>					
+										
+
+
+
+					
+          <!--  <table align="left" width="85%" valign="center" cellpadding="0"> <tr> <td style="color:white">.</td> </tr> </table> -->
+					<table class="alignleft width85per valigncenter ufmTable">
+            <tr>
+              <td class="width49per rightAligned"> <a wicket:id="ok" href="#"><img src="./img/icons/button_ok.png"/></a></td> 
+              <td> <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png"/></a></td>
+            </tr>
+          </table>					 
+				</form>
+			</div>
+		</wicket:panel>
+	</body>
+</html>

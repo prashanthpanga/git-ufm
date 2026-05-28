@@ -5,6 +5,7 @@
     <groupId>de.mgi.mms</groupId>
     <artifactId>components</artifactId>
     <version>15</version>
+    <relativePath>components/pom.xml</relativePath>
   </parent>
   <groupId>de.mgi.mms.ufm2</groupId>
   <artifactId>ufm2</artifactId>

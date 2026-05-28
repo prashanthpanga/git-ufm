@@ -1,0 +1,18 @@
+#-------------------------------------------------------------------------------
+# List of include files that are part of delivery 
+# whether they have been changed or not
+#-------------------------------------------------------------------------------
+#
+db/wws_dummy.sql
+db/validate_obj.sql
+db/start_for_wws.sql
+db/sh_invalid_obj.sql
+db/param_undefine.sql
+db/set_path.sql
+
+#
+#-------------------------------------------------------------------------------
+# If you need to include multiple files or folders then see
+# L:\ant\template\lists\example_patterns.doc
+#-------------------------------------------------------------------------------
+#

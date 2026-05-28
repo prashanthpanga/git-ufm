@@ -1,0 +1,49 @@
+<html>
+<head>
+</head>
+
+<wicket:panel>
+  <div class="tabPanelBody">
+		<form wicket:id="SuppTabForm">			
+			<div wicket:id="mainwmc">	
+			  <p align="left">&nbsp;</p>			
+		    <table class="ufmTable" width="70%" id="supptable">		
+		        
+		     
+			    <thead>
+			      <tr>
+			      	<th><a href="" wicket:id="PuarNoLink" class="tableheaderlink"> <span><wicket:message key="puar"/></span> </a></th>
+			      	<th><a href="" wicket:id="SuppNoLink" class="tableheaderlink"> <span><wicket:message key="supplierNo"/></span> </a></th>
+			       	<th><a href="" wicket:id="SuppNameLink" class="tableheaderlink"> <span><wicket:message key="supplierName"/></span> </a></th>
+			        <th><a href="" wicket:id="DelButtonLink" class="tableheaderlink"> <span><wicket:message key="delete"/></span> </a></th>       
+			     	</tr>
+			    </thead>			   
+			    
+					<tbody wicket:id="SupplierTable">
+					     <tr wicket:id="wmc">
+					     	<td><span wicket:id="WhitelistPuarNo"/></td>
+					       <td><span wicket:id="WhitelistSuppNo"/></td>
+					       <td><span wicket:id="WhitelistSuppName"/></td>	
+					       <td> 
+					         <a href="#" wicket:id="DelButton"><img src="./img/icons/rec_delete.png" /></a>  
+					       </td>
+					     </tr>		 
+					</tbody>
+					
+					<tfoot>
+				  	<td colspan="13"> <div wicket:id="pager"> </div></td>    
+			    </tfoot>			    
+		   	</table>
+		   	
+		   	<table class="ufmTable" width="70%">
+		   	  <tr>
+		   	    <!-- <td align="LEFT"> Number:&nbsp;&nbsp; <input wicket:id="TxtSuppNo" style="WIDTH: 80px" name="tbSuppNo"> </td> -->
+		   	    <td align="RIGHT"><a href="#" wicket:id="AddWhiteListSupp"> <img src="./img/icons/edit_add.png" /> </a></td>  		   	     
+		   	  </tr>
+		   	</table>		   			   		          		   							  
+			</div>
+			<div wicket:id="modal"></div>
+		</form>
+	</div>
+	</wicket:panel>
+</html>

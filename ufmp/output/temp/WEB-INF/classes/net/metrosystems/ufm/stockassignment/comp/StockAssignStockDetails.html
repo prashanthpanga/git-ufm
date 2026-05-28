@@ -1,0 +1,115 @@
+<html>
+	<head>
+	</head>
+	<wicket:panel>
+		<div class="margin1em">
+			<form wicket:id="SasdForm" name="form">	
+			  <div wicket:id="sasdmainwmc">				    			   
+			    <span wicket:id="SASDCaption" class="ufmTableCaption captionfond"><b>test</b></span>   
+          <br/><br/><br/> 	
+			    <table class="ufmTable width100per" id="sasdtbl">		    
+			      <script type="text/javascript">
+		           $(function() {
+		             $("#sasdtbl>tbody>tr").click(function() {
+		               $(".selected").removeClass("selected");
+		               $(this).addClass("selected");
+		                $(this).focus();
+		             });
+		           })
+		           $(function() {
+		             $("#sasdtbl>tbody>tr").hover(function() {
+		                 $(this).addClass("highlight");
+		                 
+		             }, function() {
+		                 $(this).removeClass("highlight");
+		             });
+		           })
+		        </script>
+				     
+				    <thead class="backgroundblue">
+				      <tr>
+				        <th><a href="" wicket:id="SelectLink" class="tableheaderlink"> <span><wicket:message key="SASelect"/></span> </a></th>
+				         
+				      	<th class="rightAligned"><a href="" wicket:id="OrderNoLink" class="tableheaderlink"> <span><wicket:message key="SAOrderNo"/></span> </a></th>
+				       	<th class="rightAligned"><a href="" wicket:id="DeliveryDayLink" class="tableheaderlink"> <span><wicket:message key="SADeliveryDay"/></span> </a></th>
+				       	<th><a href="" wicket:id="SuppNameLink" class="tableheaderlink"> <span><wicket:message key="SASuppName"/></span> </a></th>
+				       	<th class="rightAligned"><a href="" wicket:id="SuppNoLink" class="tableheaderlink"> <span><wicket:message key="SASuppNo"/></span> </a></th>
+				       	
+				       	<th class="rightAligned"><a href="" wicket:id="OrderQuantityLink" class="tableheaderlink"> <span><wicket:message key="SAOrderQuantity"/></span> </a></th>
+		            <th class="rightAligned"><a href="" wicket:id="UfmPriceLink" class="tableheaderlink"> <span><wicket:message key="SAUfmPrice"/></span> </a></th>
+		            <th class="rightAligned"><a href="" wicket:id="PhysicalStockLink" class="tableheaderlink"> <span><wicket:message key="SAGRQty"/></span> </a></th>
+					<!--/*QC 21471*/
+		            <th class="rightAligned"><a href="" wicket:id="OpenStockLink" class="tableheaderlink"> <span><wicket:message key="SAOpenStock"/></span> </a></th>
+		             -->
+					 
+		            <th class="rightAligned"><a href="" wicket:id="AssignedStockLink" class="tableheaderlink"> <span><wicket:message key="SAAssignedStock"/></span> </a></th>
+		            <th class="rightAligned"><a href="" wicket:id="RemainQuantityLink" class="tableheaderlink"> <span><wicket:message key="SARemainQuantity"/></span> </a></th>
+		            <th class="rightAligned"><a href="" wicket:id="UfmStockLink" class="tableheaderlink"> <span><wicket:message key="ufmStock"/></span> </a></th> 				       	       
+				     	</tr>
+				    </thead>			   
+				    
+						<tbody wicket:id="SASDTable">
+					     <tr wicket:id="wmc">
+					       <td> <input wicket:id="Select" value="Active" type="checkbox" name=cbIsSelect> </td>					     
+					       <td class=" rightAligned imgcell minwidth9em">                                              
+			             	<div >   
+			         		<a href="" wicket:id="omStockLink" class="black textdecoul2">
+				         		<span wicket:id="OrderNo" class="ul digitspan "/>
+				        	</a>  
+				        	</div>                                                                    
+		             		</td>
+					       <td class="rightAligned"> <span wicket:id="DeliveryDay"> </span></td>
+					       <td> <span wicket:id="SuppName"> </span></td>
+					       <td class="rightAligned"> <span wicket:id="SuppNo"> </span></td>
+					       <td class="rightAligned"> <span wicket:id="OrderQuantity"> </span></td>
+					       <td class="rightAligned"> <span wicket:id="UfmPrice"> </span></td>
+					       <td class="rightAligned"> <span wicket:id="PhysicalStock"> </span></td>
+						   <!--/*QC 21471*/
+					       <td class="rightAligned"> <span wicket:id="OpenStock"> </span></td>			       
+						   -->
+					       <td class="rightAligned"> <span wicket:id="AssignedStock"> </span></td>
+					       <td class="rightAligned"> <span wicket:id="RemainQuantity"> </span></td>	
+					       <td class="rightAligned"> <span wicket:id="UfmStock"> </span></td> 				       						       					     					    
+					     </tr>					     
+						</tbody>	
+						
+						<tfoot>
+						  <tr>
+                <td> </td> <td> </td> <td> </td> <td> </td> <td> </td>               
+                <td> </td> <td> </td> <td> </td> <td> </td> 
+                <td> </td>   <td> </td>                                  
+              </tr>						
+              <tr>
+                <td class="rightAligned"> <span wicket:id="SelectSum"> </span></td>                 
+                <td class="rightAligned"> <span wicket:id="OrderNoSum"> </span></td>
+                <td class="rightAligned"> <span wicket:id="DeliveryDaySum"> </span></td>
+                <td class="rightAligned"> <span wicket:id="SuppNameSum"> </span></td>
+                
+                <!--   <td> <span wicket:id="SuppNoSum"> </span></td> -->
+                
+                <td class="rightAligned"><b>&#8721</b></td>                
+                <td class="rightAligned"> <span wicket:id="OrderQuantitySum"> </span></td>
+                <td class="rightAligned"> <span wicket:id="UfmPriceSum"> </span></td>
+                <td class="rightAligned"> <span wicket:id="PhysicalStockSum"> </span></td>
+				<!--/*QC 21471*/
+                <td class="rightAligned"> <span wicket:id="OpenStockSum"> </span></td>                 
+				-->
+                <td class="rightAligned"> <span wicket:id="AssignedStockSum"> </span></td>
+                <td class="rightAligned"> <span wicket:id="RemainQuantitySum"> </span></td>  
+                <td class="rightAligned"> <span wicket:id="UfmStockSum"> </span></td>                     
+              </tr>
+            </tfoot>							   
+			   	</table>			   	
+		   	</div>
+		   	
+		   	<table class="ufmTable width100per">
+          <tr class="centerAligned">                        
+            <td class="centerAligned"> 
+             <a href="#" wicket:id="ok"><img src="./img/icons/button_ok.png" /></a> &nbsp;&nbsp; 
+             <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" /></a>             </td>
+          </tr>       
+        </table>		   			   			   		   
+	   	</form>		   			   			   																		   	
+		</div>
+	</wicket:panel>
+</html>

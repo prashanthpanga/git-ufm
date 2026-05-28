@@ -1,0 +1,34 @@
+<wicket:panel>
+		<table class="StOsArticleTable width56em ufmSTOSTable margintop0_5em" name="articleDescription">
+			<thead class="backgroundblue ">
+			    <th class="height34px"><span class="tableheaderlink "><wicket:message key="lStOSSortGrp"/></span></th>
+		        <th class="height34px"><span class="tableheaderlink "><wicket:message key="lStOSArtNr"/></span></th>
+		        <th class="rightAligned height34px"><span class="tableheaderlink"><wicket:message key="lStOSVarNr"/></span></th>
+		        <th class="rightAligned height34px"><span class="tableheaderlink"><wicket:message key="lStOSGebiNr"/></span></th>
+		        <th class="rightAligned height34px"><span class="tableheaderlink"><wicket:message key="lStOSSubSysNr"/></span></th>
+		        <th class="rightAligned height34px"><span class="tableheaderlink"><wicket:message key="lMerchGrp"/></span></th>	      		        		        
+		       <!--   <th><span class="tableheaderlink"><wicket:message key="lStOSArtDesc"/></span></th>
+		        <th><span class="tableheaderlink"><wicket:message key="lStOSSortText"/></span></th>
+		        <th><span class="tableheaderlink"><wicket:message key="lStOSSizeText"/></span></th>	-->
+				<th class="height34px" style="text-align:right"><span class="tableheaderlink"><wicket:message key="lStOSCbb"/></span></th>
+		        <th class="height34px"><span class="tableheaderlink "><wicket:message key="lStOSIsKg"/></span></th>
+			</thead>
+			<tbody>
+			<tr>
+				<td class="rightAligned width5em"><span wicket:id="sortGrp"></span></td>
+				<td class="rightAligned width5em fontbold"><span wicket:id="artNr"></span></td>
+				<td class="rightAligned width6em"><span wicket:id="varNr"></span></td>
+				<td class="rightAligned width6em"><span wicket:id="gebiNr"></span></td>
+				<td class="rightAligned width10em"><span wicket:id="subSysNr"></span></td>
+				<td class="rightAligned width10em"><span wicket:id="merchGrp"></span></td>
+				<td class="rightAligned width3em"><span wicket:id="cbb"></span></td>
+				<td><input wicket:id="isKg" type="checkbox" disabled ></td>
+			</tr>
+			<tr>
+				<td class="fontbold" colspan="4"><div title="" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" wicket:id="artDesc"></div></td>
+				<td class="fontbold" colspan="2"><div title="Sort Text"  wicket:id="sortText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div></td>
+				<td><div title="Size Text" class="width5em" wicket:id="sizeText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div></td>
+			</tr>
+			</tbody>
+		</table>
+</wicket:panel>

@@ -1,0 +1,121 @@
+<html>
+<wicket:extend>
+ <div align="left">
+<form  wicket:id="form"  name="form">
+<table  class="alignleft width50per valigncenter ufmTable" cellpadding="10">
+
+
+<tr class="height35">
+		              <td class="width40per"><span class="b"><wicket:message key="lEKSG"></wicket:message></span></td>
+		              <td>  
+		               <select wicket:id="puarList" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >42200</option>
+  				    			 	<option value="Bacalhau seco-120">42100</option>
+								  </select>
+		               </td>
+		               
+							
+</tr>
+<tr>
+
+<td  colspan="2"  ><span class="b"><wicket:message key="To"></wicket:message></span>  &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; 
+ <input  wicket:id="buyerscheck"  type="checkbox" /> <span class="b"><wicket:message key="buyers"></wicket:message></span>&nbsp; &nbsp;
+<input  wicket:id="storescheck"    type="checkbox"/>
+<span class="b"><wicket:message key="stores"></wicket:message></span> &nbsp; &nbsp;
+ 
+</td>
+</tr>
+
+
+</table>
+
+
+<div   style="border:2px ridge #fcc51d;width:50%; border-radius: 5px;" wicket:id="stIdCompWmc" >
+					&nbsp;&nbsp;	<span  class="b"  ><wicket:message key="storeId"></wicket:message></span>  &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;  &nbsp; &nbsp; &nbsp; &nbsp;  &nbsp; &nbsp;  
+				 	  <input  style="left:30%;width:110px;vertical-align: middle;" wicket:id="storeID"></input>
+				 	  <a href="#" style="left:51%;" wicket:id="showStSearchBtn" ><img height="14" width="14" src="./img/icons/filter_sid.png" /></a>   
+				 	  <a style="left:56%;"    wicket:id="showStSearchLnk"><span   wicket:id="stIDLabel" style="font-weight: bold; color:black"  > <b>Several</b></span></a>    
+					</div>
+					
+				<div style="width:70%" class="floatleft" wicket:id="stViewCompWmc" > 
+						<span wicket:id="StSearchComp" > </span>
+					</div>
+
+<table  class="alignleft width50per valigncenter ufmTable" cellpadding="10">
+<tr>
+
+<td> <span class="b"><wicket:message key="priority"></wicket:message></span></td> 
+		               <td colspan="2" ><div  wicket:id="priorityRadioGrp">
+		                <label><img
+								src="./img/icons/green-traff.png" width="12" height="12" /><input  wicket:id="priorityRadioBtnLow" type="radio" /><span><wicket:message key="low"></wicket:message></span></label>		
+                          <label ><img
+								src="./img/icons/yellow-circle.png" width="12" height="12" /><input  wicket:id="priorityRadioBtnMedium" type="radio" /><span><wicket:message key="medium"></wicket:message></span></label>
+                         <label ><img
+								src="./img/icons/red-traff.png" width="12" height="12" /><input  wicket:id="priorityRadioBtnHigh"   type="radio" /><span><wicket:message key="high"></wicket:message></span></label>
+                         </div>
+                              </td></tr>
+                              
+
+
+
+
+<tr> 
+
+<td class="width40per"><span class="b"><wicket:message key="relevantuntil"></wicket:message></span></td>
+						 	<td>  <input  wicket:id="relevantUntil"  type="text"></input> </td>
+		            </tr>
+</table>
+
+<table  class="alignleft width50per valigncenter ufmTable" cellpadding="10">
+<tr>	<td><span class="b"><wicket:message key="headLine"></wicket:message></span></td><td> <input style="width:375px;" wicket:id="headLine" type="text"></input></td>
+</tr>
+
+
+<tr>	<td><span class="b"><wicket:message key="message"></wicket:message></span></td><td> <textarea wicket:id="message"   rows="4" cols="50"></textarea></td>
+</tr>
+
+</table >
+<table class="alignleft width50per valigncenter ufmTable" cellpadding="10">
+            <tr>
+              <td class="width49per rightAligned"> <a wicket:id="ok" href="#"><img src="./img/icons/button_ok.png"/></a></td> 
+              <td> <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png"/></a></td>
+            </tr>
+          </table>	
+
+
+<div wicket:id="recentPanel">
+<!-- <table  class="alignleft width70per valigncenter ufmTable" cellpadding="10">
+
+ 
+<thead style="background-color: white; color: black;">
+
+<tr>
+<th colspan="3"><span class="b"> Most Recent Send Messages</span></th>
+</tr>
+<tr>
+<th><a href="" wicket:id="dateLnk"><span>Date</span></a></th>
+<th><a href="" wicket:id="priorityLnk"><span>Priority</span></a></th>
+<th><a href="" wicket:id="headLineLnk"><span>HeadLine</span></a></th>
+</tr>
+</thead>
+<tbody  wicket:id="msg" >
+<tr wicket:id="mwmc">
+<td><span wicket:id="mdate">HeadLine</span></td>
+<td><span wicket:id="mpriority">HeadLine</span></td>
+<td><span wicket:id="mheadLine">HeadLine</span></td>
+</tr>
+</tbody>
+
+
+</table> -->
+</div>
+	
+          
+          
+         
+
+</form>
+</div>
+
+</wicket:extend>
+</html>

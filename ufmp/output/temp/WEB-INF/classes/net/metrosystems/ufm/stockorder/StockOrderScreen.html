@@ -1,0 +1,45 @@
+<html>
+<wicket:extend>
+	<script type="text/javascript">
+	$(document).ready(function(){
+		$(window).scroll(function() {
+			$('.fixrowcaption').css({
+				'left' : $(this).scrollLeft() + 30			
+			});
+		});
+		$('body').on('focus', '.inputdefault',  function(){					
+			/*var pos = $(this).offset();
+			var top = pos.top;
+			var left = pos.left;			
+			if(left<550) {
+				$(window).scrollLeft(0);
+			}*/
+			var domob = $(this);
+			var loff = domob.offset().left;
+			var xscrolloff = self.pageXOffset;
+			var left = loff - xscrolloff;
+			var off = Math.max((loff - 660),1);
+			 
+			//alert(loff+'###'+ xscrolloff +'###'+ left+'###'+ off	);
+			console.log(loff);
+			console.log(xscrolloff);
+			console.log(left);
+			console.log(off);
+			// comment the following if statement will cause that the current selection 
+			// will always be placed with constant distance to the left right
+			if( left < 530 ){						
+				// using easeOutExpo works, but needs gooood Client hardware - which we can NOT asume :-(
+				$("html,body").animate({"scrollLeft": off }, 30);//, "easeOutExpo" );
+			}
+		}); 
+	});
+	</script>
+	<img wicket:id="empty" />
+	<div wicket:id="stoprvwmc">
+		<wicket:container wicket:id="stoprv"></wicket:container>
+	</div>
+	<div class="footerspace"></div>
+</wicket:extend>
+</html>
+
+

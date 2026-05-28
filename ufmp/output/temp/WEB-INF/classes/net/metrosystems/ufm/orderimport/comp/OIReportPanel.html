@@ -1,0 +1,71 @@
+<html>
+
+<body>
+<wicket:extend>
+
+
+<div wicket:id="mainwmc" id="mainwmc">
+
+<br>
+
+
+<a data-tooltip="Download CSV" class="tooltipClass" href="#" wicket:id="ExportCSV"><img src="./img/icons/csv_icon.gif" width="25" height="25"/>
+</a> 
+
+<br>
+
+<b><wicket:message key="lStOIReportCurrentDay"/> <span wicket:id = "lblsysdate"></span> </b>
+
+<br>
+<br>
+
+<b><wicket:message key="lStOIReportExecID"/> <span wicket:id = "lblExecId"></span> </b>
+
+<br>
+<br>
+
+		<table class="width50per ufmTable" border="1">
+		
+			<thead>
+			
+				<th><a href="" wicket:id="ProcessTypeLink" class="tableheaderlink"> <span><wicket:message key="lStOIReportProcessType"/></span> </a></th>
+			    <th><a href="" wicket:id="ArtNrLink" class="tableheaderlink"> <span><wicket:message key="lStOIReportArtNr"/></span> </a></th>
+			    <th><a href="" wicket:id="VarNrLink" class="tableheaderlink"> <span><wicket:message key="lStOIReportVarNr"/></span> </a></th>
+			    <th><a href="" wicket:id="GebiNrLink" class="tableheaderlink"> <span><wicket:message key="lStOIReportGebiNr"/></span> </a></th>
+			    <th><a href="" wicket:id="ArtDescLink" class="tableheaderlink"> <span><wicket:message key="lStOIReportArtDesc"/></span> </a></th>
+			    <th><a href="" wicket:id="StrLink" class="tableheaderlink"> <span><wicket:message key="lStOIReportSID"/></span> </a></th>
+			    <th><a href="" wicket:id="DelDayLink" class="tableheaderlink"> <span><wicket:message key="lStOIReportDelDay"/></span> </a></th>
+			    <th><a href="" wicket:id="SuplrNrLink" class="tableheaderlink"> <span><wicket:message key="lStOIReportSuplrNr"/></span> </a></th>
+			    <th><a href="" wicket:id="DCNrLink" class="tableheaderlink"> <span><wicket:message key="lStOIReportDCNr"/></span> </a></th>
+			    <th><a href="" wicket:id="ErrorCodeLink" class="tableheaderlink"> <span><wicket:message key="lStOIReportErrorCode"/></span> </a></th>
+			    <th><a href="" wicket:id="ErrorDescLink" class="tableheaderlink"> <span><wicket:message key="lStOIReportErrorDesc"/></span> </a></th>
+		       
+			</thead>
+			
+			<tbody wicket:id="reportRV">
+		
+		
+			<tr >
+					<td><span wicket:id="processType"></span></td>
+					<td><span wicket:id="artNr"></span></td>
+					<td><span wicket:id="varNr"></span></td>
+					<td><span wicket:id="gebiNr"></span></td>
+					<td class="width16em no_wrap"><span wicket:id="artDesc"></span></td>
+					<td><span wicket:id="strHierLfd"></span></td>
+					<td><span wicket:id="delDay"></span></td>
+					<td><span wicket:id="suplrNr"></span></td>
+					<td><span wicket:id="dcNr"></span></td>
+					<td><span wicket:id="errorCode"></span></td>
+					<td class="width16em no_wrap"><span wicket:id="errorDesc"></span></td>
+					
+			</tr>
+				
+				</tbody>
+		</table>
+		
+</div>		
+
+</wicket:extend>
+
+</body>
+</html>   

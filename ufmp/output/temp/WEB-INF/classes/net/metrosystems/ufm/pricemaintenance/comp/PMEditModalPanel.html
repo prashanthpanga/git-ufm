@@ -1,0 +1,35 @@
+<html>
+<body>
+<wicket:panel>
+  <div style="margin: 1em">
+    <form wicket:id="EditModalForm" name="form">
+      <table class="alignleft width98per valigncenter ufmTable" cellpadding="10">
+      
+       <tr class="height35">
+          <td class="width35per"> <span class="b"> <wicket:message key="ModalBUBP"> </wicket:message> </span></td>
+          <td> <input type="text" wicket:id="editBUBP" /> </td>
+        </tr>
+        
+        <tr class="height35">
+          <td class="width35per"> <span class="b"> <wicket:message key="ModalValidFrom"> </wicket:message> </span></td>
+          <td> <input type="text" wicket:id="validFrom" /> </td>
+        </tr>
+        
+        <tr class="height35">
+          <td class="width35per"> <span class="b"> <wicket:message key="ModalValidTill"> </wicket:message> </span></td>
+          <td> <input type="text" wicket:id="validTill" /> </td>
+        </tr>
+      </table>
+      <br/> 
+              
+      <table class="alignleft width98per valigncenter ufmTable"> 
+        <tr>
+          <td class="width49per rightAligned"><a href="#" wicket:id="ok"> <img src="./img/icons/button_ok.png"/> </a> </td>
+          <td><a href="#" wicket:id="cancel"> <img src="./img/icons/button_cancel.png"></a></td>
+        </tr>
+      </table>
+    </form>
+  </div>
+</wicket:panel>
+</body>
+</html>

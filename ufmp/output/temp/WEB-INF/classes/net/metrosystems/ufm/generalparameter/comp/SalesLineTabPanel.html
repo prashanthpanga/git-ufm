@@ -1,0 +1,65 @@
+<html>
+<head>
+</head>
+	<wicket:panel>
+	<div class="tabPanelBody">
+		<form wicket:id="SalesLineTabForm">			
+			<div wicket:id="mainwmc">
+				<p align="left">&nbsp;</p>
+		    <table class="ufmTable" width="70%" id="saleslines">		
+		        
+		    <!--   <script type="text/javascript">
+            $(function() {
+              $("#saleslines>tbody>tr").click(function() {
+                $(".selected").removeClass("selected");
+                $(this).addClass("selected");
+                 $(this).focus();
+              });
+            })
+            $(function() {
+                      $("#saleslines>tbody>tr").hover(function() {
+                          $(this).addClass("highlight");
+                          
+                      }, function() {
+                          $(this).removeClass("highlight");
+                      });
+                  })
+          </script> --> 
+			     
+			    <thead>
+			      <tr>
+			      	<th><a href="" wicket:id="IDLink" class="tableheaderlink"> <span><wicket:message key="salesLine"/></span> </a></th>
+			       	<th><a href="" wicket:id="ActiveLink" class="tableheaderlink"> <span><wicket:message key="active"/></span> </a></th>
+			       	<th><a href="" wicket:id="IsMGLSalesLineLink" class="tableheaderlink"> <span><wicket:message key="mglSalesLine"/></span> </a></th>
+			       	<th><a href="" wicket:id="PseudoStoreLink" class="tableheaderlink"> <span><wicket:message key="pseudoStore"/></span> </a></th>       
+			       	<th><a href="" wicket:id="SuperSlIdLink" class="tableheaderlink"> <span><wicket:message key="superSLId"/></span> </a></th>
+			       	<th></th>       
+			     	</tr>
+			    </thead>			   
+			    
+					<tbody wicket:id="SalesLineTable">
+					     <tr wicket:id="wmc">
+					       <td><span wicket:id="ID"/></td>
+					       <td> <input wicket:id="Active" value="Active" type="checkbox" name=cbIsActive></td> 
+					       <td> <input wicket:id="IsMGLSalesLine" value="IsMGLSalesLine" type="checkbox" name=cbIsMGLSalesLine></td>
+					       <td> <input wicket:id="PseudoStore" class="inputdefault width40px" /> </td> 
+					       <!--<td><span wicket:id="PseudoStore" style="color:blue; font-weight:bold" /></td>--> 						       					     					      
+					        <td> <span wicket:id="SuperSLId"/> </td> 
+					       <td> 
+					         <a href="#" wicket:id="DelButton"><img src="./img/icons/rec_delete.png" /></a>  
+					       </td>					       					     					      
+					     </tr>		 
+					</tbody>								   
+		   	</table>		   			   	
+		   		<table class="ufmTable" width="70%">
+		   	  <tr>
+		   	    <!-- <td align="LEFT"> Number:&nbsp;&nbsp; <input wicket:id="TxtSuppNo" style="WIDTH: 80px" name="tbSuppNo"> </td> -->
+		   	    <td align="RIGHT"><a href="#" wicket:id="AddSubSl"> <img src="./img/icons/edit_add.png" /> </a></td>  		   	     
+		   	  </tr>
+		   	</table>			   	
+			</div>
+			<div wicket:id="modal"></div>
+		</form>
+	</div>
+	</wicket:panel>
+</html>

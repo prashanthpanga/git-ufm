@@ -1,0 +1,37 @@
+#-------------------------------------------------------------------------------
+# Excluding files that shouldn’t be part of the delivery, e.g. source files
+#-------------------------------------------------------------------------------
+#
+#app/forms/source/**
+dba_patch/**
+application.xml
+log.txt
+pom.xml
+build_commons.xml
+build.properties/**
+comet.fw/**
+comet.oaw/**
+ufm2.build/**
+ufm2.business/**
+ufm2.ear/**
+ufm2.model/**
+ufm2.persistence/src/**
+ufm2.persistence/pom.xml
+ufm2.presentation/**
+ufm2.reporting/**
+ufm2mara.model/**
+ufmp/**
+#
+#-------------------------------------------------------------------------------
+# If you need to exclud multiple files or folders then see
+# L:\ant\template\lists\example_patterns.doc
+#-------------------------------------------------------------------------------
+#
+
+
+
+
+
+
+
+

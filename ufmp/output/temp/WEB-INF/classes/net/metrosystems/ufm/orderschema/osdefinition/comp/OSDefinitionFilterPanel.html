@@ -1,0 +1,72 @@
+<html>
+	<body>
+		<wicket:panel>
+			<div class="margin1em" >				
+				<!-- Delivery Day Selection form -->
+				<form wicket:id="form" name="form">
+					<!-- puar and Assortment Selection -->
+					<table class="alignleft width85per valigncenter ufmTable" cellpadding="10" >
+					
+							<tr class="height50">
+								<td class="width40per"><span class="b"><wicket:message key="osPuar"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="puarList" class="width90px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>
+							
+							<tr class="height35per">
+								 <td class="width35per"><span class="b"><wicket:message key="osValidFrom"></wicket:message></span></td>
+						 	   <td>  <input class="paddingleft3px" wicket:id="validFrom"></input> </td>
+						  </tr>
+														
+							<tr class="height35">
+								<td class="width35per"><span class="b"><wicket:message key="osGroup"></wicket:message></span></td>
+								<td><select type="text" wicket:id="osGroupList" class="width200px">
+									<option value="1" selected >1</option>
+									<option value="2" selected >2</option>
+									<option value="1+2" selected >1+2</option>
+								</select></td>
+							</tr>
+							
+							<tr class="height35">
+								<td class="width35per"><span class="b"><wicket:message key="osDefinition"></wicket:message></span></td>
+								<td><select type="text" wicket:id="osDefList" class="width200px">
+									<option value="1" selected >1</option>
+									<option value="2" selected >2</option>
+									<option value="1+2" selected >1+2</option>
+								</select></td>
+							</tr>
+							
+							<tr class="height35per">
+								 <td class="width35per"><span class="b"><wicket:message key="osAsArtno"></wicket:message></span></td>
+						 	   <td>  <input class="paddingleft3px" wicket:id="srch_artno"></input> </td>
+						  </tr>
+						  
+						  <tr class="height35per">
+								 <td class="width35per"><span class="b"><wicket:message key="osAsShortDesc"></wicket:message></span></td>
+						 	   <td>  <input class="paddingleft3px" wicket:id="srch_desc"></input> </td>
+						  </tr>
+						  
+						  <tr class="height35per">
+								 <td class="width35per"><span class="b"><wicket:message key="osAsVarNo"></wicket:message></span></td>
+						 	   <td>  <input class="paddingleft3px" wicket:id="srch_varno"></input> </td>
+						  </tr>						
+					</table>
+					
+				  <div wicket:id="btnwmc">						
+	          <table class="alignleft width85per valigncenter ufmTable">
+	            <tr>
+	              <td class="width49per rightAligned"> <a wicket:id="ok" name="ok" id="ok" ><img src="./img/icons/button_ok.png" class="btn" /></a> </td> 
+	              <td> <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" class="btn" /></a></td>
+	            </tr>
+	          </table>
+          </div>
+				</form>
+			</div>
+		</wicket:panel>
+	</body>
+</html>

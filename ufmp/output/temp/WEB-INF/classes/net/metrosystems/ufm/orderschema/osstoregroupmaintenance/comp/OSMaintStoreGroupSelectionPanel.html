@@ -1,0 +1,43 @@
+<wicket:head>
+	<script type="text/javascript">
+	function selectRow(component) {
+  		if(component.className.indexOf("selected") > -1) {
+  		  return;
+  		}
+  		var rows = component.parentNode.parentNode.getElementsByTagName("tr");
+  		for (i = 0; i < rows.length; i++) {
+  		  if(rows[i].className.indexOf("selected") > -1) {
+  			$(rows[i]).removeClass("selected");
+  		    break;
+  		  }
+  		}
+  		$(component).addClass("selected");
+  		$(component).removeClass("highlight");
+	}
+	</script>
+</wicket:head>
+<wicket:panel>
+<form wicket:id="osMaintGroupStoreSelPanelForm">
+	<div wicket:id="maingroupwmc">
+  	<table wicket:id="osGroupList" style="float:left;" class="ufmTable" id="storesList" >
+    	<thead>
+    		<tr>
+	       		<!-- <th><a href="" wicket:id="SelectLink" class="tableheaderlink"> <span><wicket:message key="SelectLink"/></span> </a></th> --> 
+	       		<th><input type="checkbox" wicket:id="SelectLink"></th>
+	       		<th><a href="" wicket:id="grpBkzLnk" class="tableheaderlink"><span><wicket:message key="storeId"/></span></a></th> 
+	       		<th><a href="" wicket:id="grpStoreDescLnk" class="tableheaderlink"><span><wicket:message key="storeName"/></span></a></th>
+       		</tr>
+      	</thead>
+		<tbody wicket:id="osGroupListDetail">
+
+			<tr wicket:id="wmc">	
+		        <td> <input wicket:id="Select" value="Active" type="checkbox" name=cbIsSelect> </td>
+			    <td class="leftAligned"><span wicket:id="grpBkz" class="digitspan" /></td>
+			    <td class="leftAligned"><span wicket:id="grpStoreDesc" class="digitspan"/></td>
+			</tr>
+		</tbody>		
+	</table>
+	</div>
+	<div id="log"></div>
+</form>
+</wicket:panel>

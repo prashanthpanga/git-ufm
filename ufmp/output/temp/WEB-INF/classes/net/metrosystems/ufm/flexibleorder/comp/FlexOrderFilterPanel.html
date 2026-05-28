@@ -1,0 +1,109 @@
+<wicket:panel>
+<div>
+		<fieldset>
+			<!-- <legend>Flexible	Bestellung</legend> -->
+
+			<form filterform">
+				<table>
+				
+<wicket:link>
+					<script type="text/javascript" src="jquery.js"></script>
+					<script type="text/javascript" src="jquery.blockUI.js"></script>					
+</wicket:link>
+					<tr>
+						<!-- left -->
+						<td>
+							<table>
+								<tr>
+									<td><label for="eksg"><wicket:message key="puar">EKSG</wicket:message>
+									</label>
+									</td>
+									<td><select eksg" puarddc">
+											<option>152</option>
+											<option>4712</option>
+									</select>
+									</td>
+									<td></td>
+									<td><label><wicket:message key="sl">VL</wicket:message>
+									</label>
+									</td>
+									<td><select saleslineddc">
+											<option>11</option>
+											<option>998</option>
+									</select>
+									</td>
+									<td><div storemultisel" class="multiselect"></div>
+									</td>
+
+								</tr>
+								<tr>
+									<td><label for="lieferant"><wicket:message key="supplier">Lieferant</wicket:message>
+									</label>
+									</td>
+									<td><input type="text" lieferant" supno" class="txt_small" />
+									</td>
+									<td><a href="" supselectionlink" target="blank">...</a>
+									<div modalwin"></div>
+									</td>
+									<td></td>
+									<td colspan="2"><span suplabel">company</span>
+									</td>
+								</tr>
+
+								<tr>
+									<td><label for="orderno"><wicket:message key="orderno">BestellNr</wicket:message>
+									</label>
+									</td>
+									<td><input type="text" orderno" class="txt_small" />
+									</td>
+									<td colspan="4 "></td>
+								</tr>
+							</table></td>
+						<!-- right -->
+						<td>
+							<table>
+								<tr>
+									<td><label for="ordertype"><wicket:message key="ordertype">Bestelltyp</wicket:message>
+									</label>
+									</td>
+									<td><select ordertype">
+											<option>Rush</option>
+											<option>PAXD</option>
+											<option>Stock</option>
+											<option>BBXD</option>
+									</select>
+									</td>
+									<td><label for="distributioncenter"><wicket:message key="distributioncenter">Lager</wicket:message>
+									</label>
+									</td>
+									<td colspan="2"><select distributioncenter" distributioncenteddc" class="large">
+											<option>42200 - MGL Group</option>
+											<option>4711 - ABC</option>
+									</select>
+									</td>
+								</tr>
+								<tr>
+									<td><label for="adat"><wicket:message key="orderday">orderday</wicket:message>
+									</label>
+									</td>
+									<td><div supadat" class="txt_small"></div>
+									</td>
+									<td><wicket:message key="deliveryday">deliveryday</wicket:message>
+									</td>
+									<td colspan="2"><div supbdat" class="txt_small"></div>
+									</td>
+								</tr>
+
+								<tr>
+									<td colspan="5"><input type="button" value="Neu" class="btn_disabled" neu"> <input
+										type="button" value="Suche" class="btn" suche"> <input type="button" value="Filter"
+										class="btn" filter">
+									</td>
+								</tr>
+							</table></td>
+					</tr>
+				</table>
+			</form>
+		</fieldset>
+	</div>
+</wicket:panel>

@@ -1,0 +1,37 @@
+<wicket:panel>
+	<div wicket:id="HeaderWmc" id="mainwmc">
+    <br/>
+    <br/>
+		<table class="menutable">			
+			<tr>			
+				<th class="roundborders osheaderborderstyle"><span wicket:id="OSDefLabel"></span></th>				
+				<td class="osheaderborderstyle"> <input wicket:id="OSDefNr" class="inputdefault width60px roundborders" /> </td>
+				<td class="osheaderborderstyle"> <input wicket:id="OSDefDesc" class="inputdefault width90px roundborders" /> </td>
+				
+				<th class="roundborders osheaderborderstyle"> <span wicket:id="ValidPeriodLabel"></span> </th>				
+				<td class="osheaderborderstyle"> <input wicket:id="ValidFrom" class="inputdefault width90px roundborders" /> </td>
+				<td class="osheaderborderstyle"> <input wicket:id="ValidTill" class="inputdefault width90px roundborders" /> </td>
+				<th class="roundborders osheaderborderstyle"> <span wicket:id="NoHolidayShift"></span> </th>
+				<td class="osheaderborderstyle"> <input type="checkbox"  wicket:id="addDefHolidayShift"/></td>
+			
+				<td class="osheaderborderstyle"> 
+	  	      <b>
+	  	         <span class="floatleft">
+				  	      <table class="ufmTable floatleft">
+				  	         &nbsp   	         
+				  	         <a href="#" wicket:id="FirstOSDetails"><img src="./img/icons/go-first.png" width="16" height="16"/></a> &nbsp
+				  	         <a href="#" wicket:id="PrevOSDetails"><img src="./img/icons/go-previous.png" width="16" height="16"/></a> &nbsp
+				  	         <a href="#" wicket:id="NextOSDetails"><img src="./img/icons/go-next.png" width="16" height="16"/></a> &nbsp
+				  	         <a href="#" wicket:id="LastOSDetails"><img src="./img/icons/go-last.png" width="16" height="16"/></a> &nbsp 	         
+				  	      </table>
+			  	     </span>		  	           
+	  	      </b>
+	  	    </td>
+					
+			</tr>
+		</table>
+  	<br/>
+  	<br/>
+    
+	</div>
+</wicket:panel>

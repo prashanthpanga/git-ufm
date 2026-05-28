@@ -1,0 +1,30 @@
+<wicket:panel>
+	<div>
+	
+		<div wicket:id="supSrchForm">
+			<!-- Filter criteria selection -->
+			<table class="alignleft width98per valigncenter ufmTable" cellpadding="10">
+
+				<tr class="height35">
+					<td class="width40per"><span class="b"><wicket:message key="dsdSupNo"></wicket:message></span></td>
+					<td class="width50per"><input wicket:id="supNo" /></td>
+					<td class="width10per"><a href="#" wicket:id="supSrchBtn"><img src="./img/icons/searchbtn.png"/></a></td>
+				</tr>
+
+				<tr class="height35">
+					<td class="width40per"><span class="b"><wicket:message key="dsdSupName"></wicket:message></span></td>
+					<td colspan="2"><input wicket:id="supName" class="width82per"/></td>
+				</tr>
+				
+				<tr>
+					<td colspan="3">
+						<div wicket:id="supBlockWmc">
+							<wicket:container wicket:id="supRsltPanel"></wicket:container>
+						</div>
+					</td>
+				</tr>
+				
+			</table>
+</div> 
+</div> 
+</wicket:panel>

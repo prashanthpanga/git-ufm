@@ -1,0 +1,62 @@
+<html>
+<head>
+</head>
+	<wicket:panel>
+		<div>
+			<form wicket:id="ordForm">			
+				<div wicket:id="ordWmc" id="ordWmc">
+				<div>
+					<p align="left">&nbsp;</p>
+			    <table class="ufmTable" width="90%" id="ordtable">   		       
+				    <thead>
+				      <tr>
+				      <th><input type="checkbox" wicket:id="selAllOrders"></th>
+				      	<th><a href="" wicket:id="ordNoLink" class="tableheaderlink"> <span><wicket:message key="omOrdNo"/></span> </a></th>
+				       	<th><a href="" wicket:id="ordDayLink" class="tableheaderlink"> <span><wicket:message key="omOrdDay"/></span> </a></th>
+				       	<th><a href="" wicket:id="delDayLink" class="tableheaderlink"> <span><wicket:message key="omDelDay"/></span> </a></th>
+				       	<th><a href="" wicket:id="EditLink" class="tableheaderlink">  <span><wicket:message key="omDelDayEdit"/></span> </a></th>
+				       	<th><a href="" wicket:id="oldDelDayLink" class="tableheaderlink"> <span><wicket:message key="omOldDelDay"/></span> </a></th>
+				       	<th><a href="" wicket:id="suppNoLink" class="tableheaderlink"> <span><wicket:message key="omSuppNo"/></span> </a></th>
+				       	<th><a href="" wicket:id="suppNameLink" class="tableheaderlink"> <span><wicket:message key="omSuppName"/></span> </a></th>
+				       	<th><a href="" wicket:id="dcLink" class="tableheaderlink"> <span><wicket:message key="omDC"/></span> </a></th>
+				       	<th><a href="" wicket:id="ordStatusLink" class="tableheaderlink"> <span><wicket:message key="omOrdSataus"/></span> </a></th>
+				     	</tr>
+				    </thead>			
+				       
+				    <tfoot>
+					  	<tr>
+					  	  <td colspan="12"> <div wicket:id="ordPager"> </div></td>  
+					  	</tr>  
+				    </tfoot>
+				    			    
+						<tbody wicket:id="OrdTable" >
+						     <tr wicket:id="ordRowWmc" >
+						     <td class="width2em"> <input wicket:id="ordSelect" value="ordSelect" type="checkbox" name=ordSelect> </td>
+						       <td class="width8em"> <span wicket:id="ordNo"/> </td>
+						       <td class="width8em"> <span wicket:id="ordDay"/> </td>
+								<td class="width8em"> <span wicket:id="delDay"/> </td>
+								<td class="width1em centerAligned">
+							        	<div wicket:id="editHide"> 						         
+						      	   			<a href="#" wicket:id="omEdit"><img src="./img/icons/edit.png" /></a>  
+						      	   			<a href="#" wicket:id="omEdit_Dis"><img src="./img/icons/edit-disable.png" /></a> 
+						      	  		</div>
+						      	   	</td>
+								   <td class="width8em"> <span wicket:id="oldDelDay"/> </td>	
+								   <td class="width8em"> <span wicket:id="suppNo"/> </td>
+								   <td class="width20em"> <span wicket:id="suppName"/> </td>		
+								   <td class="width8em"> <span wicket:id="dc"/> </td>	
+								   <td class="width8em"> <span wicket:id="ordStatus"/> </td>	
+						     </tr>		 
+						</tbody>
+			   	</table>		   			   	
+			   	</div>
+			   	
+					<div id="child">
+					 <p align="left">&nbsp;</p>
+						<wicket:child />
+					</div>
+				</div>
+			</form>
+		</div>
+	</wicket:panel>
+</html>

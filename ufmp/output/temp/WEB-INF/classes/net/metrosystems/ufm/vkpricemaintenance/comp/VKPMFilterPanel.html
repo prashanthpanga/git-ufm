@@ -1,0 +1,96 @@
+<html>
+<head></head>
+<wicket:panel>
+	<div class="margin1em">
+		<form wicket:id="form" name="form">
+			<table class="alignleft width98per valigncenter ufmTable"
+				cellpadding="10">
+				<tr class="height35">
+					<td class="width35per"><span class="b"><wicket:message
+								key="lpuar"></wicket:message></span></td>
+					<td><select wicket:id="puarCombo" class="width200px">
+							<option value="Peixe fresco-118" selected>118</option>
+							<option value="Bacalhau seco-120">120</option>
+							<option value="Plantas-119">119</option>
+					</select></td>
+				</tr>
+
+				<tr class="height35">
+					<td class="width35per"><span class="b"><wicket:message
+								key="lassortment"></wicket:message></span></td>
+					<td><select wicket:id="assrt-name" class="width200px">
+							<option value="Peixe fresco-118" selected>Peixe
+								fresco-118</option>
+							<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+							<option value="Plantas-119">Plantas-119</option>
+					</select></td>
+				</tr>
+
+
+				<tr class="height35">
+					<td class="width35per"><span class="b"><wicket:message
+								key="1storeGroup"></wicket:message></span></td>
+					<td><select wicket:id="storeGroup" class="width200px"></select></td>
+				</tr>
+
+				<tr class="height35">
+					<td class="width35per"><span class="b"><wicket:message
+								key="lStOSDCList"></wicket:message></span></td>
+					<td><select wicket:id="dcList" class="width200px" id="example">
+							<option value="Peixe fresco-118" selected>42200</option>
+							<option value="Bacalhau seco-120">42100</option>
+					</select></td>
+				</tr>
+				<tr class="height35">
+	          <td class="width35per"> <span class="b"> All Articles </span> </td>
+	          <td> <input type="checkbox"  wicket:id="isAutoExport"></input> </td>
+	         
+	        </tr> 
+	        <tr class="height35">
+	        <td class="width35per"> <span class="b"> DC Tree Hide </span> </td>
+	         <td> <input type="checkbox"  wicket:id="isDcTreeHide"></input> </td>
+	        </tr>
+			</table>
+			<table class="alignRight width98per valigncenter ufmTable">
+				<tr class="height35">
+					<td class="width35per"><span class="b"><wicket:message 
+		      		 			key="sgNoLnk"></wicket:message></span></td>
+		       		 <td><input wicket:id="sgnos" class="width200px"></input></td>
+		   	    </tr>
+		   	    <tr class="height35">
+					<td class="width35per"><span class="b"><wicket:message
+								key="artNoLnk"></wicket:message></span></td>
+					<td><input wicket:id="artnos" class="width200px"></input></td>
+				</tr>
+
+                <tr class="height35">
+					<td class="width35per"><span class="b"><wicket:message
+								key="varLnk"></wicket:message></span></td>
+					<td><input wicket:id="varnos" class="width200px"></input></td>
+				</tr>
+               
+				<tr class="height35">
+					<td class="width35per"><span class="b"><wicket:message
+								key="artDescLnk"></wicket:message></span></td>
+					<td><input wicket:id="artdesc" class="width200px"></input></td>
+				</tr>
+				
+				<tr class="height35">
+		      		 <td class="width35per"><span class="b"><wicket:message 
+		      		 			key="lMerchGrp"></wicket:message></span></td>
+		       		 <td><input wicket:id="merchGrp" class="width200px"></input></td>
+		   	    </tr>
+
+			</table>
+			<table class="alignleft valigncenter width98per ufmTable">
+				<tr>
+					<td class="alignright width49per" align="right"><a href="#"
+						wicket:id="ok"><img src="./img/icons/button_ok.png" /></a></td>
+					<td><a href="#" wicket:id="cancel"><img
+							src="./img/icons/button_cancel.png" /></a></td>
+				</tr>
+			</table>
+		</form>
+	</div>
+</wicket:panel>
+</html>

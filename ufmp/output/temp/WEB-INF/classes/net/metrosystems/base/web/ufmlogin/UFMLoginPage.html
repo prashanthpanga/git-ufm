@@ -1,0 +1,44 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">
+<title>UFM Login Page</title>
+</head>
+<body id="loginbody">
+	<div class='logo'>
+		<img src='img/logo_ufm1.png' class='logo' alt='Metro logo' />
+	</div>
+	<div wicket:id="loginWmc" class='logindiv'>
+		<h1 id="loginheading" wicket:id="logon">Log on</h1>
+		<div class="line" style="width:300px;"></div>
+		<form  wicket:id="loginForm" class="loginform">
+			<table id="login" >
+				<tr>
+					<td><strong><span wicket:id="username">Username</span></strong></td>
+					<td class="rightAligned"><input wicket:id="userName" type='text' class="loginname" id="loginame"/></td>
+				</tr>
+				<tr>
+					<td><strong><span wicket:id="pwd">Password</span></strong></td>
+					<td class="rightAligned"><input wicket:id="password" type='password' class="loginpwd" id="Password"/> </td>
+				</tr>
+				<tr>
+					<td colspan="2" class="centerAligned">
+						<input wicket:id="login" type='image' class="loginbtn" src='./img/icons/button_ok.png' /> 
+						<a wicket:id="login_disabe" href="#" class="loginbtn"><img src="./img/icons/button_ok_disable.png" > </a> 
+						<input wicket:id="cancel" type='image' class="loginbtn" src='./img/icons/button_cancel.png' />
+                  		<a wicket:id="cancel_disable" href="#" class="loginbtn"><img src="./img/icons/btn_cancel_disabled.png" /></a>
+					</td>
+				</tr>
+			</table>
+		</form>
+	</div>
+	<br/>
+		<div class="dbError" style="width:1200px;"   wicket:id="dbConnectionError"></div>
+		<div class="dbError" style="width:1200px;"   wicket:id="saleLineError"></div>
+		<div class="versionDetails b" wicket:id="version"></div>
+	<span wicket:id="feedback" />
+</body>
+</html>
+
+
+

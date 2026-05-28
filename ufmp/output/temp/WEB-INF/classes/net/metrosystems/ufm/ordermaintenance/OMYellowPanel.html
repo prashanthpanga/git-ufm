@@ -1,0 +1,57 @@
+<html>
+	<wicket:head>
+		<script type="text/javascript"> </script>
+	</wicket:head>
+
+	<body>
+		<wicket:extend>
+	   <form wicket:id="YellowForm">
+	  		<div wicket:id="wmc">
+	    	  <table class="menutable" width="100%">
+	          <tr width="100%">	        
+	        		<th><span><wicket:message key="omPuar"></wicket:message></span></th>
+							<td><a wicket:id="showModelPuar"><span wicket:id="puar"></span></a></td>
+	        			
+							<th><span><wicket:message key="omAssortment"></wicket:message></span></th>
+							<td class="minwidth1_5em"> <a wicket:id="showModalAssortment" ><span wicket:id="assortment"></span></a></td>
+								
+							<th><span><wicket:message key="omOrderType"></wicket:message></span></th>
+							<td class="minwidth1_5em"> <a wicket:id="showModalOrdType" ><span style="font-size:14px;color:blue;" class="b" wicket:id="ordtype"></span></a></td>
+							
+							<th><span><wicket:message key="omStId"></wicket:message></span></th>
+							<td class="minwidth1_5em"> <a wicket:id="showModalSelStId" ><span wicket:id="selStId"></span></a></td>
+							
+							<th><span><wicket:message key="omDc"></wicket:message></span></th>
+							<td class="minwidth1_5em"> <a wicket:id="showModalDc" ><span wicket:id="dc"></span></a></td>
+							
+							<th><span><wicket:message key="omOrderDay"></wicket:message></span></th>
+							<td><a wicket:id="showModalOrderDay"><span wicket:id="ordday"></span></a></td>
+						
+							<th><span><wicket:message key="omDeliveryDay"></wicket:message></span></th>
+							<td><a wicket:id="showModalDelDay"><span wicket:id="delday"></span></a></td>
+
+							<!-- <th><span><wicket:message key="omDeliveryDayUntil"></wicket:message></span></th>
+							<td><a wicket:id="showModalDelDayUntil"><span wicket:id="deldayuntil"></span></a></td> -->
+
+                           <div wicket:id="suppWmc">     
+                            <th><span><wicket:message key="omSupplier"></wicket:message></span></th>
+							<td class="minwidth1_5em"> <a wicket:id="showModalSupplier" ><span wicket:id="selSupp"></span></a></td>       
+							</div>       
+							
+							<td class="minwidth1_5em bordernone"><a href="#" wicket:id="additionalFilter"><img src="./img/icons/filter_data.png" width="20" height="17"/></a></td>
+							
+						    <td class="minwidth1_5em"> <a wicket:id="showModalArtSel"><span wicket:id="artSel"></span></a></td>
+
+						 <td align="right" width="50%" class="bordernone">
+							<div style="float: right">
+								<input id="artSearch" wicket:id="artSearch"class="width150px height17px" disabled></input> 
+								<a href="#"	style="float: right" wicket:id="omArtSearchBtn"><img src="./img/icons/search.png" width="20" height="20" /></a>
+							</div>
+						  </td>
+						</tr>
+					</table>
+				</div>	
+		 </form>    			
+	  </wicket:extend>
+	</body>
+</html>

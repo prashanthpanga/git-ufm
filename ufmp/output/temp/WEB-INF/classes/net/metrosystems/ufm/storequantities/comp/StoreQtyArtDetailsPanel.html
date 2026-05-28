@@ -1,0 +1,442 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+<wicket:panel>
+<form wicket:id="storeQtyArtDetailsForm">
+<div wicket:id="sgmodal"></div>
+ <div wicket:id="articleInfoReq">
+	
+    <!-- <br style="clear:both" /></br> -->
+   
+ <div class="floatleft width240em">
+ <div class="floatleft" wicket:id="artwmc" style="padding: 10px;border: 3px solid #F6CB11;border-radius: 20px;">
+					<table class="ufmTable width80em" id="pageList1"
+						style="border-style: hidden;">
+						<thead>
+							<tr style="white-space: nowrap;#FF0000;">
+								<th style="background-color: white; color: black;"><a href="" wicket:id="callSGArtInfoPanelLnk"
+									style="color: black; text-decoration: underline;"> 
+									<span style="font-style: Normal; font-size: 90%;" wicket:id="sglink" class="ul leftAligned" /></a></th>
+								<th class="rightAligned" style="background-color: white; color: black;"><span wicket:id="sgday1tot" class="digitspan" /></th>
+								<th class="rightAligned" style="background-color: white; color: black;"><span wicket:id="sgday2tot" class="digitspan" /></th>
+								<th class="rightAligned" style="background-color: white; color: black;"><span wicket:id="sgday3tot" class="digitspan" /></th>
+								<th class="rightAligned" style="background-color: white; color: black;"><span wicket:id="sgday4tot" class="digitspan" /></th>
+								<th class="rightAligned" style="background-color: white; color: black;"><span wicket:id="sgday5tot" class="digitspan" /></th>`
+								<th class="rightAligned" style="background-color: white; color: black;"><span wicket:id="sgday6tot" class="digitspan" /></th>
+								<th class="rightAligned" style="background-color: white; color: black;"><span wicket:id="sgday7tot" class="digitspan" /></th>
+								<th class="rightAligned" style="background-color: white; color: black;"><span wicket:id="sgtotalstock" class="digitspan" /></th>
+								<th style="background-color: white; color: black;"><a href="#" wicket:id="call15daysArtInfoPanelLnk"><img
+								src="./img/icons/go-next.png" width="15" height="15" /></a> </th>
+								<th class="rightAligned" style="background-color: white; color: black;"><span wicket:id="salesLnk" class="digitspan" /></th>
+
+							</tr>
+
+							<tr class="backgroundblue" style="white-space: nowrap;">
+								<th><span><wicket:message key="salesHistory" /></span></th>
+								<th><span wicket:id="day1storeqty" class="digitspan " /></th>
+								<th><span wicket:id="day2storeqty" class="digitspan " /></th>
+								<th><span wicket:id="day3storeqty" class="digitspan " /></th>
+								<th><span wicket:id="day4storeqty" class="digitspan " /></th>
+								<th><span wicket:id="day5storeqty" class="digitspan " /></th>
+								<th><span wicket:id="day6storeqty" class="digitspan " /></th>
+								<th><span wicket:id="day7storeqty" class="digitspan " /></th>
+								<th><span><wicket:message key="storeqtystock"/></span></th>
+	      						 <th><span><wicket:message key="DMSLnk"/></span></th>
+	       						<th><span><wicket:message key="storeSalesLnk"/></span></th>
+							</tr>
+	</thead>
+
+						<tbody wicket:id="articleList">
+							<tr wicket:id="wmcart1">
+								<td class="leftAligned" nowrap><span wicket:id="salesType"
+									class="digitspan" /></td>
+								<td class="rightAligned"><span wicket:id="day1sale"
+									class="digitspan " /></td>
+								<td class="rightAligned"><span wicket:id="day2sale"
+									class="digitspan" /></td>
+								<td class="rightAligned"><span wicket:id="day3sale"
+									class="digitspan" /></td>
+								<td class="rightAligned"><span wicket:id="day4sale"
+									class="digitspan " /></td>
+								<td class="rightAligned"><span wicket:id="day5sale"
+									class="digitspan " /></td>
+								<td class="rightAligned"><span wicket:id="day6sale"
+									class="digitspan " /></td>
+								<td class="rightAligned"><span wicket:id="day7sale"
+									class="digitspan " /></td>
+								<td class="rightAligned"><span wicket:id="storeqtystock"
+                                    class="digitspan "/></td>
+								<td class="rightAligned"><span wicket:id="DMSLnk" 
+									class="digitspan "/></td>
+								<td class="rightAligned"><span wicket:id="storeSalesLnk" 
+									class="digitspan "/></td>
+
+							</tr>
+						</tbody>
+						<tfoot>
+							<tr class="odd">
+								<td><span><b><wicket:message key="sgTotal" /></b></span></td>
+								<td class="rightAligned"><b><span wicket:id="day1total"
+										class="digitspan" /></b></td>
+								<td class="rightAligned"><b><span wicket:id="day2total"
+										class="digitspan" /></b></td>
+								<td class="rightAligned"><b><span wicket:id="day3total"
+										class="digitspan" /></b></td>
+								<td class="rightAligned"><b><span wicket:id="day4total"
+										class="digitspan" /></b></td>
+								<td class="rightAligned"><b><span wicket:id="day5total"
+										class="digitspan" /></b></td>
+								<td class="rightAligned"><b><span wicket:id="day6total"
+										class="digitspan" /></b></td>
+								<td class="rightAligned"><b><span wicket:id="day7total"
+										class="digitspan" /></b></td>
+								<td class="rightAligned"><b><span
+										class="digitspan" /></b></td>
+								<td class="rightAligned"><b><span
+										class="digitspan" /></b></td>
+							   <td class="rightAligned"><b><span wicket:id="totalOfTotal"
+										class="digitspan" /></b></td>
+
+							</tr>
+						</tfoot>
+					</table>
+				</div>
+
+	
+<div class="floatleft"  wicket:id="orderwmc" style="padding: 10px;border: 3px solid #F6CB11;border-radius: 20px;">
+ <div  wicket:id="ordsgwmc">
+    <b><a href="" wicket:id="callSGOrdArtPanelLnk" style="color:black;text-decoration:underline;">
+					    	<span wicket:id="sglink" class="ul digitspan"/>
+					 	</a></b></div>
+ <table class="ufmTable floatleft width46em" id="pageList2" style="border-style: hidden;"> 
+      <thead class="backgroundblue">
+	     <tr style="white-space: nowrap;">
+	       <th><span><wicket:message key="OpenOrders"/></span></th>
+	       <th><span><wicket:message key="openOrderDelieveryDate"/></span></th>
+	       <th><span><wicket:message key="openOrderQuantity"/></span></th>
+	       <th><span><wicket:message key="openOrderOrderno"/></span></th>
+	       <th><span><wicket:message key="openOrdermetromail"/></span></th>
+	       <th><span><wicket:message key="skuBdlNr"/></span></th>
+	       </tr>
+	    </thead>
+	 
+     <tbody wicket:id="orderList">	       
+				<tr wicket:id="wmcorder">
+					<td class="rightAligned"><span wicket:id="openorders" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="openorddeldate" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="openorderqty" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="openordno" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="openordmetromail" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="skubdlnr" class="digitspan "/></td>				
+					
+					</tr>
+		</tbody>
+		<tfoot>
+				<td colspan="35"><div wicket:id="pager1"></div></td>      
+			</tfoot>
+		</table>
+		</div>
+		
+<div class="floatleft"  wicket:id="movehistorywmc" style="padding: 10px;border: 3px solid #F6CB11;border-radius: 20px;">
+ <table class="ufmTable floatleft width35em" style="border-style: hidden;"> 
+      <thead class="backgroundblue">
+	     <tr>
+	       <th><span><wicket:message key="movehistory"/></span></th>
+	       <th><span><wicket:message key="historydate"/></span></th>
+	       <th><span><wicket:message key="historyqty"/></span></th>
+	         </tr>
+	    </thead>
+     <tbody>	       
+				<tr>
+					<td class="even"><span><wicket:message key="lastrecipe"/></span></td>
+					<td class="even"><span wicket:id="date1" class="digitspan "/></td>
+					<td class="even" align="right"><span wicket:id="qty1" class="digitspan"/></td>
+			 	</tr>
+			 	<tr>
+					<td class="odd"><span><wicket:message key="lastrecipewocorr"/></span></td>
+					<td class="odd"><span wicket:id="date2" class="digitspan "/></td>
+					<td class="odd" align="right"><span wicket:id="qty2" class="digitspan"/></td>
+			    </tr>
+			 	<tr>
+					<td class="even"><span><wicket:message key="laststockcorrection"/></span></td>
+					<td class="even"><span wicket:id="date3" class="digitspan "/></td>
+					<td class="even" align="right"><span wicket:id="qty3" class="digitspan"/></td>
+			    </tr>
+			   <tr>
+					<td class="odd"><span><wicket:message key="lastsale"/></span></td>
+					<td class="odd"><span wicket:id="date4" class="digitspan "/></td>
+					<td class="odd" align="right"><span wicket:id="qty4" class="digitspan"/></td>
+			   </tr>
+		</tbody>
+		</table>
+		</div>
+		
+		 <div class="floatleft"  wicket:id="shrinkagewmc" style="padding: 10px;border: 3px solid #F6CB11;border-radius: 20px;">
+ <table class="ufmTable floatleft width34em" style="border-style: hidden;"> 
+      <thead class="backgroundblue">
+	     <tr>
+	       <th><span><wicket:message key="shrinkage"/></span></th>
+	       <th><span><wicket:message key="shrinkageQty"/></span></th>
+	       <th><span><wicket:message key="shrinkageValue"/></span></th>
+	         </tr>
+	    </thead>
+     <tbody>	       
+				<tr>
+					<td class="even"><span><wicket:message key="priceRed28"/></span></td>
+					<td class="even"><span wicket:id="priceRed28Qty" class="digitspan"/>
+					<td class="even" align="right"><span wicket:id="priceRed28Value" class="digitspan "/></td>
+					</td>
+			 	</tr>
+			 	<tr>
+					<td class="odd"><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<wicket:message key="priceRed7"/></span></td>
+					<td class="odd"><span wicket:id="priceRed7Qty" class="digitspan "/></td>
+					<td class="odd" align="right"><span wicket:id="priceRed7Value" class="digitspan"/></td>
+			    </tr>
+			 	<tr>
+					<td class="even"><span><wicket:message key="stockRed28"/></span></td>
+					<td class="even"><span wicket:id="stockRed28Qty" class="digitspan "/></td>
+					<td class="even" align="right"><span wicket:id="stockRed28Value" class="digitspan"/></td>
+			    </tr>
+			   <tr>
+					<td class="odd"><span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<wicket:message key="stockRed7"/></span></td>
+					<td class="odd"><span wicket:id="stockRed7Qty" class="digitspan "/></td>
+					<td class="odd" align="right"><span wicket:id="stockRed7Value" class="digitspan"/></td>
+			   </tr>
+		</tbody>
+		</table>
+		</div>
+ </div>
+ <br style="clear:both"/><br/>
+ <div class="floatleft" wicket:id="promowmc" style="clear:both;padding: 10px;border: 3px solid #F6CB11;border-radius: 20px;">
+ <table class="ufmTable floatleft width60em" id="pageList4" style="border-style: hidden;"> 
+      <thead class="backgroundblue">
+	     <tr style="white-space: nowrap;">
+	       <th><span><wicket:message key="promometomail"/></span></th>
+	       <th><span><wicket:message key="promotype"/></span></th>
+	       <th><span><wicket:message key="promobudget"/></span></th>
+	       <th><span><wicket:message key="budgetrem"/></span></th>
+	       <th><span><wicket:message key="promofrom"/></span></th>
+	       <th><span><wicket:message key="promoto"/></span></th>
+	       <th><span><wicket:message key="promosales"/></span></th>
+	       <th><span><wicket:message key="storeqtySalePrice"/></span></th> 
+	       <th><span><wicket:message key="prmopsp"/></span></th>
+		    </tr>
+	    </thead>
+	 
+     <tbody wicket:id="promoList">	       
+				<tr wicket:id="wmcpromo">
+					<td class="rightAligned"><span wicket:id="metromail" class="digitspan"/></td>
+					<td class="leftAligned"><span wicket:id="promotype"/></td>
+					<td class="rightAligned"><span wicket:id="budget" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="rembudget" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="validfrom" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="validto" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="sales" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="salesprice" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="psp" class="digitspan "/></td>
+					</tr>
+		</tbody>
+		<tfoot>
+				<td colspan="34"><div wicket:id="pager"></div></td>      
+			</tfoot>
+		</table>
+		</div>
+		
+		
+<div class="floatleft"  wicket:id="orderInfowmc" style="padding: 10px;border: 3px solid #F6CB11;border-radius: 20px;">
+ <table class="ufmTable floatleft width35em" id="pageList5" style="border-style: hidden;"> 
+      <thead class="backgroundblue">
+	     <tr>
+	       <th nowrap><span><wicket:message key="additionalordinfo"/></span></th>
+	       <th><span><wicket:message key="space"/></span></th>
+		    </tr>
+	    </thead>
+	 
+<tbody>              
+       <tr wicket:id="commsuppWmc" >
+                                  <td class="even width15em"  nowrap><span><wicket:message key="commercialsupplier"/>:</span></td>
+                                  <td class="even"text-align="left" ><span wicket:id="commsupp"/></td>
+                     </tr>
+                     <tr wicket:id="orddaysWmc" >
+                                  <td class="odd" nowrap><span><wicket:message key="orderdays"/>:</span></td>
+                                  <td class="odd" text-align="left"><span wicket:id="orddays" /></td>
+                     </tr>
+                     <tr wicket:id="ldtimeWmc" >
+                                  <td class="even" nowrap><span><wicket:message key="leadtime"/>:</span></td>
+                                  <td class="even" text-align="left"><span wicket:id="ldtime" /></td>
+                     </tr>
+                     
+                     <tr wicket:id="deldaysWmc" >
+                                  <td class="odd" nowrap><span><wicket:message key="delieverydays"/>:</span></td>
+                               <td class="odd" text-align="left"><span wicket:id="deldays" /></td>
+                     </tr>
+                     
+                       <tr wicket:id="nxtorddayWmc">
+                                  <td class="even" nowrap><span><wicket:message key="nextorder"/>:</span></td>
+                                  <td class="even" text-align="left"><span wicket:id="nxtordday" /></td>
+                                  </tr>
+              
+                     <tr wicket:id="nxtdeldateWmc">
+                                  <td class="odd" nowrap><span><wicket:message key="nextdelievery"/>:</span></td>
+                                  <td class="odd" text-align="left"><span wicket:id="nxtdeldate" /></td>
+                     
+                     </tr>
+                       
+                       <tr wicket:id="overnxtorddayWmc">
+                                  <td class="even" nowrap><span><wicket:message key="overnextorder"/>:</span></td>
+                                  <td class="even" text-align="left"><span wicket:id="overnxtordday" /></td>
+                                  </tr>
+              
+                     <tr wicket:id="overnxtdeldateWmc">
+                                  <td class="odd" nowrap><span><wicket:message key="overnextdelievery"/>:</span></td>
+                                  <td class="odd" text-align="left"><span wicket:id="overnxtdeldate" /></td>
+                     
+                     </tr>
+
+              </tbody>
+
+		</table>
+		</div>
+		<div class="floatleft" wicket:id="stockdetailswmc"
+					style="padding: 10px; border: 3px solid #F6CB11; border-radius: 20px;">
+					<table class="ufmTable floatleft width25em" style="border-style: hidden;">
+						<thead class="backgroundblue">
+							<tr>
+								<th nowrap><span><wicket:message
+											key="stockdetailsinfo" /></span></th>
+								<th nowrap><span><wicket:message key="quantity" /></span></th>
+							</tr>
+						</thead>
+
+						<tbody>
+							<tr>
+								<td class="even"><span><wicket:message
+											key="startofstock" />:</span></td>
+								<td class="even" align="right"><span wicket:id="startofdayStock" /></td>
+							</tr>
+							<tr>
+								<td class="odd"><span><wicket:message
+											key="availablebefore" />:</span></td>
+								<td class="odd" align="right"><span wicket:id="systemStock" /></td>
+							</tr>
+							<tr>
+								<td class="even"><span><wicket:message
+											key="reservedstock" />:</span></td>
+								<td class="even" align="right"><span wicket:id="reservation" /></td>
+							</tr>
+							<tr>
+								<td class="odd"><span><wicket:message
+											key="blockedstock" />:</span></td>
+								<td class="odd" align="right"><span wicket:id="blockedStock" /></td>
+							</tr>
+							
+							<tr>
+								<td class="even"><span><wicket:message
+											key="markdownstock" />:</span></td>
+								<td class="even" align="right"><span wicket:id="markdownStock" /></td>
+							</tr>
+							
+							<tr>
+								<td class="odd"><span><wicket:message
+											key="finalstock" />:</span></td>
+								<td class="odd" align="right"><span wicket:id="finalavailableStock" /></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				
+				
+		<div class="floatleft" wicket:id="articeStatuswmc"
+					style="padding: 10px; border: 3px solid #F6CB11; border-radius: 20px;">
+					<table class="ufmTable floatleft width25em" style="border-style: hidden;">
+						<thead class="backgroundblue">
+							<tr>
+								<th nowrap><span><wicket:message
+											key="articleStatusInfo" /></span></th>
+								<th><span><wicket:message key="space"/></span></th>
+								
+							</tr>
+						</thead>
+
+						<tbody>
+							<tr>
+								<td class="even"><span><wicket:message
+											key="blockingcode" />:</span></td>
+								<td class="even" align="right"><span wicket:id="blockingCode" /></td>
+							</tr>
+							<tr>
+								<td class="odd"><span><wicket:message
+											key="proccode" />:</span></td>
+								<td class="odd" align="right"><span wicket:id="procCode" /></td>
+							</tr>
+							<tr>
+								<td class="even"><span><wicket:message
+											key="expriedays" />:</span></td>
+								<td class="even" align="right"><span wicket:id="exprieDays" /></td>
+							</tr>
+							<tr>
+								<td class="odd"><span><wicket:message
+											key="CFAnumber" />:</span></td>
+								<td class="odd" align="right"><span wicket:id="CFA" /></td>
+							</tr>
+							
+						</tbody>
+					</table>
+				</div>
+					
+				<div class="floatleft" wicket:id="monthysaleshistorywmc"
+					style="padding: 10px; border: 3px solid #F6CB11; border-radius: 20px;">
+					<table class="ufmTable floatleft width25em" style="border-style: hidden;"> 
+      <thead class="backgroundblue">
+	     <tr>
+	       <th><span><wicket:message key="salesHistoryMonthly"/></span></th>
+	       <th><span><wicket:message key="Qty"/></span></th>
+	         </tr>
+	    </thead>
+     <tbody>	       
+				<tr>
+					<td class="odd"><span wicket:id="currentYear" class="digitspan"/>
+					<td class="odd" align="right"><span wicket:id="totalQty" class="digitspan "/></td>
+					</td>
+			 	</tr>
+			 	<tr>
+					<td class="even"><span style="color: red;" wicket:id="date1" class="digitspan "/></td>
+					<td class="even" align="right"><span style="color: red;" wicket:id="qty1" class="digitspan"/></td>
+			    </tr>
+			 	<tr>
+					<td class="odd"><span wicket:id="date2" class="digitspan "/></td>
+					<td class="odd" align="right"><span wicket:id="qty2" class="digitspan"/></td>
+			    </tr>
+			    <tr>
+					<td class="even"><span wicket:id="date3" class="digitspan "/></td>
+					<td class="even" align="right"><span wicket:id="qty3" class="digitspan"/></td>
+			    </tr>
+			   <tr>
+					<td class="odd"><span wicket:id="pastYear" class="digitspan "/></td>
+					<td class="odd" align="right"><span wicket:id="totalQtyPast" class="digitspan"/></td>
+			   </tr>
+			   <tr>
+					<td class="even"><span wicket:id="date4" class="digitspan "/></td>
+					<td class="even" align="right"><span wicket:id="qty4" class="digitspan"/></td>
+			    </tr>
+			 	<tr>
+					<td class="odd"><span style="color: red;" wicket:id="date5" class="digitspan "/></td>
+					<td class="odd" align="right"><span style="color: red;" wicket:id="qty5" class="digitspan"/></td>
+			    </tr>
+			    <tr>
+					<td class="even"><span wicket:id="date6" class="digitspan "/></td>
+					<td class="even" align="right"><span wicket:id="qty6" class="digitspan"/></td>
+			    </tr>
+		</tbody>
+		</table>
+		</div>
+							
+	</div>	
+    
+</form>
+</wicket:panel>
+</body>
+</html>

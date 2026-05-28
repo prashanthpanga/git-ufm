@@ -1,0 +1,58 @@
+
+<html>
+  <body>
+	  <wicket:panel>
+	  	<form wicket:id="sgordartform" name="form">
+	  	
+	  		<div class="width90em" wicket:id="sgordartmainwmc">		
+		      <table class="ufmTable width70em">
+			      <thead>
+			        <tr>
+			            <th><span><wicket:message key="artnr"/></span></th>
+			            <th><span><wicket:message key="varnoLnk"/></span></th>
+			            <th ><span><wicket:message key="bundleNoLnk" /></span></th>
+			            <th><span><wicket:message key="subsysNumberLnk"/></span></th>
+				        <th><span nowrap><wicket:message key="arDesc"/></span></th>
+				        <th><span><wicket:message key="vardesc"/></span></th>
+				        <th><span><wicket:message key="openOrderDelieveryDate"/></span></th>
+				        <th><span><wicket:message key="openOrderQuantity"/></span></th>
+				        <th><span><wicket:message key="openOrderOrderno"/></span></th>
+				        <th><span><wicket:message key="openOrdermetromail"/></span></th>
+				        <th><span><wicket:message key="skuBdlNr"/></span></th>
+				         	
+			        </tr>        
+			      </thead>
+			      
+			      <tbody  wicket:id="sgordarttable">
+	      			<tr wicket:id="sgordartwmc">
+	      		    <td><span wicket:id="artNo"></span></td>
+	      		    <td><span wicket:id="varNo"></span></td>
+	      		    <td><span wicket:id="gebiNo"></span></td>
+	      		    <td><span wicket:id="subSysNo"></span></td>
+				    <td nowrap><span wicket:id="desc"></span></td>
+				    <td><span wicket:id="varDesc"></span></td>
+				    <td class="rightAligned"><span wicket:id="openorddeldate" class="digitspan"/></td>
+				    <td class="rightAligned"><span wicket:id="openorderqty" class="digitspan "/></td>
+					<td class="rightAligned"><span wicket:id="openordno" class="digitspan"/></td>
+					<td class="rightAligned"><span wicket:id="openordmetromail" class="digitspan "/></td>
+				    <td class="rightAligned"><span wicket:id="skubdlnr" class="digitspan "/></td>
+				       		       
+				     </tr>
+			      </tbody>
+			       <tfoot>
+				<td colspan="11"><div wicket:id="pager"></div></td>      
+			</tfoot>
+		      </table>
+		      <br/>
+		   	<table class="width90em">
+          		<tr class="centerAligned">                        
+            		<td class="centerAligned"> 
+              			<a wicket:id="ok" href="#"><img src="./img/icons/button_cancel.png"/> </a> &nbsp;&nbsp;  
+            		</td>
+          		</tr>       
+        	</table>
+	      </div>
+      </form>
+    </wicket:panel>
+  </body>
+</html>

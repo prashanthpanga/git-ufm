@@ -1,0 +1,123 @@
+<html>
+<body>
+<wicket:head>
+	<script type="text/javascript">
+	function selectRow(component) {
+  		if(component.className.indexOf("selected") > -1) {
+  		  return;
+  		}
+  		var rows = component.parentNode.parentNode.getElementsByTagName("tr");
+  		for (i = 0; i < rows.length; i++) {
+  		  if(rows[i].className.indexOf("selected") > -1) {
+  			$(rows[i]).removeClass("selected");
+  		    break;
+  		  }
+  		}
+  		$(component).addClass("selected");
+  		$(component).removeClass("highlight");
+	}
+	</script>
+</wicket:head>
+<wicket:panel>
+<div wicket:id="modalPromoDia"></div>
+  <div wicket:id="saStoreDetailsModalWindow"></div> 
+	<form wicket:id="storeForm">
+	  <table class="ufmTable">
+	    <tr>
+	      <td> 
+  	      <b>
+  	         <span class="floatleft">
+			  	      <table class="ufmTable floatleft">  	         
+			  	         <a href="#" wicket:id="prevArtStoreInfo"><img src="./img/icons/go-previous.png" width="16" height="16"/></a>
+			  	         <a href="#" wicket:id="nextArtStoreInfo"><img src="./img/icons/go-next.png" width="16" height="16"/></a>  	         
+			  	      </table>
+		  	      </span>
+		  	      <span wicket:id="articleInfo"> </span>      
+  	      </b>
+  	    </td>
+  	  </tr>
+  	</table>
+  	<br/>
+  	
+  	<div>
+  	<table class="ufmTable">
+  	  <tr class="valigntop">
+  	  <!--  DC Tables area starts here -->
+  	    <td wicket:id ="dcTableList">
+  	      
+  	      <div class="floatleft">
+  	        <a href="#" wicket:id="collapseLnk"> <img src="./img/icons/collapse2.png" width="12" height="12"/> </a>
+  	        <a href="#" wicket:id="expandLnk">   <img src="./img/icons/expand2.png" width="12" height="12"/>    </a>
+  	      </div>
+  	      
+  	      <div wicket:id="wmc">
+  	      <b><span wicket:id="dcTableCaption" class="ufmTableCaption">DC Information</span></b><br/>
+          <table class="ufmTable minwidth55em"  id="StoreList">
+            <thead class="backgroundblue">
+              <tr>
+                <th rowspan="2"><a href="" wicket:id="sidLnk" class="tableheaderlink"><span><wicket:message key="storeId"/></span></a></th>
+                <th class="centerAligned" rowspan="2"><a href="" wicket:id="storeNameLnk" class="tableheaderlink"><span><wicket:message key="storeName"/></span></a></th> 
+                <th rowspan="2"><a href="" wicket:id="fixedLnk" class="tableheaderlink"><span><wicket:message key="fixed"/></span></a></th>
+                <th class="rightAligned" style="text-align:right;" rowspan="2"><a href="" wicket:id="targetLnk" class="tableheaderlink"><span><wicket:message key="target"/></span></a></th>
+                <th class="rightAligned" rowspan="2"><a href="" wicket:id="actualLnk" class="tableheaderlink"><span><wicket:message key="actual"/></span></a></th>
+                <th class="width6em" rowspan="2"><a href="" wicket:id="gapLnk" class="tableheaderlink"><span><wicket:message key="gap"/></span></a></th>
+                <th class="rightAligned" rowspan="2"><a href="" wicket:id="storeStockLnk" class="tableheaderlink"><span><wicket:message key="storeStockQuantity"/></span></a></th>
+              	<div wicket:id="omUFOHeaderWmc">
+              	<th rowspan="2" align="left"><a href="" wicket:id="salesStandardLnk" class="tableheaderlink"><span><wicket:message key="salesstandard"/></span></a></th>
+				<th rowspan="2" class="rightAligned"><a href="" wicket:id="storePromoLnk" class="tableheaderlink"><span><wicket:message key="promotion"/></span></a></th>
+              	<th colspan="2"><a href="" wicket:id="openOrdLnk" class="tableheaderlink"><span><wicket:message key="openOrders"/></span></a></th>
+              	</div>
+              	
+              	
+              	<th rowspan="2"><a href="" wicket:id="advertisementIdLnk" class="tableheaderlink"><span><wicket:message key="advertisementIdLnk"/></span></a></th>
+              </tr>
+              <div wicket:id="omUFOHeaderWmc1">
+              <tr>
+              <th class="rightAligned"><a href="" wicket:id="openorderTodayLnk" class="tableheaderlink"><span><wicket:message key="openorderstoday"/></span></a></th>
+				  <th class="rightAligned"><a href="" wicket:id="openordersFutureLnk" class="tableheaderlink"><span><wicket:message key="openordersfuture"/></span></a></th>
+              	
+              </tr>
+              </div>
+            </thead>
+
+            <tbody wicket:id="storeList">            
+              <tr wicket:id="wmc2">	              
+                 <td class = "width2em textunderline centerAligned"><span wicket:id="sidWmc"> <a href="" wicket:id="stIDLnk" > <span wicket:id="sid"/> </a> </span> </td>           
+	             <td class="width25em"><span wicket:id="storeName">Store Berlin West</span></td>
+	              <td class="centerAligned width2em"><input wicket:id="fixed" type="checkbox"/></td>
+	              <td class="width4em"><span wicket:id="target" class="digitspan width4em">10</span></td>
+	              <td class="width10em rightAligned"><input wicket:id="actual" class="inputdefault width90px" autofocus /></td>
+	              
+                <td class="imgcell width6em">                                  
+                  <span wicket:id="gap" class="digitspan width4em"/>                        
+                  <span wicket:id="taffLight" class="width10px heigth10px"/>                                                  
+                </td> 
+	              <td class="width4em rightAligned"><span wicket:id="storeStock" class="digitspan"></span></td>
+	              <div wicket:id="omUFOWmc">
+	              <td class="width4em rightAligned"><span wicket:id="salesStandard" class="digitspan"></span></td>
+				<td class="width4em rightAligned"><span wicket:id="storepromo" class="digitspan"></span></td>
+				<td class="width4em rightAligned"><span wicket:id="storetoday" class="digitspan"></span></td>
+				<td class="width4em rightAligned"><span wicket:id="storefuture" class="digitspan"></span></td>
+	             </div> 
+                <td class="width4em centerAligned"><input wicket:id="advertisementId" type="checkbox"/></td>
+              </tr>
+            </tbody>
+            
+            <tfoot>
+              <tr>
+                <td colspan="12">
+                  <div wicket:id="pager"></div>
+                </td>
+              </tr>
+            </tfoot>              
+          </table>
+         </div>                
+  	    </td>
+      <!--  DC Tables area end here -->  	    
+  	  </tr>
+  	</table>
+  	</div>
+	</form>
+</wicket:panel>
+</body>
+</html>

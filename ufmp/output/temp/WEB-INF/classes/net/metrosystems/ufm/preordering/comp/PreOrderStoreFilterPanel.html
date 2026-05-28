@@ -1,0 +1,90 @@
+<wicket:panel>
+	<form wicket:id="filterform" name="form">
+
+		<div wicket:id="mainwmc">
+			<table class="pre_order_table_header_align ufmTable">
+				<thead>
+					<tr class="backgroundblue">
+						<th><span><wicket:message key="fixedDate" /></span></th>
+					</tr>
+				</thead>
+			</table>
+
+			<table class="ufmTable" id="pageList">
+				<thead>
+					<tr>
+						<th class="yellowColor"><span><wicket:message
+									key="platformDates" /></span></th>
+					</tr>
+					<tr>
+						<th><input type="checkbox" wicket:id="platformheadcheck"></th>
+					</tr>
+				</thead>
+				<tbody wicket:id="body">
+					<tr class="height35">
+						<td class="width25per">
+							<!-- <span class="boldpadding"><wicket:message key="Dats"></wicket:message></span> -->
+							<input wicket:id="isSelect" value="Active" type="checkbox"
+							name=cbIsActive> <input wicket:id="platformDay"></input>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<div class="pre_fixed_padding">
+				<a href="#" wicket:id="platformAddRow"> <img
+					src="./img/icons/edit_add.png" />
+				</a> <a href="#" wicket:id="platformDeleteRow"> <img
+					src="./img/icons/rec_delete.png" /></a>
+			</div>
+		</div>
+
+
+		<div wicket:id="wmc">
+			<table class="ufmTable" id="pageList">
+				<thead>
+					<tr>
+						<th id="yellowPanel"><span><wicket:message
+									key="storeDates" /></span></th>
+					</tr>
+					<tr>
+						<th><input type="checkbox" wicket:id="storeheadcheck"></th>
+					</tr>
+				</thead>
+				<tbody wicket:id="storeBody">
+					<tr class="height35">
+						<td class="width25per">
+							<!-- <span class="b"><wicket:message key="Dats"></wicket:message></span> -->
+							<input wicket:id="isStoreSelect" value="Active" type="checkbox"
+							name=cbIsActive> <input wicket:id="storeDay"></input>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<div class="pre_fixed_padding">
+				<a href="#" wicket:id="storeAddRow"> <img
+					src="./img/icons/edit_add.png" />
+				</a> <a href="#" wicket:id="storeDeleteRow"> <img
+					src="./img/icons/rec_delete.png" /></a>
+			</div>
+		</div>
+
+		<br /> <br />
+
+		<table class="alignleft width98per valigncenter ufmTable">
+			<tr class="ufmTable">
+				<td class="width49per centerAligned"><a href="#" wicket:id="ok">
+						<img src="./img/icons/button_ok.png" />
+				</a></td>
+				<!-- <td><a href="#" wicket:id="cancel"><img
+						src="./img/icons/button_cancel.png" /></a></td> -->
+			</tr>
+
+		</table>
+
+
+
+	</form>
+</wicket:panel>
+

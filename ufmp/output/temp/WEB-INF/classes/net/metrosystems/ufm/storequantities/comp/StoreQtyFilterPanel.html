@@ -1,0 +1,261 @@
+<html>
+
+
+	<body>
+		<wicket:panel>
+			<div class="margin1em">			
+				<!-- Delivery Day Selection form -->
+				<form wicket:id="form" name="form">
+				
+					<!-- Filter criteria selection -->
+					<div wicket:id="modals"></div>	
+					<table class="alignleft width98per valigncenter ufmTable" cellpadding="11" >
+					
+					<tr class="height30">
+								<td class="width35per"><span class="b"><wicket:message key="savedFilter"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="savedFilter" class="width200px">
+								 	  <option value="fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>
+					</table>
+					<table class="alignleft width98per valigncenter ufmTable" cellpadding="11" >
+					<!-- <tr class="height50">
+								<td class="width40per"><span class="b"><wicket:message key="lSL"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="sl" class="width200px">
+								 	  <option value="fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr> -->
+					
+					
+							<tr class="height30">
+								<td class="width35per"><span class="b"><wicket:message key="lStOSPuar"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="puar" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>	
+							
+							
+							<tr class="height30">
+								<td class="width35per"><span class="b"><wicket:message key="lSID"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="sid" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>
+							
+							<tr class="height30">
+								<td class="width35per"><span class="b"><wicket:message key="lCOT"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="cut" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+								
+								
+							</tr>
+							
+							<tr class="height30">
+							 <div wicket:id="group">
+								<td><span class="b"><wicket:message key="lCOT"></wicket:message></span>
+								 <label ><input wicket:id="cutuntil" type="radio" /></label></td>
+								 <td><span class="b"><wicket:message key="EXCT"></wicket:message> </span> 
+                                <label><input wicket:id="exact" type="radio" /></label>
+                               </td>
+							 </div>
+								
+							</tr>
+							
+							<tr class="height30">
+							 <td class="width35per"> <span class="b"> <wicket:message key="toDos"></wicket:message></span> </td>
+	                         <td > <input type="checkbox" wicket:id="isOrd" align="left"></input> </td>
+	                       </tr> 
+							
+							
+					</table>
+					
+					<!-- Filter criteria selection -->					
+					
+					
+					
+					<table  class="alignleft width98per valigncenter ufmTable" cellpadding="11">						
+					 <tr class="height35">
+		              <td class="width35per"><span class="b"><wicket:message key="lStOSDCList"></wicket:message></span></td>
+		              <td>  
+		               <select wicket:id="dcList" class="width200px" id="example">
+						 	  <option value="Peixe fresco-118" selected >42200</option>
+		    			 	<option value="Bacalhau seco-120">42100</option>
+						  </select>
+		               </td>
+		            </tr>
+					<tr class="height30">
+						<td class="width35per"><span class="b"><wicket:message key="lStOSCorrOrdDay"></wicket:message></span></td>
+					 	<td>  <input wicket:id=orderDay></input> </td>
+					</tr>
+					<tr>
+					   <div wicket:id="childWMC">
+						<td class="width35per"><span class="b"><wicket:message
+									key="lStOSCorrFutureOrdDays"></wicket:message></span></td>
+						<td><select wicket:id="futureorderday" class="width200px">
+								<option value="Peixe fresco-118"></option>
+								<option value="Bacalhau seco-120"></option>
+						</select></td>
+                      </div>
+					</tr>
+					</table>
+
+          <!-- Additional filter criteria selection -->
+          <table  class="alignleft width98per valigncenter ufmTable" cellpadding="11">            
+          <tr class="height30">
+              <td class="width35per"><span class="b"><wicket:message key="lStOSSgNr"></wicket:message></span></td>
+              <td>  <input wicket:id="sgNr" class="width220px"></input> </td>
+            </tr>
+            
+            <tr class="height30">
+              <td class="width35per"><span class="b"><wicket:message key="lStOSArtNr"></wicket:message></span></td>
+              <td>  <input wicket:id="artNr" class="width220px"></input> </td>
+            </tr>
+            
+
+            <tr class="height30">
+              <td class="width35per"><span class="b"><wicket:message key="lStOSArtDesc"></wicket:message></span></td>
+              <td>  <input wicket:id="artDesc" class="width220px"></input> </td>
+            </tr>
+                    
+                                
+            <tr class="height30">
+              <td class="width35per"><span class="b"><wicket:message key="lStOSSubsysNr"></wicket:message></span></td>
+              <td>  <input wicket:id="subsysNr" class="width220px"></input> </td>
+            </tr>
+            
+            <tr class="height30">
+		       <td class="width35per"><span class="b"><wicket:message key="lMerchGrp"></wicket:message></span></td>
+		       <td>  <input wicket:id="merchGrp" class="width220px"></input> </td>
+		   </tr>
+		   
+		   <div wicket:id="artlistwmc">
+		   <tr class="height30">
+		                   
+								<td class="width35per"><span class="b"><wicket:message key="lartlist"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="artList" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+								</tr>
+								</div>
+								<div wicket:id="mandArtListwmc">
+								 <tr class="height30">
+		                   
+								<td class="width35per"><span class="b"><wicket:message key="lmandart"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="mandArtList" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+								</tr>
+								
+								
+								</div>
+															
+<!--                        
+            <tr class="height35">
+              <td class="width40per"><span class="b"><wicket:message key="lStOSRemQty"></wicket:message></span></td>
+              <td><select wicket:id="remStockCriteria" class="width50px"></select></td>
+            </tr>                               
+    -->         
+     </table>	
+     <table  class="alignleft width98per valigncenter ufmTable" cellpadding="11">            
+          
+         				  <tr class="height30">
+								<td class="width35per"><span class="b"><wicket:message key="flowType"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="flowType" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>
+							
+            <tr class="height30">
+              <td class="width35per"><span class="b"><wicket:message key="commSupp"></wicket:message></span></td>
+              <td>  <input wicket:id="commSupp" class="width220px"></input> </td>
+            </tr>
+            
+							<tr class="height35">
+								<td class="width35per"><span class="b"><wicket:message key="promo"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="promo" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+							</tr>
+							<!-- <tr class="height30">
+		                   
+								<td class="width35per"><span class="b"><wicket:message key="lblockedArt"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="blockedArtList1" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+								</tr> -->
+								<div wicket:id="blockedArtListwmc">
+								 <tr class="height30">
+		                   
+								<td class="width35per"><span class="b"><wicket:message key="lblockedArt"></wicket:message></span></td>
+								<td>
+								  <select wicket:id="blockedArtList" class="width200px">
+								 	  <option value="Peixe fresco-118" selected >Peixe fresco-118</option>
+				    			 	<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+				    			 	<option value="Plantas-119">Plantas-119 </option>
+								  </select>
+								</td>
+								</tr>
+								
+								
+								</div>
+            
+          </table>					
+ 		 <table class="alignleft width98per valigncenter ufmTable">
+ 		 <tr>
+ 		      <div wicket:id="delbtnwmc">
+              <td class="width49per leftAligned"> <a wicket:id="removeSavedFilter" href="#"> <img src="./img/icons/rec_delete.png"/></a></td> 
+              </div>		
+              <td> <a wicket:id="ok" href="#"> <img src="./img/icons/button_ok.png"/></a></td> 
+              <td> <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png"></a></td>
+               <div wicket:id="savebtnwmc">
+               <td class="width49per rightAligned"> <a wicket:id="saveFilterCreteria" href="#"> <img src="./img/icons/file_save.png"/></a></td> 
+              </div>
+            </tr>
+          </table>
+          			 
+				</form>
+			</div>
+		</wicket:panel>
+	</body>
+</html>

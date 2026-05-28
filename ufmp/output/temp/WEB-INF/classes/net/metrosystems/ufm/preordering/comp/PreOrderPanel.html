@@ -1,0 +1,94 @@
+
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+	<wicket:panel>
+<form  wicket:id="form"  name="form" >
+<div wicket:id="modals"></div>
+<div wicket:id="wmc">
+	<table  class="ufmTable" id="pageListView">
+    <thead  class="backgroundblue">
+        <tr>
+        <th><input type="checkbox" wicket:id="headcheck"></th>
+        
+            <th colspan="2" style="text-align: center; padding-right: 6%;"><span><wicket:message
+										key="preSalesDate" /></span></th>
+            <th> <a href=""   wicket:id="precwLnk" class="tableheaderlink"><span><wicket:message
+										key="precw" /></span></a></th>
+            <th colspan="2" style="text-align: center; padding-right: 6%;"><span><wicket:message
+										key="preStoreCapturing" /></span></th>
+            <th><a href="" wicket:id="preCOTLnk" class="tableheaderlink"><span><wicket:message
+										key="preCOT" /></span></a></th>
+            <th> <a href="" wicket:id="preArtDescLnk" class="tableheaderlink"><span><wicket:message
+										key="preDescription" /></span></a></th>
+            <th>  <span><wicket:message
+										key="preorderAccOS" /></span></th>
+            <th>  <a href="" wicket:id="preIdLnk" class="tableheaderlink"><span><wicket:message
+										key="preID" /></span></a></th>
+            <th> <a href=""  wicket:id="preStatusLnk" class="tableheaderlink"><span><wicket:message
+										key="preStatus" /></span></a></th>           
+        </tr>
+        <tr>
+        <th></th>
+            <th><a href=""   wicket:id="PrefromLnk" class="tableheaderlink"><span><wicket:message
+										key="prefrom" /></span></a></th>
+            <th><a href="" wicket:id="PretoLnk"  class="tableheaderlink"><span><wicket:message
+										key="preto" /></span></a></th>
+            <th></th>
+            <th><a href=""  wicket:id="PrefromCLnk"   class="tableheaderlink"><span><wicket:message
+										key="prefrom" /></span></a></th>
+            <th><a href=""  wicket:id="PretoCLnk"  class="tableheaderlink"><span><wicket:message
+										key="preto" /></span></a></th>
+		
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            <th></th>
+            
+        </tr>
+    </thead>
+    <tbody  wicket:id="storeList">
+        <tr wicket:id="wmc2">     
+        <td><input type="checkbox" wicket:id="check"/></td>     
+            <td> <input type="text"
+									wicket:id="salesFromDelDatetxt" /></td>
+            <td> <input type="text"
+									wicket:id="salesToDelDatetxt" />  </td>
+            <td><span class="b" wicket:id="number"></span> </td>
+            <td><input type="text"
+									wicket:id="storeFromDelDatetxt" /> </td>
+            <td><input type="text"
+									wicket:id="storeToDelDatetxt" /></td>
+            
+             <td> <input wicket:id="cot" class="width70px"></input></td>
+            <td><span class="b" wicket:id="description"></span></td>
+            <td> <select wicket:id="orderedOs" class="width70px">
+								<option value="Peixe fresco-118" selected>Peixe
+									fresco-118</option>
+								<option value="Bacalhau seco-120">Bacalhau seco-120</option>
+								<option value="Plantas-119">Plantas-119</option>
+						</select>
+						<a  href="#" wicket:id="fixedListView"><img src="./img/icons/stock_dist.png" style="width:10px; height:10px"/></a></td>
+			
+         <!--    <td><a><span class="b" wicket:id="id"></span></a></td> -->
+            <td><a style="color:black;text-decoration: underline;"  href="#" wicket:id="idlink"> <span wicket:id="id"></span></a></td>
+            <td> <span class="b" wicket:id="status"></span></td>
+        </tr>
+          
+    </tbody>
+    <tfoot>
+						<td colspan="12"><div wicket:id="pager"></div></td>
+					</tfoot>
+    
+</table>
+	
+	</div>
+	</form>
+	
+	</wicket:panel>
+</body>
+</html>
+	

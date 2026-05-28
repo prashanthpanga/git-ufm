@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true" scanPeriod="60 seconds">
+ 
+	<contextName>ufmplus</contextName> 
+
+	<!-- Console Appender --> 
+	<appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+	    <encoder> 
+	      <pattern>%date %contextName [%t] %level %X{userid} %X{sessionid} %X{requestid} %logger{0} [%file : %line] - %msg%n</pattern>
+	    </encoder> 
+	</appender>
+
+  <!-- Sifting Appender -->
+  <appender name="SIFT" class="ch.qos.logback.classic.sift.SiftingAppender"> 
+    <!-- in the absence of the class attribute, it is assumed that the 
+         desired discriminator type is 
+         ch.qos.logback.classic.sift.MDCBasedDiscriminator --> 
+    <discriminator> 
+      <key>userid</key> 
+      <defaultValue>unknown</defaultValue> 
+    </discriminator> 
+    <sift> 
+      <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender"> 
+        <file>${logPath}${logFileName}.log</file> 
+        <append>true</append> 
+        
+    	 <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy"> 
+		 	 <!-- rollover daily and move the history to subfolder achive under logpath --> 
+			 <fileNamePattern>${logPath}archive/${logFileName}.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern> 
+			 <timeBasedFileNamingAndTriggeringPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
+				<maxFileSize>15MB</maxFileSize>
+			 </timeBasedFileNamingAndTriggeringPolicy>
+			 <!-- keep 30 days' worth of history -->
+			 <maxHistory>30</maxHistory>
+			 <totalSizeCap>10GB</totalSizeCap>b
+			 <cleanHistoryOnStart>true</cleanHistoryOnStart>
+		 </rollingPolicy> 
+        
+		 <encoder> 
+			<pattern>%date %contextName [%t] %level %X{userid} %X{sessionid} %X{requestid} %logger{0} [%file : %line] - %msg%n</pattern> 
+		 </encoder> 
+		 
+      </appender> 
+    </sift> 
+  </appender> 
+
+
+	<!-- Rolling File Appender --> 
+	<appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender"> 
+		<file>${logPath}${logFileName}.log</file> 
+        <append>true</append> 
+        
+    	 <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy"> 
+		 	 <!-- rollover daily and move the history to subfolder achive under logpath --> 
+			 <fileNamePattern>${logPath}archive/${logFileName}.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern> 
+			 <timeBasedFileNamingAndTriggeringPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP">
+				<maxFileSize>15MB</maxFileSize>
+			 </timeBasedFileNamingAndTriggeringPolicy>
+			 <!-- keep 30 days' worth of history -->
+			 <maxHistory>30</maxHistory>
+			 <totalSizeCap>10GB</totalSizeCap>
+			 <cleanHistoryOnStart>true</cleanHistoryOnStart>
+		 </rollingPolicy> 
+		
+		 <encoder> 
+			<pattern>%date %contextName [%t] %level %X{userid} %X{sessionid} %X{requestid} %logger{0} [%file : %line] - %msg%n</pattern> 
+		 </encoder> 
+	</appender>  	 	
+ 	
+	<!-- additivity="false" is set to the URMLogger, to log the messages only to the specified file appender not to console -->
+	<logger name="UFMLogger" level="INFO" additivity="false">
+		<appender-ref ref="FILE" />
+	</logger>
+ 
+ 	<logger name="net.metrosystems.ufm.stockassignment" level="INFO">
+ 		<appender-ref ref="FILE"/>
+ 	</logger>
+ 	 	<logger name="net.metrosystems.ufm.supplierassignment" level="INFO">
+ 		<appender-ref ref="FILE"/>
+ 	</logger>
+ 	<logger name="net.metrosystems.ufm.ordermaintenance" level="INFO">
+ 		<appender-ref ref="FILE"/>
+ 	</logger>
+ 	<logger name="net.metrosystems.ufm.stockorder" level="INFO">
+ 		<appender-ref ref="FILE"/>
+ 	</logger>
+ 	<logger name="net.metrosystems.ufm.storequantities" level="INFO">
+ 		<appender-ref ref="FILE"/>
+ 	</logger>
+	<root level="ERROR">
+		<appender-ref ref="STDOUT" /> 
+	</root>
+	
+<!-- available log level options are: TRACE, DEBUG, INFO, WARN, ERROR, ALL or OFF  -->
+</configuration>

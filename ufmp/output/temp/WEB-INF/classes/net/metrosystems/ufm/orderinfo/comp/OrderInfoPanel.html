@@ -1,0 +1,151 @@
+
+
+<html>
+
+<!-- <wicket:panel>
+<span wicket:id = "orders"/>
+</wicket:panel> -->
+<!-- art_nr,var,gebi_nr,subsys_art_nr, description,buc,supplier,DC,order_nr,order_day,del_day,sid,qty -->
+<wicket:panel>
+	<div>
+		<form wicket:id="form">
+			<div wicket:id="wmc">
+
+				<table class="ufmTable width101per" id="parentHeaderTable">
+					<thead class="backgroundblue">
+						<tr>
+							<th><a href="" wicket:id="artnoLnk" class="tableheaderlink"><span><wicket:message
+											key="lArtNo" /></span></a></th>
+							<th><a href="" wicket:id="varnoLnk" class="tableheaderlink"><span><wicket:message
+											key="lVarNo" /></span></a></th>
+							<th><a href="" wicket:id="bundleNoLnk"
+								class="tableheaderlink"><span><wicket:message
+											key="lBdleNo" /></span></a></th>
+							<th style="width: 110px;"><a href=""
+								wicket:id="subsysNumberLink" class="tableheaderlink"><span><wicket:message
+											key="lsubsysArtNr" /></span></a></th>
+							<th><a href="" wicket:id="artDesLnk"
+								class="tableheaderlink"><span><wicket:message
+											key="artDescLnk" /></span></a></th><!-- article_description_soq_paxd_dev -->
+							<th><a href="" wicket:id="varDescriptionLnk"
+								class="tableheaderlink"><span><wicket:message
+											key="variantDescriptionLnk" /></span></a></th>
+							<th><a href="" wicket:id="artBucLnk"
+								class="tableheaderlink"><span><wicket:message
+											key="lartBuc" /></span></a></th>
+							<th><a href="" wicket:id="supplierNrLnk"
+								class="tableheaderlink"><span><wicket:message
+											key="lSupplier" /></span></a></th>
+							<th><a href="" wicket:id="dcLnk" class="tableheaderlink"><span><wicket:message
+											key="omDC" /></span></a></th>
+							<th><a href="" wicket:id="orderNrLnk"
+								class="tableheaderlink"><span><wicket:message
+											key="openOrderOrderno" /></span></a></th>
+							<th><a href="" wicket:id="orderDayLnk"
+								class="tableheaderlink"> <span style="white-space: nowrap;"><wicket:message
+											key="artInfo.orderDay" /></span>
+							</a></th>
+							<th><a href="" wicket:id="delDayLnk" class="tableheaderlink">
+									<span style="white-space: nowrap;"><wicket:message
+											key="delDayLnk" /></span>
+							</a></th>
+							<th><a href="" wicket:id="HidLnk" class="tableheaderlink">
+									<span style="white-space: nowrap;"><wicket:message
+											key="storeId" /></span>
+							</a></th>
+							<th><a href="" wicket:id="orderAmountLnk"
+								class="tableheaderlink"> <span style="white-space: nowrap;"><wicket:message
+											key="lStOIQty" /></span>
+							</a></th>
+						    <th><a href="" wicket:id="giQtyLnk"
+								class="tableheaderlink"> <span style="white-space: nowrap;"><wicket:message
+											key="GIQtyLnk" /></span>
+							</a></th>			
+							<th><a href="" wicket:id="ordTypeLnk"
+								class="tableheaderlink"> <span style="white-space: nowrap;"><wicket:message
+											key="order_type" /></span>
+							</a></th>
+
+						</tr>
+					</thead>
+
+					<tbody wicket:id="parentTable">
+						<tr wicket:id="RowWmc" style="">
+							<td class="rightAligned"><span wicket:id="artno"
+								class="digitspan " /></td>
+							<td class="rightAligned"><span wicket:id="varno"
+								class="digitspan " /></td>
+							<td class="rightAligned"><span wicket:id="bundleNo"
+								class="digitspan " /></td>
+							<!-- <td><span wicket:id="salesbundleNo" class="digitspan "/></td> -->
+							<td class="rightAligned"><span wicket:id="subsysNumber"
+								class="digitspan " /></td>
+							<td nowrap=""><span wicket:id="artDes" /></td>
+							<td nowrap=""><span wicket:id="varDes" /></td>
+							<td class="rightAligned"><span wicket:id="artBuc"
+								class="digitspan " /></td>
+							<td class="rightAligned"><span wicket:id="supplierNr" /></td>
+							<td><span wicket:id="DCInfo" /></td>
+							<td class="rightAligned"><a href=""
+								wicket:id="callOrderLink"
+								style="color: black; text-decoration: underline;"> <span
+									wicket:id="orderNr" /></a><span wicket:id="dsdOrderNr" /></td>
+							<td class="rightAligned"><span wicket:id="orderDay"
+								class="digitspan " /></td>
+							<td class="rightAligned"><span wicket:id="delDay"
+								class="digitspan " /></td>
+							<td class="rightAligned"><span wicket:id="hid"
+								class="digitspan " /></td>
+							<td class="rightAligned"><span
+								wicket:id="orderAmount" class="digitspan " /></td>
+							<td class="rightAligned"><span wicket:id="gi"
+								class="digitspan " /></td>	
+							<td class="orderInfoCenterAligned"><span
+								wicket:id="orderTyp" class="digitspan " /></td>
+						</tr>
+						<tr wicket:id="OrderRowWmc">
+							<span wicket:id="dcWmc">
+								<td><span class="digitspan"/></td>
+								<td><span class="digitspan " /></td>
+								<td><span class="digitspan " /></td>
+								<td><span class="digitspan " /></td>
+								<td><span class="digitspan " /></td>
+								<td><span class="digitspan " /></td>
+								<td><span class="digitspan " /></td>
+								<td><span class="digitspan " /></td>
+								<td><span class="digitspan " /></td>
+								<td class="rightAligned"><span wicket:id="subOrderNr"
+									class="digitspan " /></td>
+								<td class="rightAligned"><span wicket:id="subOrderDay"
+									class="digitspan " /></td>
+								<td class="rightAligned"><span wicket:id="subDelDay"
+									class="digitspan " /></td>
+								<td class="rightAligned"><span
+									wicket:id="hierlfd" class="digitspan " /></td>
+								<td class="rightAligned"><span
+									wicket:id="substoreqty" class="digitspan " /></td>
+								<td class="rightAligned"><span
+									wicket:id="giqty" class="digitspan " /></td>	
+								<td class="orderInfoCenterAligned"><span
+									wicket:id="storderTyp" class="digitspan " /></td>
+							</span>
+						</tr>
+					</tbody>
+
+					<tfoot>
+						<td colspan="16"><div wicket:id="pager"></div></td>
+					</tfoot>
+
+				</table>
+			</div>
+
+
+			<div class="clearleft"></div>
+		</form>
+	</div>
+</wicket:panel>
+
+
+
+
+</html>

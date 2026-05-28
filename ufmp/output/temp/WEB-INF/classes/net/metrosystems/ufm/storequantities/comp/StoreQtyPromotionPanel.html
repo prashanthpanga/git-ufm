@@ -1,0 +1,52 @@
+
+<html>
+  <body>
+	  <wicket:panel>
+	  	<form wicket:id="sqpform" name="form">
+	  		<div wicket:id="sqpmainwmc">		
+		      <table class="ufmTable width70em">
+			      <thead>
+			        <tr>
+				        <th><span><wicket:message key="artnr"/></span></th>
+				        <th><span><wicket:message key="varnr"/></span></th>
+			          	<th class="width20per" ><span><wicket:message key="artdesc"/></span></th>
+				        <th><span><wicket:message key="vardesc"/></span></th>
+				        <th><span><wicket:message key="werbid"/></span></th>
+				        <th><span><wicket:message key="promotype"/></span></th>
+				        <th><span><wicket:message key="von"/></span></th>
+				        <th><span><wicket:message key="bis"/></span></th>
+				        <th><span><wicket:message key="abgang"/></span></th>
+				        <th><span><wicket:message key="wvk"/></span></th>
+			        </tr>        
+			      </thead>
+			      <tfoot>
+			        <tr><td colspan="10">&nbsp</td></tr>
+			      </tfoot>
+			      <tbody  wicket:id="sqpdtable">
+	      			<tr wicket:id="wmc">
+				       <td class="rightAligned"> <span wicket:id="artnr"></span></td>
+				       <td class="rightAligned"> <span wicket:id="varnr"></span></td>
+				       <td class="width20per">	 <span wicket:id="artdesc"></span></td>
+				       <td> 					 <span wicket:id="vardesc"></span></td>
+				       <td class="rightAligned"> <span wicket:id="werbid"></span></td>
+				       <td class="leftAligned"> <span wicket:id="promotype"></span></td>
+				       <td class="rightAligned"> <span wicket:id="von"></span></td>
+				       <td class="rightAligned"> <span wicket:id="bis"></span></td>
+				       <td class="rightAligned"> <span wicket:id="abgang"></span></td>
+				       <td class="rightAligned"> <span wicket:id="wvk"></span></td>			       
+				     </tr>
+			      </tbody>
+		      </table>
+		      <br/>
+		   	<table class="ufmTable width70em">
+          		<tr class="centerAligned">                        
+            		<td class="centerAligned width100per"> 
+              			<a wicket:id="ok" href="#"><img src="./img/icons/button_ok.png"/> </a> &nbsp;&nbsp;  
+            		</td>
+          		</tr>       
+        	</table>
+	      </div>
+      </form>
+    </wicket:panel>
+  </body>
+</html>

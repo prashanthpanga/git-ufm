@@ -1,8 +1,19 @@
-.svn/
-*.zip
-*.ear
-*.war
-target/
-build/
-output/
-temp/
+# Maven / build outputs
+**/target/
+**/ufmp/output/war/
+**/ufmp/output/ear/
+
+# IDE / workspace
+/.metadata/
+/.vscode/
+/*.iml
+/.settings/
+/.classpath
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Ignore compiled classes and exploded webapp classes
+**/*.class
+ufmp/context/WEB-INF/classes/

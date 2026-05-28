@@ -1,0 +1,84 @@
+<wicket:panel>
+
+	
+	<div wicket:id="suppwmccontainer">
+	
+	<tr class="dontShowAllOrders">
+	<td></td>
+								<td><div wicket:id="empty"></div>
+										
+										</td>
+								<td  wicket:id ="totalQtyForDcdeldayRV" class="width8em">
+		    	<span wicket:id="delDayDCTotalQty">
+		    	</span><input wicket:id="totalDcQty" class="inputdefault digitspan width90px center "
+														onfocus="selectArtRow()"
+														onkeydown="if (shouldBeBlocked){return false;}" autofocus />
+		    	</td><td>DC</td>
+								
+							</tr>
+		<tr class="dontShowAllOrders">
+		<td></td>
+								<td><div wicket:id="suppidcontainer">
+										<div wicket:id="suppIdList">
+											<div wicket:id="suppidwmc">
+
+												<div class=" rightAligned">
+													<span><input wicket:id="suppliernum"
+														class="inputdefault digitspan width90px center "
+														onfocus="selectArtRow()"
+														onkeydown="if (shouldBeBlocked){return false;}" autofocus /></span>
+												</div>
+
+											</div>
+
+										</div>
+										
+									</div></td>
+								<td wicket:id="suppTableList" id="noSelAndHighlight" class="width13em">
+									<div wicket:id="suppwmc">
+										<div wicket:id="suppList">
+											<div wicket:id="wmc4">
+
+
+												<div>
+													<input wicket:id="suppQtyTxt"
+														class="inputdefault width42per floatleft"
+														onfocus="selectArtRow()"
+														onkeydown="if (shouldBeBlocked){return false;}" autofocus />
+														<input wicket:id="suppPriceTxt"
+														class="inputdefault width42per floatright "
+														onfocus="selectArtRow()"
+														onkeydown="if (shouldBeBlocked){return false;}" autofocus />
+												</div>
+											</div>
+
+										</div>
+									</div>
+									
+									
+								</td>
+								
+								
+								<td><div wicket:id="suppdcidcontainer">
+										<div wicket:id="suppdcIdList">
+											<div wicket:id="suppdcidwmc">
+
+												<div class=" rightAligned">
+													<span><input wicket:id="suppliedcrnum"
+														class="inputdefault digitspan width90px center "
+														onfocus="selectArtRow()"
+														onkeydown="if (shouldBeBlocked){return false;}" autofocus /></span>
+												</div>
+
+											</div>
+
+										</div>
+										
+									</div></td></tr>
+								
+								
+								
+							</div>
+		
+	
+</wicket:panel>

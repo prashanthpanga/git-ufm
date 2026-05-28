@@ -1,0 +1,55 @@
+<wicket:panel>
+<style>
+</style>
+<div wicket:id="salesInfowmc">
+<table class="ufmTable width25em" style = "border: 1px solid black;" align="center">
+
+<thead class="backgroundblue">
+<tr style="white-space: nowrap;"> <th><span><wicket:message key="salesOverview" /></span></th><th></th></tr>
+						<tr>
+							<th><span><wicket:message
+											key="actualYr" /></span></th>&nbsp;&nbsp;&nbsp;
+							<th><span><wicket:message
+											key="previousYr" /></span></th></tr>
+											</thead>
+	<tboby>									
+        <tr style="white-space: nowrap;">
+            <td style = "border: 1px solid black;">
+								<div wicket:id="currentWeekContainer">
+
+										<div wicket:id="currentWeekList">
+											<div wicket:id="currentWeekwmc">
+
+												<div>
+												    <span wicket:id="salesInfo"></span>
+													<span wicket:id="weeknum"></span>
+												  
+												</div>
+
+											</div>
+
+										</div>
+										
+									</div>
+			</td>
+			
+			<td style = "border: 1px solid black;">
+							<!-- <div class="leftshift">&nbsp;</div> -->
+							<div wicket:id="historyWeekContainer">
+										<div wicket:id="historyWeekList">
+											<div  wicket:id="historyWeekwmc">
+												<div>
+												    <span  wicket:id="historysalesInfo"></span>
+													<span sty wicket:id="historyweeknum"></span>
+													
+												</div>
+
+											</div>
+
+										</div>
+										
+									</div> </td> </tr> </tboby></table>
+									
+									</div>	
+									
+</wicket:panel>

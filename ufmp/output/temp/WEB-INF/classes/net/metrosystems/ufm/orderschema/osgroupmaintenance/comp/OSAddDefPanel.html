@@ -1,0 +1,47 @@
+<html>
+<body>
+<wicket:panel>
+  <div style="margin: 1em">
+    <form wicket:id="AddGroupDefForm" name="form">
+      <table>
+        <tr>
+          <td> <span class="b"> <wicket:message key="osAddDefValidFrom"> </wicket:message> </span></td>
+          <td> <input type="text" wicket:id="addDefValidFrom" /> </td>
+        </tr>
+        
+        <tr>
+          <td> <span class="b"> <wicket:message key="osAddDefValidTill"> </wicket:message> </span></td>
+          <td> <input type="text" wicket:id="addDefValidTill" /> </td>
+        </tr>
+        
+        <tr>
+          <td> <span class="b"> <wicket:message key="osAddDefComment"> </wicket:message> </span></td>
+          <td> <input type="text" wicket:id="addDefComment" /> </td>
+        </tr>
+        
+        <tr>
+         <td> <span class="b"> <wicket:message key="noHolidayAllowed"> </wicket:message> </span></td>
+            <td>
+	          <input type="checkbox"  wicket:id="addDefHolidayShift"/>
+	        </td>
+           
+             
+
+	            </tr>
+        
+        &nbsp;        
+        &nbsp;
+        <tr>
+          <td>
+          </td>                     
+          <td>
+             <a href="#" wicket:id="ok"><img src="./img/icons/button_ok.png" ></a> &nbsp;&nbsp;
+             <a href="#" wicket:id="cancel"><img src="./img/icons/button_cancel.png" ></a>  
+          </td>
+        </tr>
+      </table>
+    </form>
+  </div>
+</wicket:panel>
+</body>
+</html>

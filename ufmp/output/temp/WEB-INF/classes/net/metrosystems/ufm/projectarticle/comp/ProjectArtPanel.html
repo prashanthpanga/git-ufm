@@ -1,0 +1,89 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<body>
+	<wicket:panel>
+		<form wicket:id="proArtLsForm">
+			<div wicket:id="mainwmc">
+
+				<table class="ufmTable" id="pageList">
+
+					<thead class="backgroundblue">
+						<tr>
+							<th><input type="checkbox" wicket:id="headcheck"></th>
+							<th style="white-space: nowrap;"><a href="" wicket:id="sortNoLnk">
+								<span><wicket:message key="artInfo.sg" /></span></a></th>
+							<th class="rightAligned"><a href="" wicket:id="artNoLnk">
+								<span><wicket:message key="artInfo.artNo" /></span></a></th>
+							<th><a href="" wicket:id="varnoLnk">
+								<span><wicket:message key="artInfo.var" /></span></a></th>
+							<th><a href="" wicket:id="bundleNoLnk">
+								<span><wicket:message key="artInfo.bdle" /></span></a></th>
+							<th><a href="" wicket:id="artSubsysNoLnk">
+								<span><wicket:message key="artInfo.subsys" /></span></a></th>
+							<th><a href="" wicket:id="artDescLnk">
+								<span><wicket:message key="artInfo.description" /></span></a></th>
+							<th><a href="" wicket:id="sortTextLnk">
+								<span><wicket:message key="artInfo.sortText" /></span></a></th>
+							<th><a href="" wicket:id="sizeTextLnk">
+								<span><wicket:message key="artInfo.sizeText" /></span></a></th>
+							<th><a href="" wicket:id="cbbLnk">
+								<span><wicket:message key="artInfo.cbb" /></span></a></th>
+							<th><a href="" wicket:id="infoLnk">
+								<span><wicket:message key="artInfo.info" /></span></a></th>
+							<th style="white-space: nowrap;"><a href="" wicket:id="bcSetLnk">
+								<span><wicket:message key="artInfo.bcSet" /></span></a></th>
+							<th><a href="" wicket:id="EditLink">
+								<span><wicket:message key="artInfo.edit" /></span></a></th>
+							<th style="white-space: nowrap;"><a href="" wicket:id="blockLink">
+	   							<span><wicket:message key="artInfo.block" /></span></a>
+	   							<br><input style="margin-left: 11px;" type="checkbox" wicket:id="IBCheadcheck"></th>
+							<th><a href="" wicket:id="OSLink">
+								<span><wicket:message key="artInfo.orderSchema" /></span></a></th>
+						</tr>
+					</thead>
+
+					<tbody wicket:id="proArtList">
+						<tr wicket:id="wmc">
+							<td><input type="checkbox" wicket:id="check"/></td>
+							<td  class="width3em rightAligned"><span wicket:id="sortNo" class="digitspan "/></td>
+							<td class="width4em rightAligned"><span wicket:id="artNo"/></td>
+							<td class=" rightAligned"><span wicket:id="varnr" class="digitspan"/></td>
+							<td class=" rightAligned"><span wicket:id="bundleNr" class="digitspan"/></td>
+							<td class=" rightAligned"><span wicket:id="artSubSysNo"/></td>
+							<td><span wicket:id="artDesc"/></td>
+							<td><span wicket:id="artSort"/></td>
+							<td><span wicket:id="artSize"/></td>
+							<td class=" rightAligned"><span wicket:id="cbb"/></td>
+							<td><span wicket:id="info"/>
+								<input wicket:id="infoTxt" class="inputdefaultAA width117px"/></td>
+							<td class=" rightAligned"><span>
+								<input wicket:id="bcSet" type="checkbox" disabled/></span></td>
+							<td class="width2em centerAligned">
+								<a href="#" wicket:id="aaEdit"><img src="./img/icons/edit.png"/></a>
+								<a href="#" wicket:id="aaEdit_Dis"><img src="./img/icons/edit-disable.png" /></a>
+								<a href="#" wicket:id="aaReasign"><img src="./img/icons/reassign.png" width=15 height=16 /></a>
+							</td>
+							<td class=" rightAligned"><span>
+							<input wicket:id="block" type="checkbox"/></span></td>						
+							<td class="width10em centerAligned">
+								<a href="#" wicket:id="gotoOS"><img src="./img/icons/backtoOS.png" width=20 height=20 /></a></td>
+						</tr>
+					</tbody>
+					<tfoot>
+						<td colspan="15"><div wicket:id="pager"></div></td>
+					</tfoot>
+
+				</table>
+			</div>
+		</form>
+
+		<form wicket:id="modalform">
+			<div wicket:id="proAddPanel"></div>
+		</form>
+
+	</wicket:panel>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<html>
+<body>
+<wicket:head>
+	<script type="text/javascript">
+	function selectRow(component) {
+  		if(component.className.indexOf("selected") > -1) {
+  		  return;
+  		}
+  		var rows = component.parentNode.parentNode.getElementsByTagName("tr");
+  		for (i = 0; i < rows.length; i++) {
+  		  if(rows[i].className.indexOf("selected") > -1) {
+  			$(rows[i]).removeClass("selected");
+  		    break;
+  		  }
+  		}
+  		$(component).addClass("selected");
+  		$(component).removeClass("highlight");
+	}
+	</script>
+</wicket:head>
+<wicket:panel>
+<div wicket:id="modalPromoDia"></div>
+	<form wicket:id="storeForm">
+	  <table class="ufmTable">
+	    <tr>
+	      <td> 
+  	      <b>
+  	         <span class="floatleft">
+			  	      <table class="ufmTable floatleft">  	         
+			  	         <a href="#" wicket:id="prevArtStoreInfo"><img src="./img/icons/go-previous.png" width="16" height="16"/></a>
+			  	         <a href="#" wicket:id="nextArtStoreInfo"><img src="./img/icons/go-next.png" width="16" height="16"/></a>  	         
+			  	      </table>
+		  	      </span>
+		  	      <span wicket:id="articleInfo"> </span>      
+  	      </b>
+  	    </td>
+  	  </tr>
+  	</table>
+  	<br/>
+  	
+  	<div>
+  	<table class="ufmTable" style="width:auto;">
+  	  <tr class="valigntop" wicket:id ="dcTableList">
+  	  <!--  DC Tables area starts here -->
+  	    <td >
+  	      
+  	      <div class="floatleft">
+  	        <a href="#" wicket:id="collapseLnk"> <img src="./img/icons/collapse2.png" width="12" height="12"/> </a>
+  	        <a href="#" wicket:id="expandLnk">   <img src="./img/icons/expand2.png" width="12" height="12"/>    </a>
+  	      </div>
+  	      
+  	      <div wicket:id="wmc" style="width:auto;height:auto;">
+  	      <b><span wicket:id="dcTableCaption" class="ufmTableCaption">DC Information</span></b><br/>
+          <table class="ufmTable"  id="StoreList" style="width:auto;">
+            <thead class="backgroundblue">
+              <tr>
+                <th    rowspan="2"><a href="" wicket:id="sidLnk" class="tableheaderlink"><span><wicket:message key="storeId"/></span></a></th>
+                <th rowspan="2"><span class="centerAligned"><a href="" wicket:id="distLnk" class="tableheaderlink"><span class = "centerAligned" style="font-size:1.0em;"><wicket:message key="fixed"/></span></a></span><span class="centerAligned" style="display:block"><input type="checkbox" wicket:id="checkAllFixed" /></span></th>
+                <th class="rightAligned" rowspan="2"><a href="" wicket:id="storeQuantityLnk" class="tableheaderlink"><span><wicket:message key="storeQuantity"/></span></a></th>
+                <th class="rightAligned no_wrap" rowspan="2"><a href="" wicket:id="quantityGapLnk" class="tableheaderlink"><span><wicket:message key="quantityGap"/></span></a></th>
+                <th wicket:id ="dsdhrv" class="no_wrap" rowspan="2"><span><a href="" wicket:id="dsdLnk" class="tableheaderlink"><wicket:message key="lbdsd"/></a><span wicket:id="dsdSupNoWmc"><input wicket:id="dsdSupTxt" disabled class="inputdefault width40px" /></span></span><span style="display:block;padding-left:10px;"><input type="checkbox" wicket:id="headcheck" /></span><!-- <a href="" id="invLink" wicket:id="dummyLink"><span wicket:id="dummyDsdSupNo"/></a> <span style="display:block;padding-right:15px;float:right;"><wicket:message key="lbSigma"/>&nbsp;<span wicket:id="dsdStoreQtySum"></span></span>--></th>
+                <th wicket:id ="suphrv" class="no_wrap" rowspan="2"><a href="" wicket:id="supNoLnk" class="tableheaderlink"><span><wicket:message key="lbSuppNo"/></span></a><span wicket:id="bbxdSupNoWmc"><input wicket:id="supTxt" disabled class="inputdefault width40px" /></span><span class="centerAligned" style="display:block;font-size:0.95em;"><wicket:message key="lbSigma"/>&nbsp;<span wicket:id="bbxdStoreQtySum"></span></span></th>
+                 <th  wicket:id ="stockhrv" class="no_wrap" rowspan="2"><a href="" wicket:id="stockLnk" class="tableheaderlink"><span><wicket:message key="lbStock"/></span></a><input wicket:id="stOrdNrTxt" disabled class="inputdefault width60px" /><span class="rightAligned" style="display:block;"><span style="font-size:0.9em" class=""><wicket:message key="lbDelta"/>&nbsp;<span wicket:id="stockRemQty"></span></span>&nbsp;<span style="font-size:0.9em;"><wicket:message key="lbSigma"/>&nbsp;<span wicket:id="stockQtySum"></span></span></span></th>
+                <th class="rightAligned no_wrap"  rowspan="2"><a href="" wicket:id="dsdSumLnk" class="tableheaderlink"><span><wicket:message key="lbDSDSum"/> </span></a><span class="rightAligned" style="display:block;"><span style="padding-right:5px;float:right;"><span wicket:id="tDSDSum" style="font-size:0.9em;visibility:inherit;"></span></span></span></th>
+                <th class="rightAligned no_wrap" rowspan="2"><a href="" wicket:id="bbxdSumLnk" class="tableheaderlink"><span><wicket:message key="lbBbxdSum"/></span></a><span class="rightAligned" style="display:block;"><span style="padding-right:5px;float:right;"><span wicket:id="tbbxdSum" style="font-size:0.9em;"></span></span></span></th>
+                <th class="rightAligned no_wrap" rowspan="2"><a href="" wicket:id="stockSumLnk" class="tableheaderlink"><span><wicket:message key="lbStockSum"/></span></a><span class="rightAligned" style="display:block;"><span style="padding-right:5px;float:right;"><span wicket:id="tstockSum" style="font-size:0.9em;"></span></span></span></th>
+                <!-- <th class="rightAligned"><a href="" wicket:id="commentLnk" class="tableheaderlink"><span><wicket:message key="lbComment"/></span></a></th> -->
+				
+				
+			
+				
+				
+				
+				
+				<th class="rightAligned" rowspan="2"><a href="" wicket:id="storeStockLnk" class="tableheaderlink"><span><wicket:message key="storeStockQuantity"/></span></a></th>
+				<div wicket:id="omUFOHeaderWmc">
+				<th align="left" rowspan="2" ><a href="" wicket:id="salesStandardLnk" class="tableheaderlink"><span><wicket:message key="salesstandard"/></span></a></th>
+				<th class="rightAligned"  rowspan="2"><a href="" wicket:id="storePromoLnk" class="tableheaderlink" ><span><wicket:message key="promotion"/></span></a></th>
+				<th colspan="2"><a href="" wicket:id="openOrdLnk" class="tableheaderlink"><span><wicket:message key="openOrders"/></span></a></th>  
+	       		</div>
+				
+				
+				<th rowspan="2"><a href="" wicket:id="advertisementIdLnk" class="tableheaderlink" ><span><wicket:message key="advertisementIdLnk"/></span></a></th>
+              </tr>
+              <div wicket:id="omUFOHeaderWmc1">
+              <tr>
+               <th class="rightAligned" ><a href="" wicket:id="openorderTodayLnk" class="tableheaderlink"><span><wicket:message key="openorderstoday"/></span></a></th>
+				  <th class="rightAligned"><a href="" wicket:id="openordersFutureLnk" class="tableheaderlink"><span><wicket:message key="openordersfuture"/></span></a></th>
+              </tr>
+              </div>
+            </thead>
+
+            <tbody wicket:id="storeList">            
+              <tr wicket:id="wmc2">	              
+	             <td class = "width2em centerAligned"><span wicket:id="sidWmc"><a href="" wicket:id="stIDLnk" ><span wicket:id="sid" style="font-size:1em;cursor:default;" /> </a></span></td>
+	              <td class="width4em centerAligned"><input wicket:id="dist" type="checkbox"/></td>
+  	             <td class="width4em rightAligned"><span wicket:id="strQty" class="pad5px_rt"></span></td>
+	               <td class="imgcell width8em rightAligned no_wrap">
+	               <!-- <span class="pad5px_rt"> -->
+	               <span wicket:id="qtyGap" class="digitspan  "></span>
+	               <span wicket:id="taffLight" class="width10px heigth10px"></span>
+	               <!-- </span> -->
+	               </td>
+	               <td wicket:id ="dsdrv" class="minwidth8em no_wrap">
+	               		<span class="pad10px_lt"  style="float:left;"><input wicket:id="dsdChk" type="checkbox"/></span>
+	               		<span class="minwidth4em rightAligned" style="float:right;padding-right:15px;" wicket:id="dsdQty" />
+	               </td>
+	               <td  wicket:id ="suprv" class="width8em centerAligned"><input wicket:id="supTxt" class="inputdefault width90px" autofocus /></td>
+	               <td wicket:id ="stockrv" class="minwidth5em centerAligned "><input wicket:id="stockTxt" class="inputdefault width90px" /></td>
+	              <td class=""><span wicket:id="dsdSum" class="digitspan " style="padding-right:5px;float:right;">10</span></td>
+	              <td class=""><span wicket:id="bbxdSum" class="digitspan " style="padding-right:5px;float:right;">10</span></td>
+	              <td class=" rightAligned"><span wicket:id="stockSum" class="pad10px_rt digitspan " style="padding-right:5px;float:right;">10</span></td>
+	              <!-- <td class="width5em"><span wicket:id="comment" class="digitspan ">10</span></td> -->
+				<td class="width8em"><span wicket:id="storeStock" class="digitspan width8em"></span></td>
+				
+				<div wicket:id="omUFOWmc">
+				<td class="width4em rightAligned"><span wicket:id="salesStandard" class="digitspan"></span></td>
+				<td class="width4em rightAligned"><span wicket:id="storepromo" class="digitspan"></span></td>
+				<td class="width4em rightAligned"><span wicket:id="storetoday" class="digitspan"></span></td>
+				<td class="width4em rightAligned"><span wicket:id="storefuture" class="digitspan"></span></td>
+				</div>
+			 	<td class="width4em centerAligned"><input wicket:id="advertisementId" type="checkbox"/></td>
+              </tr>
+            </tbody>
+            
+            <tfoot>
+              <tr>
+                <td colspan="18" wicket:id="pagerColumns">
+                  <div wicket:id="pager"></div>
+                </td>
+              </tr>
+            </tfoot>              
+          </table>
+         </div>                
+  	    </td>
+  	    <td></td>
+      <!--  DC Tables area end here -->  	    
+  	  </tr>
+  	</table>
+  	<br><br><br><br>
+  	</div>
+	</form>
+</wicket:panel>
+</body>
+</html>

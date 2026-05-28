@@ -1,0 +1,41 @@
+<wicket:panel>
+	<form wicket:id="omxdDCForm">
+		<div wicket:id="omxddcwmc">
+			<table class="ufmTable width99per" id="dcList">
+				<thead class="backgroundblue">
+					<tr>
+						<th class="rightAligned"><a href="" wicket:id="dcnoLnk" class="tableheaderlink"><span><wicket:message key="dcNo"/></span></a></th>
+						<th><a href="" wicket:id="dcLnk" class="tableheaderlink"><span><wicket:message key="dc"/></span></a></th>
+						<th class=""><a href="" wicket:id="dcdeldateLnk" class=""><span><wicket:message key="ldeliveryDayDC"/></span></a></th>
+						<th class="rightAligned"><a href="" wicket:id="orderfactorLnk" class="tableheaderlink"><span><wicket:message key="orderFactor"/></span></a></th>
+						<th class="rightAligned"><a href="" wicket:id="storequantityLnk" class="tableheaderlink"><span><wicket:message key="storeQuantity"/></span></a></th>
+						<th><a href="" wicket:id="assignedstockquantityLnk" class="tableheaderlink"><span><wicket:message key="ordQtyLnk"/></span></a></th>
+						<th><a href="" wicket:id="ordNoLnk" class="tableheaderlink"><span><wicket:message key="omOrdNo"/></span></a></th>
+						<th><a href="" wicket:id="updStatusLnk" class="tableheaderlink"><span><wicket:message key="omUpdStatusLnk"/></span></a></th>
+						<th><a href="" wicket:id="ordStatusLnk" class="tableheaderlink"><span><wicket:message key="omOrdStatusLnk"/></span></a></th>
+						<th><a href="" wicket:id="distOrdStatusLnk" class="tableheaderlink"><span><wicket:message key="distOrdStatusLnk"/></span></a></th>
+					</tr>
+				</thead>
+				 <tbody wicket:id="omxdDcList" >	       
+				    <tr wicket:id="wmc">
+				      <td class="rightAligned width5em minwidth5em"><span wicket:id="dcno" class="digitspan "/></td>
+				      <td><span wicket:id="dc"/></td>
+				      <!-- <td><input class="paddingleft3px" wicket:id="deliveryDayDC"></input></td> -->
+				      <td><span wicket:id="deliveryDayDC"/></td>
+				      <td class="rightAligned minwidth9em"><span wicket:id="orderfactor" class="digitspan ">1</span> <input wicket:id="orderfactorchk" type="checkbox" disabled/></td>
+				      <td class = "rightAligned textunderline2 minwidth7em">
+				        <a class ="black" href="" wicket:id="callDCPanelLnk" >
+				          <span wicket:id="storequantity" class="ul digitspan "/>
+				        </a>
+				      </td>				      
+				      <td class="width10em"><input wicket:id="assignedstockquantity" class="inputdefault width90px" /></td>
+				      <td class= "leftAligned"><span wicket:id="ordNo" /></td>
+				      <td class="width4em"> <span wicket:id="updStatus" /> </td>
+				      <td class="width4em"> <span wicket:id="ordStatus" /> </td>
+				      <td class="width4em"> <span wicket:id="distOrdStatus" /> </td>
+				    </tr>
+				</tbody>
+			</table>
+		</div>
+	</form>		
+</wicket:panel>	

@@ -1,0 +1,60 @@
+<html>
+<body>
+	<wicket:panel>
+		<div class="margin1em">
+			<form wicket:id="form" name="form" autocomplete="off">
+				<div wicket:id="chngPwdPanelWmc" style="width:auto;">
+					<div style="float:left;">
+						<table class="ufmTable">
+							<caption style="font-weight:bold;margin-bottom:5px;background-color:#FF0000;color:#FFFFFF;border-radius:5px;"><wicket:message key="users"></wicket:message></caption>
+							<tr class="height35">
+								<td class="minwidth4em"><span class="b"><wicket:message key="chngPwdOldPwd"></wicket:message></span></td>
+								<td><input id="oldPassword" wicket:id="oldPwd" type="password" class="width117px"></input></td>
+							</tr>
+							<tr class="height35">
+								<td class="minwidth4em"><span class="b"><wicket:message key="chngPwdNewPwd"></wicket:message></span></td>
+								<td><input id="newPassword" wicket:id="newPwd" type="password" class="width117px"></input></td>
+							</tr>
+							<tr class="height35">
+								<td class="minwidth4em"><span class="b"><wicket:message key="chngPwdConfmPwd"></wicket:message></span></td>
+								<td><input id="confirmPassword" wicket:id="confmPwd" type="password" class="width117px"></input></td>
+							</tr>
+							<tr style="height: 40px;">
+								<td colspan="2" class="centerAligned">
+									<a href="#" wicket:id="chngPwd"> <img style="border: 2px ridge #fcc51d;background: #f2f2f2;padding: 1px;" src="././img/icons/button_ok.png" width="25" height="25" /></a>
+									<a href="#" wicket:id="cancel"> <img style="border: 2px ridge #fcc51d;background: #f2f2f2;padding: 1px;" src="././img/icons/button_cancel.png" width="25" height="25" /></a>
+									<a href="#" wicket:id="cancelDisable"> <img style="border: 2px ridge #fcc51d;background: #f2f2f2;padding: 1px;" src="./img/icons/btn_cancel_disabled.png" width="25" height="25" /></a>
+								</td>
+							</tr>
+						</table>
+					</div>
+					<div style="float:left;">
+						<table class="ufmTable">
+							<caption style="font-weight:bold;margin-bottom:5px;background-color:#FF0000;color:#FFFFFF;border-radius:5px;"><wicket:message key="rights_roles"></wicket:message></caption>
+							<thead class="backgroundblue">
+								<tr>
+									<th><a href="" wicket:id="resSLLnk" class="tableheaderlink"><span><wicket:message key="resSLLnk" /></span></a></th>
+									<th><a href="" wicket:id="resPuarLnk"class="tableheaderlink"><span><wicket:message key="resPuarLnk" /></span></a></th>
+									<th><a href="" wicket:id="resStoreLnk" class="tableheaderlink"><span><wicket:message key="resStoreLnk" /></span></a></th>
+								</tr>
+							</thead>
+							<tbody wicket:id="resUserDataView">
+								<tr wicket:id="wmc" class="">
+									<td class="rightAligned sotColSpacing"><span wicket:id="SL" class="digitspan " /></td>
+									<td class="rightAligned sotColSpacing"><span wicket:id="puar" class="digitspan " /></td>
+									<td class="sotColSpacing"><span wicket:id="store" class="digitspan " /></td>
+								</tr>
+							</tbody>
+							<tfoot>
+								<td colspan="3"><div wicket:id="pager"></div></td>
+							</tfoot>
+						</table>
+						<br/><br/><br/>
+					</div>
+				</div>
+			</form>
+			<!-- <div class="version b" wicket:id="version"></div> -->
+		</div>
+	</wicket:panel>
+</body>
+</html>

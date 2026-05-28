@@ -1,0 +1,108 @@
+<html>
+<body>
+<wicket:panel>
+  <div wicket:id="saStoreDetailsModalWindow"></div> 
+	<form wicket:id="storeForm">
+	  <div wicket:id="storeModal"></div>
+	  <table class="ufmTable">
+	    <tr>
+	      <td> 
+  	      <b>
+  	         <span class="floatleft">
+		  	      <table class="ufmTable floatleft">  	         
+		  	         <a href="#" wicket:id="prevArtStoreInfo"><img src="./img/icons/go-previous.png" width="16" height="16"/></a>
+		  	         <a href="#" wicket:id="nextArtStoreInfo"><img src="./img/icons/go-next.png" width="16" height="16"/></a>  	         
+		  	      </table>
+	  	      </span>
+	  	      <span wicket:id="articleInfo"> </span>      
+  	      </b>
+  	    </td>
+  	  </tr>
+  	</table>
+  	<br/>
+  	
+  	<div>
+  	<table class="ufmTable">
+  	  <tr class="valigntop">
+  	  <!--  DC Tables area starts here -->
+  	    <td wicket:id ="dcTableList">
+  	      
+  	      <div class="floatleft">
+  	        <a href="#" wicket:id="collapseLnk"> <img src="./img/icons/collapse2.png" width="12" height="12"/> </a>
+  	        <a href="#" wicket:id="expandLnk">   <img src="./img/icons/expand2.png" width="12" height="12"/>    </a>
+  	      </div>
+  	      
+  	      <div wicket:id="wmc">
+  	      <b><span wicket:id="dcTableCaption" class="ufmTableCaption">DC Information</span></b><br/>
+          <table class="ufmTable "  id="StoreList">
+            <thead class="backgroundblue">
+              <tr>
+                <th rowspan="2"><a href="" wicket:id="stIdLnk" class="tableheaderlink"><span><wicket:message key="storeId"/></span></a></th>
+                <th rowspan="2"><a href="" wicket:id="stNameLnk" class="tableheaderlink"><span><wicket:message key="storeName"/></span></a></th>
+                 <th rowspan="2"><a href="" wicket:id="BCLnk" class="tableheaderlink"><span>BC</span></a></th>
+                <th rowspan="2"><a href="" wicket:id="qtyLnk" class="tableheaderlink"><span><wicket:message key="omQuantity"/></span></a></th>
+                <!-- QC30401: Split functionality is no longer required -->
+                <!-- <th><a href="" wicket:id="splitLnk" class="tableheaderlink"><span><wicket:message key="splitLnk"/></span></a></th>  -->
+                <th rowspan="2"><a href="" wicket:id="soLnk" class="tableheaderlink"><span><wicket:message key="omSalesOrdNo"/></span></a></th>
+	       		<th rowspan="2"><a href="" wicket:id="storeStockLnk" class="tableheaderlink"><span><wicket:message key="storeStockLnk"/></span></a></th> 
+	       		 <div wicket:id="omUFOHeaderWmc">
+	       		<th rowspan="2"><a href="" wicket:id="salesStandardLnk" class="tableheaderLink"><span><wicket:message key="salesstandard"/></span></a></th> 
+	       		<th rowspan="2"><a href="" wicket:id="storePromoLnk" class="tableheaderlink"><span><wicket:message key="promotion"/></span></a></th>
+	       		<th colspan="2"><a href="" wicket:id="openOrdLnk" class="tableheaderlink"><span><wicket:message key="openOrders"/></span></a></th>  
+	       		</div>         
+              	<th rowspan="2"><a href="" wicket:id="promoLnk" class="tableheaderlink"><span><wicket:message key="advertisementIdLnk"/></span></a></th>
+              </tr>
+              <div wicket:id="omUFOHeaderWmc1">
+              <tr>
+              <th><a href="" wicket:id="openorderTodayLnk" class="tableheaderlink"><span><wicket:message key="openorderstoday"/></span></a></th>
+	       		<th><a href="" wicket:id="openordersFutureLnk" class="tableheaderlink"><span><wicket:message key="openordersfuture"/></span></a></th>
+              </tr>
+              </div>
+            </thead>
+
+            <tbody wicket:id="storeList">            
+              <tr wicket:id="wmc2">	              
+	              <td class = "textunderline"> <a href="" wicket:id="stIDLink"> <span wicket:id="stId"/> </a></td>
+	              <td><span wicket:id="stName">Store Berlin West</span></td>
+	              <td><span wicket:id="BC">0</span></td>
+	              <td>
+	              	<input wicket:id="qty" class="inputdefault digitspan width6em floatleft fontsize1_1em" autofocus />
+	              </td>
+	              
+	              <!-- QC30401: Split functionality is no longer required -->
+	              <!-- <td class="centerAligned">
+					<a href="" wicket:id="callSplitPanelLnk" style="color:black;text-decoration:underline;">
+				    	<span wicket:id="split" class="ul"/>
+				 	</a>
+				  </td>  -->
+	              
+	              <td class="width9em rightAligned"><span wicket:id="so" class="digitspan">10</span></td>
+	              <td class="width2em rightAligned"><span wicket:id="storestock" class="digitspan "/></td>
+	              <div wicket:id="omUFOWmc">
+	              <td class="width3em rightAligned"><span wicket:id="standardsales" class="digitspan">10</span></td>
+	              <td class="width3em rightAligned"><span wicket:id="promosales" class="digitspan "/></td>
+	              <td class="width3em rightAligned"><span wicket:id="today" class="digitspan "/></td>
+	              <td class="width3em rightAligned"><span wicket:id="future" class="digitspan "/></td>
+	              </div>
+               	  <td class="width3em rightAligned"><input wicket:id="promo" type="checkbox"/></td>
+              </tr>
+            </tbody>
+            
+            <tfoot>
+              <tr>
+                <td colspan="11">
+                  <div wicket:id="pager"></div>
+                </td>
+              </tr>
+            </tfoot>              
+          </table>
+         </div>                
+  	    </td>
+      <!--  DC Tables area end here -->  	    
+  	  </tr>
+  	</table>
+  	</div>
+	</form>
+</wicket:panel>
+</body>
+</html>
